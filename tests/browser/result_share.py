@@ -1,0 +1,121 @@
+"""Check the result image and both sharing paths without posting to X."""
+import os
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+from online import HOME, cell, wait_board
+
+
+def check(browser):
+    context = browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True)
+    page = context.new_page()
+    page.add_init_script("""
+      window.shareMode = "cancel";
+      navigator.canShare = data => shareMode !== "unsupported" && data.files.length === 1;
+      navigator.share = async data => {
+        window.shareData = data;
+        if (shareMode === "cancel") throw new DOMException("Cancelled", "AbortError");
+        if (shareMode === "fail") throw new DOMException("Unavailable", "NotAllowedError");
+      };
+    """)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(HOME)
+    page.locator('[data-size="6"]').tap()
+    page.locator('[data-mode="pvp"]').tap()
+    page.locator("#startGameBtn").tap()
+    if not page.evaluate("session.isTopDownView"):
+        page.locator("#viewToggleBtn").tap()
+    page.wait_for_function("""() => {
+        const a = document.querySelectorAll(".cell-label")[14]?.getBoundingClientRect();
+        const z = document.querySelectorAll(".cell-label")[20]?.getBoundingClientRect();
+        return a?.width && Math.abs((a.y + z.y + a.height / 2 + z.height / 2) / 2 - innerHeight / 2) < 1.5;
+    }""")
+
+    cells = [index for index in range(36) if index not in (14, 15, 20, 21)]
+    for move, index in enumerate(cells, start=1):
+        page.touchscreen.tap(*cell(page, *divmod(index, 6)))
+        wait_board(page, move)
+    page.touchscreen.tap(200, 350)
+    share = page.locator("#resultShareBtn")
+    fallback = page.locator("#resultShareFallback")
+    expect(share).to_be_enabled(timeout=15000)
+    expect(share).to_be_visible()
+
+    share.tap()
+    expect(share).to_be_enabled()
+    expect(fallback).to_be_hidden()
+    payload = page.evaluate("""async () => {
+      const file = shareData.files[0];
+      const url = URL.createObjectURL(file);
+      try {
+        const bitmap = new Image();
+        bitmap.src = url;
+        await bitmap.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const pixels = ctx.getImageData(160, 230, 400, 400).data;
+        let light = 0;
+        let darkInk = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i] > 145 && pixels[i+1] > 145 && pixels[i+2] > 145) light++;
+          if (pixels[i] > pixels[i+1] - 10 && pixels[i+1] < 100 && pixels[i+2] < 100) darkInk++;
+        }
+        return {name:file.name, type:file.type, width:bitmap.width, height:bitmap.height,
+          text:shareData.text, light, darkInk};
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }""")
+    assert (payload["name"], payload["type"], payload["width"], payload["height"]) == (
+        "liquid-reversi-result.png", "image/png", 720, 884
+    )
+    assert payload["light"] > 4000 and payload["darkInk"] > 4000, payload
+    assert page.locator("#resultTitle").inner_text() in payload["text"]
+    assert page.locator("#resultBlackVal").inner_text() in payload["text"]
+    assert page.locator("#resultWhiteVal").inner_text() in payload["text"]
+    canonical = page.locator('link[rel="canonical"]').get_attribute("href")
+    assert payload["text"].endswith(canonical)
+
+    page.evaluate('window.shareMode = "fail"')
+    share.tap()
+    expect(fallback).to_be_visible()
+    download = page.locator("#resultShareDownload")
+    expect(download).to_be_visible()
+    href = download.get_attribute("href")
+    assert page.evaluate("""async url => (await fetch(url)).blob().then(b => b.type)""", href) == "image/png"
+    intent = urlparse(page.locator("#resultSharePost").get_attribute("href"))
+    params = parse_qs(intent.query)
+    assert (intent.netloc, intent.path, params["url"]) == ("x.com", "/intent/tweet", [canonical])
+    assert params["text"] == [payload["text"].removesuffix("\n" + canonical)]
+
+    page.locator("#playAgainBtn").tap()
+    expect(fallback).to_be_hidden()
+    assert page.evaluate("""url => fetch(url).then(() => false, () => true)""", href)
+    page.set_viewport_size({"width": 874, "height": 402})
+    page.locator("#viewToggleBtn").tap()
+    page.locator("#pauseBtn").tap()
+    page.locator("#retireBtn").tap()
+    page.evaluate('window.shareMode = "unsupported"')
+    share.tap()
+    expect(fallback).to_be_visible()
+    expect(download).to_be_visible()
+    assert download.get_attribute("href") != href
+    assert not errors, errors
+    context.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        for browser in (
+            pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
+                               args=["--no-sandbox", "--enable-unsafe-swiftshader"]),
+            pw.webkit.launch(),
+        ):
+            check(browser)
+            print(browser.browser_type.name, "result image, cancellation, fallback and replay passed", flush=True)
+            browser.close()

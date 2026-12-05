@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["es"] = {
+  "shareResult": "Compartir en X",
+  "saveResultImage": "Guardar imagen",
+  "openXDraft": "Abrir editor de X",
   "native": "Español",
   "docTitle": "Liquid Reversi — Othello Fluido 3D",
   "title": "Liquid Reversi",

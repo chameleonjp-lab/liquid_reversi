@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["vi"] = {
+  "shareResult": "Chia sẻ lên X",
+  "saveResultImage": "Lưu ảnh",
+  "openXDraft": "Mở trình soạn bài trên X",
   "native": "Tiếng Việt",
   "docTitle": "Liquid Reversi — Cờ Lật Chất Lỏng 3D",
   "title": "Liquid Reversi",

@@ -222,7 +222,14 @@
     <div class="modal-stack">
       <button id="playAgainBtn" class="game-btn modal-btn liquid-pill-active">もう一戦する</button>
       <button id="stayRoomBtn" class="game-btn modal-btn liquid-pill-active" hidden>ルームに残る</button>
-      <button id="resultHomeBtn" class="game-btn modal-btn">ホームへ戻る</button>
+      <div class="result-actions">
+        <button id="resultShareBtn" type="button" class="game-btn modal-btn" aria-controls="resultShareFallback" aria-expanded="false">Xにシェア</button>
+        <button id="resultHomeBtn" class="game-btn modal-btn">ホームへ戻る</button>
+      </div>
+      <div id="resultShareFallback" class="result-actions" hidden>
+        <a id="resultShareDownload" class="game-btn modal-btn" download="liquid-reversi-result.png" hidden>画像を保存</a>
+        <a id="resultSharePost" class="game-btn modal-btn" target="_blank" rel="noopener noreferrer">Xの投稿画面を開く</a>
+      </div>
     </div>
   </div>
 </div>
@@ -304,6 +311,7 @@
 <script defer src="./src/ui/hud.js"></script>
 <script defer src="./src/game/play-count.js"></script>
 <script defer src="./src/game/match.js"></script>
+<script defer src="./src/ui/results-share.js"></script>
 <script defer src="./src/ui/results.js"></script>
 <script defer src="./src/ui/peer-link.js"></script>
 <script defer src="./src/ui/online-room.js"></script>

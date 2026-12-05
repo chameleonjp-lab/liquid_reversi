@@ -89,6 +89,9 @@ const Language = (function () {
       closeLangBtn: "close",
       playAgainBtn: "playAgain",
       resultHomeBtn: "backHome",
+      resultShareBtn: "shareResult",
+      resultShareDownload: "saveResultImage",
+      resultSharePost: "openXDraft",
       errorTitle: "errorTitle",
       closeErrorBtn: "close"
     };

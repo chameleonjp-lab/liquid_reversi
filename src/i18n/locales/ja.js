@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["ja"] = {
+  "shareResult": "Xにシェア",
+  "saveResultImage": "画像を保存",
+  "openXDraft": "Xの投稿画面を開く",
   "native": "日本語",
   "docTitle": "液体オセロ — Liquid Reversi",
   "title": "液体オセロ",

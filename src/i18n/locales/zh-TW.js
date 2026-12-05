@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["zh-TW"] = {
+  "shareResult": "分享到 X",
+  "saveResultImage": "儲存圖片",
+  "openXDraft": "開啟 X 發文畫面",
   "native": "繁體中文",
   "docTitle": "Liquid Reversi — 3D流體黑白棋",
   "title": "Liquid Reversi",

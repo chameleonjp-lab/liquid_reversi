@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["th"] = {
+  "shareResult": "แชร์บน X",
+  "saveResultImage": "บันทึกภาพ",
+  "openXDraft": "เปิดหน้าสร้างโพสต์บน X",
   "native": "ไทย",
   "docTitle": "Liquid Reversi — โอเทลโล่ของเหลว 3D",
   "title": "Liquid Reversi",
