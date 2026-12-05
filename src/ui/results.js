@@ -8,14 +8,14 @@ const Results = (function () {
 
     var titleEl = document.getElementById("resultTitle");
     const reason = session.gameMode === "online" ? OnlineRoom.finishReason : null;
+    const winner = reason === "abandoned" ? null : session.surrenderWinner ??
+      (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
     if (reason === "abandoned") {
       titleEl.textContent = Language.t("noContest");
-    } else if (session.surrenderWinner !== null) {
-      titleEl.textContent = session.surrenderWinner === 1 ? Language.t("blackWins") : Language.t("whiteWins");
-    } else if (Math.abs(diff) < BoardRules.DRAW_EPS) {
+    } else if (winner === null) {
       titleEl.textContent = Language.t("draw");
     } else {
-      titleEl.textContent = diff > 0 ? Language.t("blackWins") : Language.t("whiteWins");
+      titleEl.textContent = Language.t(winner === 1 ? "blackWins" : "whiteWins");
     }
 
     var metaEl = document.getElementById("resultMeta");
@@ -38,8 +38,8 @@ const Results = (function () {
 
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
-    ResultsShare.prepare(stats.blackPct / 100);
-    return diff;
+    ResultsShare.prepare(stats.blackPct / 100, winner);
+    return winner;
   }
 
   function showResultModal() {
@@ -58,10 +58,8 @@ const Results = (function () {
     BoardView.updateCellLabels();
     BoardView.updateCameraTarget(false);
 
-    var diff = refreshResultModalText();
-    const winner = session.surrenderWinner ??
-      (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
-    if (winner === null || (session.gameMode === "online" && OnlineRoom.finishReason === "abandoned")) {
+    const winner = refreshResultModalText();
+    if (winner === null) {
       LiquidAudio.playDrawSound();
     } else if (session.gameMode === "pvp" && session.surrenderWinner !== null) {
       LiquidAudio.playDrawSound();

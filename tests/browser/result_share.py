@@ -12,6 +12,14 @@ def check(browser):
     page = context.new_page()
     page.add_init_script("""
       window.shareMode = "cancel";
+      window.resultImageText = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+        if (!this.canvas.isConnected && this.canvas.width === 720 && this.canvas.height === 884) {
+          resultImageText.push(text);
+        }
+        return fillText.call(this, text, ...args);
+      };
       navigator.canShare = data => shareMode !== "unsupported" && data.files.length === 1;
       navigator.share = async data => {
         window.shareData = data;
@@ -107,8 +115,45 @@ def check(browser):
     expect(fallback).to_be_visible()
     expect(download).to_be_visible()
     assert download.get_attribute("href") != href
+    check_player_labels(page, share)
     assert not errors, errors
     context.close()
+
+
+def check_player_labels(page, share):
+    cases = [
+        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（シズク）", "白（私）"),
+        ("cpu", 1, 0.75, 0, None, "白（シズク）の勝ち", "黒（私）", "白（シズク）"),
+        ("online", 1, 0.25, 1, "clock", "黒（私）の勝ち", "黒（私）", "白（相手）"),
+        ("online", 0, 0.25, 1, "clock", "黒（相手）の勝ち", "黒（相手）", "白（私）"),
+        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（シズク）"),
+        ("online", 0, 0.25, None, "abandoned", "対局不成立", "黒（相手）", "白（私）"),
+    ]
+    for mode, color, ratio, winner, reason, outcome, black, white in cases:
+        page.evaluate("""([mode, color, ratio, winner, reason]) => {
+          window.shareMode = "success";
+          window.shareData = null;
+          window.resultImageText = [];
+          session.gameMode = mode;
+          session.humanColor = color;
+          session.board.fill(ratio);
+          session.surrenderWinner = winner;
+          Object.defineProperty(OnlineRoom, "finishReason", {value: reason, configurable: true});
+          Results.refreshResultModalText();
+        }""", [mode, color, ratio, winner, reason])
+        expect(share).to_be_enabled()
+        share.tap()
+        payload = page.evaluate("""() => ({
+          imageLines: resultImageText,
+          text: shareData.text,
+          type: shareData.files[0].type
+        })""")
+        assert payload["type"] == "image/png", payload
+        assert payload["imageLines"][1] == outcome, payload
+        assert black in payload["imageLines"][2] and white in payload["imageLines"][2], payload
+        assert outcome in payload["text"] and black in payload["text"] and white in payload["text"], payload
+        if reason == "clock":
+            assert "タイムアップ" in payload["imageLines"][3], payload
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 "use strict";
 
 Language.packs["ja"] = {
+  "shareMe": "私",
+  "shareOpponent": "相手",
+  "shareCpuName": "シズク",
+  "shareSide": "{color}（{player}）",
+  "shareWin": "{side}の勝ち",
   "shareResult": "Xにシェア",
   "saveResultImage": "画像を保存",
   "openXDraft": "Xの投稿画面を開く",

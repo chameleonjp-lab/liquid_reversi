@@ -1,6 +1,11 @@
 "use strict";
 
 Language.packs["vi"] = {
+  "shareMe": "Tôi",
+  "shareOpponent": "Đối thủ",
+  "shareCpuName": "Shizuku",
+  "shareSide": "{color} ({player})",
+  "shareWin": "{side} thắng!",
   "shareResult": "Chia sẻ lên X",
   "saveResultImage": "Lưu ảnh",
   "openXDraft": "Mở trình soạn bài trên X",

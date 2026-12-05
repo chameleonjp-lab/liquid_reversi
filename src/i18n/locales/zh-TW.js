@@ -1,6 +1,11 @@
 "use strict";
 
 Language.packs["zh-TW"] = {
+  "shareMe": "我",
+  "shareOpponent": "對手",
+  "shareCpuName": "Shizuku",
+  "shareSide": "{color}（{player}）",
+  "shareWin": "{side}獲勝",
   "shareResult": "分享到 X",
   "saveResultImage": "儲存圖片",
   "openXDraft": "開啟 X 發文畫面",
