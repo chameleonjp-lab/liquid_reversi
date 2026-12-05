@@ -38,6 +38,7 @@ const Results = (function () {
 
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
+    ResultsShare.prepare(stats.blackPct / 100);
     return diff;
   }
 

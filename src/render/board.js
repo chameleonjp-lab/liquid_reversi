@@ -342,12 +342,6 @@ const BoardView = (function () {
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
-    // Fit board + melting pedestal comfortably while maximizing board occupancy
-    var targetSpan = session.boardSize + 1.9;
-    var distH = (targetSpan * 0.5) / Math.tan(hFovRad * 0.5);
-    var distV = (targetSpan * 0.56) / Math.tan(vFovRad * 0.5);
-    var baseDist = Math.max(distH, distV) * 1.06;
-
     if (session.gameState === STATE.GAMEOVER) {
       var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
       var resultSpan = session.boardSize + 1.55;
@@ -358,12 +352,8 @@ const BoardView = (function () {
       var zShift = visH * (aspect >= 1.0 ? 0.215 : 0.235);
       camTargetPos.set(0, resDist, zShift + 0.01);
       camTargetLookAt.set(0, 0, zShift);
-    } else if (session.isTopDownView) {
-      camTargetPos.set(0, baseDist * 1.02, 0.01);
-      camTargetLookAt.set(0, 0, 0);
     } else {
-      camTargetPos.set(0, baseDist * 0.88, baseDist * 0.56);
-      camTargetLookAt.set(0, -0.35, 0.15);
+      setPlayCameraTarget(camTargetPos, camTargetLookAt, vFovRad, hFovRad);
     }
     if (immediate) {
       camCurrentPos.copy(camTargetPos);
@@ -371,6 +361,76 @@ const BoardView = (function () {
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
     }
+  }
+
+  function setPlayCameraTarget(position, lookAt, vFovRad, hFovRad) {
+    var targetSpan = session.boardSize + 1.9;
+    var distH = (targetSpan * 0.5) / Math.tan(hFovRad * 0.5);
+    var distV = (targetSpan * 0.56) / Math.tan(vFovRad * 0.5);
+    var distance = Math.max(distH, distV) * 1.06;
+    if (session.isTopDownView) {
+      position.set(0, distance * 1.02, 0.01);
+      lookAt.set(0, 0, 0);
+    } else {
+      position.set(0, distance * 0.88, distance * 0.56);
+      lookAt.set(0, -0.35, 0.15);
+    }
+  }
+
+  function captureResultBoard(context, width, top, blackRatio) {
+    if (!threeReady || !fluidMat || renderer.getContext().isContextLost()) return false;
+
+    const shareCamera = camera.clone();
+    const lookAt = new THREE.Vector3();
+    const fov = THREE.MathUtils.degToRad(shareCamera.fov);
+    setPlayCameraTarget(shareCamera.position, lookAt, fov, fov);
+    shareCamera.aspect = 1;
+    shareCamera.updateProjectionMatrix();
+    shareCamera.lookAt(lookAt);
+
+    const target = new THREE.WebGLRenderTarget(width, width);
+    const settled = new THREE.DataTexture(new Uint8Array(boardDataArray.length), 10, 10);
+    writeBoardPixels(settled.image.data, true);
+    settled.needsUpdate = true;
+    const previousTarget = renderer.getRenderTarget();
+    const {uBoardTex, uTime} = fluidMat.uniforms;
+    const time = uTime.value;
+    const pedestalRatio = pedestalMat.uniforms.uBlackRatio;
+    const spillRatio = spillMat.uniforms.uBlackRatio;
+    const previousPedestalRatio = pedestalRatio.value;
+    const previousSpillRatio = spillRatio.value;
+    const dropWasVisible = dropMesh.visible;
+    const splashesWereVisible = splashMeshGroup.visible;
+    const pixels = new Uint8Array(width * width * 4);
+    try {
+      uBoardTex.value = settled;
+      uTime.value = getSimTime() + 2;
+      pedestalRatio.value = spillRatio.value = blackRatio;
+      dropMesh.visible = splashMeshGroup.visible = false;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, shareCamera);
+      renderer.readRenderTargetPixels(target, 0, 0, width, width, pixels);
+    } finally {
+      renderer.setRenderTarget(previousTarget);
+      uBoardTex.value = boardDataTex;
+      uTime.value = time;
+      pedestalRatio.value = previousPedestalRatio;
+      spillRatio.value = previousSpillRatio;
+      dropMesh.visible = dropWasVisible;
+      splashMeshGroup.visible = splashesWereVisible;
+      settled.dispose();
+      target.dispose();
+    }
+    if (pixels[3] === 0 || renderer.getContext().isContextLost()) return false;
+
+    // WebGL reads rows from the bottom and the share image starts at the top.
+    const image = context.createImageData(width, width);
+    const stride = width * 4;
+    for (let row = 0; row < width; row++) {
+      image.data.set(pixels.subarray(row * stride, (row + 1) * stride), (width - row - 1) * stride);
+    }
+    context.putImageData(image, 0, top);
+    return true;
   }
 
   function spawnSplash(wx, wz, player) {
@@ -397,29 +457,34 @@ const BoardView = (function () {
 
   function syncDataTexture() {
     if (!boardDataTex) return;
+    writeBoardPixels(boardDataArray, false);
+    boardDataTex.needsUpdate = true;
+  }
+
+  function writeBoardPixels(pixels, settled) {
     var N = session.boardSize;
-    boardDataArray.fill(0);
+    var board = settled ? session.board : session.displayBoard;
+    pixels.fill(0);
     for (var r = 0; r < N; r++) {
       for (var c = 0; c < N; c++) {
         var idx = r * N + c;
         var texIdx = (r * 10 + c) * 4;
-        if (session.displayBoard[idx] >= 0.0) {
+        if (board[idx] >= 0.0) {
           // Elastic spring overshoot for newly dropped liquid
-          var age = session.cellAge[idx];
+          var age = settled ? 1.0 : session.cellAge[idx];
           var pres = 1.0;
           if (age < 0.45) {
             var t = age / 0.45;
             pres = 1.0 - Math.exp(-6.0 * t) * Math.cos(10.0 * t);
             pres = Math.max(0.08, Math.min(1.22, pres));
           }
-          boardDataArray[texIdx] = Math.round((pres / 1.25) * 255);
-          boardDataArray[texIdx + 1] = Math.round(Math.max(0, Math.min(1, session.displayBoard[idx])) * 255);
-          boardDataArray[texIdx + 2] = Math.round(Math.max(0, Math.min(1, session.cellEnergy[idx])) * 255);
-          boardDataArray[texIdx + 3] = Math.round(Math.max(0, Math.min(1, 0.5 + session.cellBounce[idx] * 0.5)) * 255);
+          pixels[texIdx] = Math.round((pres / 1.25) * 255);
+          pixels[texIdx + 1] = Math.round(Math.max(0, Math.min(1, board[idx])) * 255);
+          pixels[texIdx + 2] = settled ? 0 : Math.round(Math.max(0, Math.min(1, session.cellEnergy[idx])) * 255);
+          pixels[texIdx + 3] = settled ? 128 : Math.round(Math.max(0, Math.min(1, 0.5 + session.cellBounce[idx] * 0.5)) * 255);
         }
       }
     }
-    boardDataTex.needsUpdate = true;
   }
 
   // =========================================================
@@ -726,6 +791,7 @@ const BoardView = (function () {
     initThreeScene,
     rebuildBoardMeshes,
     updateCameraTarget,
+    captureResultBoard,
     spawnSplash,
     syncDataTexture,
     updateCellLabels,

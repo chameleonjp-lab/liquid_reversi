@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["tr"] = {
+  "shareResult": "X’te paylaş",
+  "saveResultImage": "Görseli kaydet",
+  "openXDraft": "X’te gönderi oluştur",
   "native": "Türkçe",
   "docTitle": "Liquid Reversi — 3D Akışkan Othello",
   "title": "Liquid Reversi",

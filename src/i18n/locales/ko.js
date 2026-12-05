@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["ko"] = {
+  "shareResult": "X에 공유",
+  "saveResultImage": "이미지 저장",
+  "openXDraft": "X 게시 화면 열기",
   "native": "한국어",
   "docTitle": "Liquid Reversi — 3D 유체 오셀로",
   "title": "Liquid Reversi",

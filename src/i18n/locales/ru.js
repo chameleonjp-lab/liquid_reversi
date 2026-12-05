@@ -1,6 +1,9 @@
 "use strict";
 
 Language.packs["ru"] = {
+  "shareResult": "Поделиться в X",
+  "saveResultImage": "Сохранить изображение",
+  "openXDraft": "Открыть редактор X",
   "native": "Русский",
   "docTitle": "Liquid Reversi — 3D Жидкое Отелло",
   "title": "Liquid Reversi",

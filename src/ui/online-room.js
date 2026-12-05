@@ -69,6 +69,7 @@ const OnlineRoom = (() => {
     session.onlineRoomId = state.code;
     if (state.phase === "waiting") {
       LiquidAudio.stopResultAudio();
+      ResultsShare.clear();
       el("resultModal").classList.remove("visible");
       el("gameHud").classList.remove("visible", "hud-hidden-result");
       el("resultWaitBanner").classList.remove("visible");

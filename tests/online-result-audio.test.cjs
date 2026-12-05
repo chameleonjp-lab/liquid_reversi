@@ -23,6 +23,7 @@ function onlineResult({ink = 50, color = 1, winner = null, reason = null}) {
     BoardView: {hideHover() {}, updateCellLabels() {}, updateCameraTarget() {}},
     GameUI: {updateHud() {}, updateCanvasInteractivity() {}},
     Language: {t: key => key},
+    ResultsShare: {prepare() {}},
     document: {getElementById: () => node}
   });
   vm.runInContext(readFileSync(require.resolve("../src/ui/results.js"), "utf8"), context);
