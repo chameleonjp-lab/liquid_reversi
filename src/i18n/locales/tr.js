@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["tr"] = {
+  "shareMe": "Ben",
+  "shareOpponent": "Rakip",
+  "shareSide": "{color} ({player})",
+  "shareWin": "{side} kazandı!",
   "shareResult": "X’te paylaş",
   "saveResultImage": "Görseli kaydet",
   "openXDraft": "X’te gönderi oluştur",

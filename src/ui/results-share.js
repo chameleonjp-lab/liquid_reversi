@@ -18,13 +18,20 @@ const ResultsShare = (function () {
     button.disabled = false;
   }
 
-  function prepare(blackRatio) {
+  function prepare(blackRatio, winner, cpuLabel) {
     clear();
     const title = Language.t("title");
-    const outcome = document.getElementById("resultTitle").textContent;
     const mode = document.getElementById("resultMeta").textContent;
-    const scores = [Language.t("blackInk") + " " + document.getElementById("resultBlackVal").textContent,
-      Language.t("whiteInk") + " " + document.getElementById("resultWhiteVal").textContent];
+    const opponent = cpuLabel ?? Language.t("shareOpponent");
+    const sides = ["whiteShort", "blackShort"].map((key, index) => {
+      const color = Language.t(key);
+      const player = session.humanColor === index ? Language.t("shareMe") : opponent;
+      return Language.t("shareSide", {color, player});
+    });
+    const outcome = winner !== null ? Language.t("shareWin", {side:sides[winner]}) :
+      document.getElementById("resultTitle").textContent;
+    const scores = [sides[1] + " " + document.getElementById("resultBlackVal").textContent,
+      sides[0] + " " + document.getElementById("resultWhiteVal").textContent];
     const text = [title + " · " + outcome, mode, scores.join(" · ")].join("\n");
     const intent = new URL("https://x.com/intent/tweet");
     intent.search = new URLSearchParams({text, url: gameUrl});
@@ -55,11 +62,13 @@ const ResultsShare = (function () {
         ctx.fillStyle = "#effff6";
         ctx.font = "700 34px system-ui, sans-serif";
         ctx.fillText(title, width / 2, boardTop / 2, width - 48);
-        ctx.font = "700 29px system-ui, sans-serif";
-        ctx.fillText(outcome + " · " + mode, width / 2, boardTop + width + 20, width - 48);
+        ctx.font = "700 32px system-ui, sans-serif";
+        ctx.fillText(outcome, width / 2, boardTop + width + 20, width - 48);
         ctx.fillStyle = "#b7ebd0";
         ctx.font = "600 27px system-ui, sans-serif";
-        ctx.fillText(scores.join("  ·  "), width / 2, boardTop + width + 56, width - 48);
+        ctx.fillText(scores.join("  ·  "), width / 2, boardTop + width + 53, width - 48);
+        ctx.font = "500 20px system-ui, sans-serif";
+        ctx.fillText(mode, width / 2, boardTop + width + 79, width - 48);
 
         canvas.toBlob(blob => {
           if (result !== preview) return;

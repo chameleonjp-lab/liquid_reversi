@@ -8,14 +8,14 @@ const Results = (function () {
 
     var titleEl = document.getElementById("resultTitle");
     const reason = session.gameMode === "online" ? OnlineRoom.finishReason : null;
+    const winner = reason === "abandoned" ? null : session.surrenderWinner ??
+      (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
     if (reason === "abandoned") {
       titleEl.textContent = Language.t("noContest");
-    } else if (session.surrenderWinner !== null) {
-      titleEl.textContent = session.surrenderWinner === 1 ? Language.t("blackWins") : Language.t("whiteWins");
-    } else if (Math.abs(diff) < BoardRules.DRAW_EPS) {
+    } else if (winner === null) {
       titleEl.textContent = Language.t("draw");
     } else {
-      titleEl.textContent = diff > 0 ? Language.t("blackWins") : Language.t("whiteWins");
+      titleEl.textContent = Language.t(winner === 1 ? "blackWins" : "whiteWins");
     }
 
     var metaEl = document.getElementById("resultMeta");
@@ -24,11 +24,12 @@ const Results = (function () {
     var surrSuffix = reason === "clock" ? (" · " + Language.t("turnTimeout") + " (0:00)") :
       reason === "disconnect" || reason === "abandoned" ? (" · " + Language.t("disconnectTag")) :
       session.surrenderWinner !== null ? (" · " + Language.t("surrenderedTag")) : "";
-    if (session.gameMode === "cpu") {
-      var diffText = Language.t("cpuTag", { diff: Language.getDiffName(session.cpuDifficulty) });
-      metaEl.textContent = diffText + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
-      bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : diffText) + ")";
-      wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : diffText) + ")";
+    const cpuLabel = session.gameMode === "cpu"
+      ? Language.t("cpuTag", {diff: Language.getDiffName(session.cpuDifficulty)}) : null;
+    if (cpuLabel !== null) {
+      metaEl.textContent = cpuLabel + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
+      bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : cpuLabel) + ")";
+      wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : cpuLabel) + ")";
     } else {
       metaEl.textContent = Language.t(session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
       bLabel.textContent = Language.t("blackInk");
@@ -38,8 +39,8 @@ const Results = (function () {
 
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
-    ResultsShare.prepare(stats.blackPct / 100);
-    return diff;
+    ResultsShare.prepare(stats.blackPct / 100, winner, cpuLabel);
+    return winner;
   }
 
   function showResultModal() {
@@ -58,10 +59,8 @@ const Results = (function () {
     BoardView.updateCellLabels();
     BoardView.updateCameraTarget(false);
 
-    var diff = refreshResultModalText();
-    const winner = session.surrenderWinner ??
-      (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
-    if (winner === null || (session.gameMode === "online" && OnlineRoom.finishReason === "abandoned")) {
+    const winner = refreshResultModalText();
+    if (winner === null) {
       LiquidAudio.playDrawSound();
     } else if (session.gameMode === "pvp" && session.surrenderWinner !== null) {
       LiquidAudio.playDrawSound();

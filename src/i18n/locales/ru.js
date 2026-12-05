@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["ru"] = {
+  "shareMe": "Я",
+  "shareOpponent": "Соперник",
+  "shareSide": "{color} ({player})",
+  "shareWin": "{side} побеждает",
   "shareResult": "Поделиться в X",
   "saveResultImage": "Сохранить изображение",
   "openXDraft": "Открыть редактор X",

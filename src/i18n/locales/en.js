@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["en"] = {
+  "shareMe": "Me",
+  "shareOpponent": "Opponent",
+  "shareSide": "{color} ({player})",
+  "shareWin": "{side} wins",
   "shareResult": "Share on X",
   "saveResultImage": "Save image",
   "openXDraft": "Open X composer",

@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["zh-CN"] = {
+  "shareMe": "我",
+  "shareOpponent": "对手",
+  "shareSide": "{color}（{player}）",
+  "shareWin": "{side}获胜",
   "shareResult": "分享到 X",
   "saveResultImage": "保存图片",
   "openXDraft": "打开 X 发帖页面",

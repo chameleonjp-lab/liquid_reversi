@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["th"] = {
+  "shareMe": "ฉัน",
+  "shareOpponent": "คู่แข่ง",
+  "shareSide": "{color} ({player})",
+  "shareWin": "{side}ชนะ!",
   "shareResult": "แชร์บน X",
   "saveResultImage": "บันทึกภาพ",
   "openXDraft": "เปิดหน้าสร้างโพสต์บน X",

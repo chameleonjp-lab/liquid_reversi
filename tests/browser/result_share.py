@@ -12,6 +12,14 @@ def check(browser):
     page = context.new_page()
     page.add_init_script("""
       window.shareMode = "cancel";
+      window.resultImageText = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+        if (!this.canvas.isConnected && this.canvas.width === 720 && this.canvas.height === 884) {
+          resultImageText.push(text);
+        }
+        return fillText.call(this, text, ...args);
+      };
       navigator.canShare = data => shareMode !== "unsupported" && data.files.length === 1;
       navigator.share = async data => {
         window.shareData = data;
@@ -24,7 +32,9 @@ def check(browser):
     page.goto(HOME)
     page.locator('[data-size="6"]').tap()
     page.locator('[data-mode="pvp"]').tap()
+    page.locator('[data-color="0"]').tap()
     page.locator("#startGameBtn").tap()
+    assert page.evaluate("session.humanColor === 0 && session.currentTurn === 1")
     if not page.evaluate("session.isTopDownView"):
         page.locator("#viewToggleBtn").tap()
     page.wait_for_function("""() => {
@@ -75,7 +85,9 @@ def check(browser):
         "liquid-reversi-result.png", "image/png", 720, 884
     )
     assert payload["light"] > 4000 and payload["darkInk"] > 4000, payload
-    assert page.locator("#resultTitle").inner_text() in payload["text"]
+    result_titles = {"白の勝ち": "白（私）の勝ち", "黒の勝ち": "黒（相手）の勝ち", "引き分け": "引き分け"}
+    assert result_titles[page.locator("#resultTitle").inner_text()] in payload["text"]
+    assert "黒（相手）" in payload["text"] and "白（私）" in payload["text"]
     assert page.locator("#resultBlackVal").inner_text() in payload["text"]
     assert page.locator("#resultWhiteVal").inner_text() in payload["text"]
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
@@ -107,8 +119,45 @@ def check(browser):
     expect(fallback).to_be_visible()
     expect(download).to_be_visible()
     assert download.get_attribute("href") != href
+    check_player_labels(page, share)
     assert not errors, errors
     context.close()
+
+
+def check_player_labels(page, share):
+    cases = [
+        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（最強 CPU）", "白（私）"),
+        ("cpu", 1, 0.75, 0, None, "白（最強 CPU）の勝ち", "黒（私）", "白（最強 CPU）"),
+        ("online", 1, 0.25, 1, "clock", "黒（私）の勝ち", "黒（私）", "白（相手）"),
+        ("online", 0, 0.25, 1, "clock", "黒（相手）の勝ち", "黒（相手）", "白（私）"),
+        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（最強 CPU）"),
+        ("online", 0, 0.25, None, "abandoned", "対局不成立", "黒（相手）", "白（私）"),
+    ]
+    for mode, color, ratio, winner, reason, outcome, black, white in cases:
+        page.evaluate("""([mode, color, ratio, winner, reason]) => {
+          window.shareMode = "success";
+          window.shareData = null;
+          window.resultImageText = [];
+          session.gameMode = mode;
+          session.humanColor = color;
+          session.board.fill(ratio);
+          session.surrenderWinner = winner;
+          Object.defineProperty(OnlineRoom, "finishReason", {value: reason, configurable: true});
+          Results.refreshResultModalText();
+        }""", [mode, color, ratio, winner, reason])
+        expect(share).to_be_enabled()
+        share.tap()
+        payload = page.evaluate("""() => ({
+          imageLines: resultImageText,
+          text: shareData.text,
+          type: shareData.files[0].type
+        })""")
+        assert payload["type"] == "image/png", payload
+        assert payload["imageLines"][1] == outcome, payload
+        assert black in payload["imageLines"][2] and white in payload["imageLines"][2], payload
+        assert outcome in payload["text"] and black in payload["text"] and white in payload["text"], payload
+        if reason == "clock":
+            assert "タイムアップ" in payload["imageLines"][3], payload
 
 
 if __name__ == "__main__":

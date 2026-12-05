@@ -1,6 +1,10 @@
 "use strict";
 
 Language.packs["ko"] = {
+  "shareMe": "나",
+  "shareOpponent": "상대",
+  "shareSide": "{color}({player})",
+  "shareWin": "{side} 승리!",
   "shareResult": "X에 공유",
   "saveResultImage": "이미지 저장",
   "openXDraft": "X 게시 화면 열기",
