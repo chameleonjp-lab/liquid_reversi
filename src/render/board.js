@@ -1,0 +1,724 @@
+"use strict";
+
+const BoardView = (function () {
+  // =========================================================
+  // 3D Scene, Melting Pedestal, Analytic 2.5D Metaball Fluid
+  // =========================================================
+  var scene, camera, renderer;
+  var boardGroup;
+  var pedestalMat, spillMat, fluidMat;
+  var boardDataArray = new Uint8Array(10 * 10 * 4);
+  var boardDataTex;
+  var dripMeshes = [];
+  var dripData = [];
+  var dropMesh = null;
+  var dropAnim = null;
+  var hoverRingMesh = null;
+
+  var MAX_RIPPLES = 8;
+  var rippleUniforms = [];
+  var ripplePtr = 0;
+
+  var SPLASH_POOL = 28;
+  var splashParticles = [];
+  var splashMeshGroup = null;
+
+  var camCurrentPos = null;
+  var camTargetPos = null;
+  var camCurrentLookAt = null;
+  var camTargetLookAt = null;
+  var smoothBlackRatio = 0.5;
+  var raycaster = null;
+  var planeY0 = null;
+  var ndcVec = null;
+  var hitVec = null;
+  var threeReady = false;
+  var clockStart = performance.now();
+  var lastFrameTime = performance.now();
+  var pausedElapsedOffset = 0;
+  var pauseStartedAt = 0;
+
+  function getSimTime() {
+    if (session.gameState === STATE.PAUSED) {
+      return (pauseStartedAt - clockStart - pausedElapsedOffset) * 0.001;
+    }
+    return (performance.now() - clockStart - pausedElapsedOffset) * 0.001;
+  }
+
+  function addRipple(gridX, gridZ, strength) {
+    if (!rippleUniforms.length) return;
+    rippleUniforms[ripplePtr].set(gridX, gridZ, getSimTime(), strength || 1.0);
+    ripplePtr = (ripplePtr + 1) % MAX_RIPPLES;
+  }
+
+  // Procedural Green Othello Board Texture
+  function createBoardCanvasTexture(N) {
+    var size = 1024;
+    var cvs = document.createElement("canvas");
+    cvs.width = size;
+    cvs.height = size;
+    var ctx = cvs.getContext("2d");
+
+    // Deep emerald gradient
+    var grad = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.5, size * 0.72);
+    grad.addColorStop(0, "#197c4c");
+    grad.addColorStop(0.65, "#11633b");
+    grad.addColorStop(1, "#0b492b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    var step = size / N;
+
+    // Subtle center guide markers for every cell
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var cx = (c + 0.5) * step;
+        var cy = (r + 0.5) * step;
+        ctx.beginPath();
+        ctx.arc(cx, cy, step * 0.14, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(167, 243, 208, 0.16)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, step * 0.032, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(167, 243, 208, 0.25)";
+        ctx.fill();
+      }
+    }
+
+    // Grid lines
+    ctx.strokeStyle = "rgba(3, 24, 14, 0.72)";
+    ctx.lineWidth = Math.max(2, Math.floor(size / 260));
+    for (var i = 0; i <= N; i++) {
+      var p = i * step;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+
+    // Star dots for 8x8
+    if (N === 8) {
+      var stars = [[2,2],[2,6],[6,2],[6,6]];
+      ctx.fillStyle = "rgba(3, 24, 14, 0.85)";
+      for (var s = 0; s < stars.length; s++) {
+        ctx.beginPath();
+        ctx.arc(stars[s][0] * step, stars[s][1] * step, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    var tex = new THREE.CanvasTexture(cvs);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function initThreeScene() {
+    if (threeReady) return true;
+    if (typeof THREE === "undefined") {
+      ErrorNotice.showError("3D描画に必要なファイルを読み込めませんでした。vendor フォルダが index.html と同じ場所にあるか確認してください。");
+      return false;
+    }
+    rippleUniforms = [];
+    for (var ri = 0; ri < MAX_RIPPLES; ri++) rippleUniforms.push(new THREE.Vector4(0, 0, -100, 0));
+    camCurrentPos = new THREE.Vector3(0, 14, 9);
+    camTargetPos = new THREE.Vector3(0, 14, 9);
+    camCurrentLookAt = new THREE.Vector3(0, -0.35, 0);
+    camTargetLookAt = new THREE.Vector3(0, -0.35, 0);
+    raycaster = new THREE.Raycaster();
+    planeY0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    ndcVec = new THREE.Vector2();
+    hitVec = new THREE.Vector3();
+    projVec = new THREE.Vector3();
+
+    var container = document.getElementById("canvas-container");
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06130d);
+
+    camera = new THREE.PerspectiveCamera(38, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.innerHTML = "";
+    container.appendChild(renderer.domElement);
+
+    renderer.domElement.addEventListener("webglcontextlost", function (e) {
+      e.preventDefault();
+      ErrorNotice.showError("WebGLコンテキストが失われました。ページを再読み込みしてください。");
+    });
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xd8f3e5, 0.65));
+    var dir1 = new THREE.DirectionalLight(0xffffff, 0.95);
+    dir1.position.set(-8, 16, 8);
+    scene.add(dir1);
+    var dir2 = new THREE.DirectionalLight(0x88ffd0, 0.42);
+    dir2.position.set(9, 10, -7);
+    scene.add(dir2);
+
+    // DataTexture (10x10 RGBA)
+    boardDataTex = new THREE.DataTexture(boardDataArray, 10, 10, THREE.RGBAFormat, THREE.UnsignedByteType);
+    boardDataTex.magFilter = THREE.NearestFilter;
+    boardDataTex.minFilter = THREE.NearestFilter;
+    boardDataTex.needsUpdate = true;
+
+    boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    // Drop mesh
+    var dropGeo = new THREE.SphereGeometry(0.38, 24, 18);
+    var dropMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.12, metalness: 0.1 });
+    dropMesh = new THREE.Mesh(dropGeo, dropMat);
+    dropMesh.visible = false;
+    scene.add(dropMesh);
+
+    // PC Hover Guide Ring on empty cells
+    var ringGeo = new THREE.RingGeometry(0.24, 0.34, 28);
+    var ringMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
+    hoverRingMesh = new THREE.Mesh(ringGeo, ringMat);
+    hoverRingMesh.rotation.x = -Math.PI * 0.5;
+    hoverRingMesh.position.set(0, 0.04, 0);
+    hoverRingMesh.visible = false;
+    scene.add(hoverRingMesh);
+
+    // Splash particle pool
+    splashMeshGroup = new THREE.Group();
+    scene.add(splashMeshGroup);
+    var spGeo = new THREE.SphereGeometry(0.09, 10, 8);
+    for (var i = 0; i < SPLASH_POOL; i++) {
+      var spMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 });
+      var sp = new THREE.Mesh(spGeo, spMat);
+      sp.visible = false;
+      splashMeshGroup.add(sp);
+      splashParticles.push({
+        mesh: sp,
+        vx: 0, vy: 0, vz: 0,
+        life: 0, maxLife: 0.45
+      });
+    }
+
+    renderer.domElement.addEventListener("pointerdown", onCanvasPointerDown);
+    renderer.domElement.addEventListener("pointermove", onCanvasPointerMove);
+    renderer.domElement.addEventListener("pointerleave", function () {
+      if (hoverRingMesh) hoverRingMesh.visible = false;
+      renderer.domElement.style.cursor = "default";
+    });
+    threeReady = true;
+    rebuildBoardMeshes(session.boardSize);
+    updateCameraTarget(true);
+    return true;
+  }
+
+  function rebuildBoardMeshes(N) {
+    if (!boardGroup) return;
+    var disposedGeos = [];
+    while (boardGroup.children.length > 0) {
+      var child = boardGroup.children[0];
+      boardGroup.remove(child);
+      if (child.geometry && disposedGeos.indexOf(child.geometry) === -1) {
+        child.geometry.dispose();
+        disposedGeos.push(child.geometry);
+      }
+      if (child.material) {
+        if (child.material.map && child.material.map !== boardDataTex) {
+          child.material.map.dispose();
+        }
+        child.material.dispose();
+      }
+    }
+    dripMeshes = [];
+    dripData = [];
+
+    var boardW = N;
+    var pedW = boardW + 0.85;
+    var pedH = 2.2;
+
+    // 1. Melting Liquid Pedestal (height 2.2)
+    var pedGeo = new THREE.BoxGeometry(pedW, pedH, pedW, 24, 14, 24);
+    pedestalMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uBlackRatio: { value: 0.5 }
+      },
+      vertexShader: BoardShaders.PEDESTAL_VS,
+      fragmentShader: BoardShaders.PEDESTAL_FS
+    });
+    var pedMesh = new THREE.Mesh(pedGeo, pedestalMat);
+    pedMesh.position.set(0, -pedH * 0.5 - 0.04, 0);
+    boardGroup.add(pedMesh);
+
+    // 2. Melting Spill Pool beneath pedestal
+    var spillSize = pedW * 1.62;
+    var spillGeo = new THREE.PlaneGeometry(spillSize, spillSize, 1, 1);
+    spillMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uBlackRatio: { value: 0.5 }
+      },
+      vertexShader: BoardShaders.SPILL_VS,
+      fragmentShader: BoardShaders.SPILL_FS,
+      transparent: true,
+      depthWrite: false
+    });
+    var spillMesh = new THREE.Mesh(spillGeo, spillMat);
+    spillMesh.rotation.x = -Math.PI * 0.5;
+    spillMesh.position.set(0, -pedH - 0.06, 0);
+    boardGroup.add(spillMesh);
+
+    // 3. 16 Animated 3D Drips falling down the 4 sides
+    var dripGeo = new THREE.SphereGeometry(0.16, 12, 10);
+    for (var i = 0; i < 16; i++) {
+      var side = i % 4;
+      var frac = ((Math.floor(i / 4) + 0.5) / 4 - 0.5) * (pedW * 0.82);
+      var dMat = new THREE.MeshStandardMaterial({
+        color: i % 2 === 0 ? 0x121719 : 0xe2e8f0,
+        roughness: 0.14,
+        metalness: 0.1
+      });
+      var dm = new THREE.Mesh(dripGeo, dMat);
+      boardGroup.add(dm);
+      dripMeshes.push(dm);
+      dripData.push({
+        side: side,
+        offset: frac,
+        halfW: pedW * 0.5 + 0.05,
+        pedH: pedH,
+        phase: ((i * 2.399963) % (Math.PI * 2)),
+        speed: 0.48 + ((i * 7) % 11) * 0.03
+      });
+    }
+
+    // 4. Green Othello Surface (Single Plane at y=0)
+    var surfGeo = new THREE.PlaneGeometry(boardW, boardW, 1, 1);
+    var surfMat = new THREE.MeshStandardMaterial({
+      map: createBoardCanvasTexture(N),
+      roughness: 0.62,
+      metalness: 0.04
+    });
+    var surfMesh = new THREE.Mesh(surfGeo, surfMat);
+    surfMesh.rotation.x = -Math.PI * 0.5;
+    surfMesh.position.set(0, 0, 0);
+    boardGroup.add(surfMesh);
+
+    // 5. Analytic 2.5D Metaball Fluid Surface (y = 0.025)
+    var fluidGeo = new THREE.PlaneGeometry(boardW, boardW, 1, 1);
+    fluidMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uBoardTex: { value: boardDataTex },
+        uGridSize: { value: N },
+        uTime: { value: 0 },
+        uRipples: { value: rippleUniforms }
+      },
+      vertexShader: BoardShaders.FLUID_VS,
+      fragmentShader: BoardShaders.FLUID_FS,
+      transparent: true,
+      depthWrite: false
+    });
+    var fluidMesh = new THREE.Mesh(fluidGeo, fluidMat);
+    fluidMesh.rotation.x = -Math.PI * 0.5;
+    fluidMesh.position.set(0, 0.025, 0);
+    boardGroup.add(fluidMesh);
+  }
+
+  function updateCameraTarget(immediate) {
+    if (!camera) return;
+    var w = Math.max(1, window.innerWidth);
+    var h = Math.max(1, window.innerHeight);
+    var aspect = w / h;
+    var vFovRad = THREE.MathUtils.degToRad(camera.fov);
+    var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
+
+    // Fit board + melting pedestal comfortably while maximizing board occupancy
+    var targetSpan = session.boardSize + 1.9;
+    var distH = (targetSpan * 0.5) / Math.tan(hFovRad * 0.5);
+    var distV = (targetSpan * 0.56) / Math.tan(vFovRad * 0.5);
+    var baseDist = Math.max(distH, distV) * 1.06;
+
+    if (session.gameState === STATE.GAMEOVER) {
+      var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
+      var resultSpan = session.boardSize + 1.55;
+      var rDistH = (resultSpan * 0.56) / Math.tan(hFovRad * 0.5);
+      var rDistV = (resultSpan * 0.5 / upperFrac) / Math.tan(vFovRad * 0.5);
+      var resDist = Math.max(rDistH, rDistV);
+      var visH = 2.0 * resDist * Math.tan(vFovRad * 0.5);
+      var zShift = visH * (aspect >= 1.0 ? 0.215 : 0.235);
+      camTargetPos.set(0, resDist, zShift + 0.01);
+      camTargetLookAt.set(0, 0, zShift);
+    } else if (session.isTopDownView) {
+      camTargetPos.set(0, baseDist * 1.02, 0.01);
+      camTargetLookAt.set(0, 0, 0);
+    } else {
+      camTargetPos.set(0, baseDist * 0.88, baseDist * 0.56);
+      camTargetLookAt.set(0, -0.35, 0.15);
+    }
+    if (immediate) {
+      camCurrentPos.copy(camTargetPos);
+      camCurrentLookAt.copy(camTargetLookAt);
+      camera.position.copy(camCurrentPos);
+      camera.lookAt(camCurrentLookAt);
+    }
+  }
+
+  function spawnSplash(wx, wz, player) {
+    var col = player === 1 ? 0x111518 : 0xf1f5f9;
+    var count = 10;
+    for (var i = 0; i < SPLASH_POOL && count > 0; i++) {
+      var p = splashParticles[i];
+      if (p.life <= 0) {
+        var ang = Math.random() * Math.PI * 2;
+        var spd = 1.6 + Math.random() * 2.2;
+        p.mesh.position.set(wx, 0.15, wz);
+        p.mesh.material.color.setHex(col);
+        p.mesh.scale.setScalar(0.8 + Math.random() * 0.6);
+        p.mesh.visible = true;
+        p.vx = Math.cos(ang) * spd;
+        p.vy = 2.6 + Math.random() * 2.1;
+        p.vz = Math.sin(ang) * spd;
+        p.maxLife = 0.38 + Math.random() * 0.18;
+        p.life = p.maxLife;
+        count--;
+      }
+    }
+  }
+
+  function syncDataTexture() {
+    if (!boardDataTex) return;
+    var N = session.boardSize;
+    boardDataArray.fill(0);
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var idx = r * N + c;
+        var texIdx = (r * 10 + c) * 4;
+        if (session.displayBoard[idx] >= 0.0) {
+          // Elastic spring overshoot for newly dropped liquid
+          var age = session.cellAge[idx];
+          var pres = 1.0;
+          if (age < 0.45) {
+            var t = age / 0.45;
+            pres = 1.0 - Math.exp(-6.0 * t) * Math.cos(10.0 * t);
+            pres = Math.max(0.08, Math.min(1.22, pres));
+          }
+          boardDataArray[texIdx] = Math.round((pres / 1.25) * 255);
+          boardDataArray[texIdx + 1] = Math.round(Math.max(0, Math.min(1, session.displayBoard[idx])) * 255);
+          boardDataArray[texIdx + 2] = Math.round(Math.max(0, Math.min(1, session.cellEnergy[idx])) * 255);
+          boardDataArray[texIdx + 3] = Math.round(Math.max(0, Math.min(1, 0.5 + session.cellBounce[idx] * 0.5)) * 255);
+        }
+      }
+    }
+    boardDataTex.needsUpdate = true;
+  }
+
+  // =========================================================
+  // 2D % Overlay Labels
+  // =========================================================
+  var labelPool = [];
+  var labelsContainer = document.getElementById("labels-container");
+  var projVec = null;
+
+  function ensureLabelPool(count) {
+    while (labelPool.length < count) {
+      var el = document.createElement("div");
+      el.className = "cell-label";
+      el.style.display = "none";
+      labelsContainer.appendChild(el);
+      labelPool.push(el);
+    }
+  }
+
+  function updateCellLabels() {
+    if (!session.showPercentages || session.gameState === STATE.HOME || session.gameState === STATE.GAMEOVER || !camera || !projVec) {
+      labelsContainer.style.display = "none";
+      return;
+    }
+    labelsContainer.style.display = "block";
+    var N = session.boardSize;
+    var total = N * N;
+    ensureLabelPool(total);
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+
+    for (var i = 0; i < labelPool.length; i++) {
+      var el = labelPool[i];
+      if (i >= total || session.displayBoard[i] < 0.0) {
+        el.style.display = "none";
+        continue;
+      }
+      var r = Math.floor(i / N);
+      var c = i % N;
+      var wx = (c + 0.5) - N * 0.5;
+      var wz = (r + 0.5) - N * 0.5;
+      projVec.set(wx, 0.2, wz).project(camera);
+      if (projVec.z > 1) {
+        el.style.display = "none";
+        continue;
+      }
+      var sx = (projVec.x * 0.5 + 0.5) * w;
+      var sy = (-projVec.y * 0.5 + 0.5) * h;
+      var pct = Math.round(session.displayBoard[i] * 100);
+      el.textContent = pct + "%";
+      el.className = "cell-label " + (pct >= 50 ? "dark-cell" : "light-cell");
+      el.style.left = sx + "px";
+      el.style.top = sy + "px";
+      el.style.display = "block";
+    }
+  }
+
+  // =========================================================
+  // Input Handling
+  // =========================================================
+  function onCanvasPointerMove(e) {
+    if (!hoverRingMesh || !renderer || !camera || !raycaster) return;
+    if (e.pointerType === "touch") {
+      hoverRingMesh.visible = false;
+      return;
+    }
+    if (session.rulesOpen || session.langModalOpen) {
+      hoverRingMesh.visible = false;
+      return;
+    }
+    if (session.gameState === STATE.RESULT_WAIT) {
+      hoverRingMesh.visible = false;
+      renderer.domElement.style.cursor = "pointer";
+      return;
+    }
+    if (session.gameState !== STATE.PLAYING || (session.gameMode === "cpu" && session.currentTurn !== session.humanColor)) {
+      hoverRingMesh.visible = false;
+      renderer.domElement.style.cursor = "default";
+      return;
+    }
+    var rect = renderer.domElement.getBoundingClientRect();
+    var ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    var ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    ndcVec.set(ndcX, ndcY);
+    raycaster.setFromCamera(ndcVec, camera);
+    if (!raycaster.ray.intersectPlane(planeY0, hitVec)) {
+      hoverRingMesh.visible = false;
+      renderer.domElement.style.cursor = "default";
+      return;
+    }
+    var N = session.boardSize;
+    var c = Math.floor(hitVec.x + N * 0.5);
+    var r = Math.floor(hitVec.z + N * 0.5);
+    if (r >= 0 && r < N && c >= 0 && c < N && session.board[r * N + c] < 0.0) {
+      hoverRingMesh.position.set((c + 0.5) - N * 0.5, 0.04, (r + 0.5) - N * 0.5);
+      hoverRingMesh.material.color.setHex(session.currentTurn === 1 ? 0x34d399 : 0xf8fafc);
+      hoverRingMesh.visible = true;
+      renderer.domElement.style.cursor = "pointer";
+    } else {
+      hoverRingMesh.visible = false;
+      renderer.domElement.style.cursor = "default";
+    }
+  }
+
+  function onCanvasPointerDown(e) {
+    if (session.rulesOpen || session.langModalOpen) return;
+    if (session.gameState === STATE.RESULT_WAIT) {
+      Results.showResultModal();
+      return;
+    }
+    if (session.gameState !== STATE.PLAYING) return;
+    if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) return;
+
+    var rect = renderer.domElement.getBoundingClientRect();
+    var ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    var ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ndcVec.set(ndcX, ndcY);
+    raycaster.setFromCamera(ndcVec, camera);
+    if (!raycaster.ray.intersectPlane(planeY0, hitVec)) return;
+
+    var N = session.boardSize;
+    var c = Math.floor(hitVec.x + N * 0.5);
+    var r = Math.floor(hitVec.z + N * 0.5);
+    if (r >= 0 && r < N && c >= 0 && c < N && session.board[r * N + c] < 0.0) {
+      Match.executeMove(r, c, session.currentTurn, session.gameSessionId);
+    }
+  }
+
+  // =========================================================
+  // Animation Loop
+  // =========================================================
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) * 0.001));
+    lastFrameTime = nowMs;
+
+    if (session.homeActive) {
+      HomeFluid.renderHomeFluid(dt);
+      HomeEmblem.renderHomeEmblem();
+    }
+
+    if (!session.homeActive && session.gameState !== STATE.PAUSED && renderer && scene && camera) {
+      var simT = getSimTime();
+
+      // Drop animation
+      if (dropAnim) {
+        dropAnim.elapsed += dt;
+        var p = Math.min(1.0, dropAnim.elapsed / dropAnim.duration);
+        var ease = p * p;
+        dropMesh.position.y = 4.2 * (1.0 - ease) + 0.12;
+        dropMesh.scale.set(1.0 - 0.16 * p, 1.0 + 0.35 * p, 1.0 - 0.16 * p);
+        if (p >= 1.0) {
+          var finished = dropAnim;
+          dropAnim = null;
+          dropMesh.visible = false;
+          Match.finishDropImpact(finished);
+        }
+      }
+
+      // Per-cell fluid diffusion & spring decay
+      var total = session.boardSize * session.boardSize;
+      var dirty = false;
+      for (var i = 0; i < total; i++) {
+        if (session.board[i] >= 0.0) {
+          if (session.cellAge[i] < 1.0) {
+            session.cellAge[i] += dt;
+            dirty = true;
+          }
+          if (session.cellMixProgress[i] < 1.0) {
+            session.cellMixProgress[i] = Math.min(1.0, session.cellMixProgress[i] + dt / 0.72);
+            var mp = 1.0 - Math.pow(1.0 - session.cellMixProgress[i], 3.0);
+            session.displayBoard[i] = session.prevBoard[i] + (session.board[i] - session.prevBoard[i]) * mp;
+            dirty = true;
+          } else {
+            session.displayBoard[i] = session.board[i];
+          }
+          if (session.cellEnergy[i] > 0.001) {
+            session.cellEnergy[i] = Math.max(0.0, session.cellEnergy[i] - dt * 0.42);
+            dirty = true;
+          }
+          if (Math.abs(session.cellBounce[i]) > 0.001) {
+            session.cellBounce[i] *= Math.exp(-dt * 5.2);
+            dirty = true;
+          }
+        }
+      }
+      if (dirty) syncDataTexture();
+
+      // Update splash particles
+      for (var s = 0; s < SPLASH_POOL; s++) {
+        var sp = splashParticles[s];
+        if (sp.life > 0) {
+          sp.life -= dt;
+          if (sp.life <= 0) {
+            sp.mesh.visible = false;
+          } else {
+            sp.vy -= 12.5 * dt;
+            sp.mesh.position.x += sp.vx * dt;
+            sp.mesh.position.y = Math.max(0.04, sp.mesh.position.y + sp.vy * dt);
+            sp.mesh.position.z += sp.vz * dt;
+            sp.mesh.scale.setScalar((sp.life / sp.maxLife) * 0.9);
+          }
+        }
+      }
+
+      // Smooth pedestal marble ratio
+      var st = BoardRules.computeBoardStats(session.board, session.boardSize);
+      smoothBlackRatio += (st.blackPct / 100.0 - smoothBlackRatio) * Math.min(1.0, dt * 3.0);
+
+      if (fluidMat) fluidMat.uniforms.uTime.value = simT;
+      if (pedestalMat) {
+        pedestalMat.uniforms.uTime.value = simT;
+        pedestalMat.uniforms.uBlackRatio.value = smoothBlackRatio;
+      }
+      if (spillMat) {
+        spillMat.uniforms.uTime.value = simT;
+        spillMat.uniforms.uBlackRatio.value = smoothBlackRatio;
+      }
+
+      // Animate 16 pedestal drips
+      for (var d = 0; d < dripMeshes.length; d++) {
+        var dd = dripData[d];
+        var prog = ((simT * dd.speed + dd.phase) % 1.0);
+        var y = -0.15 - prog * (dd.pedH - 0.1);
+        var out = dd.halfW + Math.sin(prog * Math.PI) * 0.12 + prog * 0.25;
+        var dm = dripMeshes[d];
+        if (dd.side === 0) dm.position.set(dd.offset, y, out);
+        else if (dd.side === 1) dm.position.set(dd.offset, y, -out);
+        else if (dd.side === 2) dm.position.set(out, y, dd.offset);
+        else dm.position.set(-out, y, dd.offset);
+        var sc = 0.65 + 0.55 * Math.sin(prog * Math.PI);
+        dm.scale.set(sc * 0.85, sc * 1.35, sc * 0.85);
+      }
+
+      // Smooth camera position + lookAt transition
+      var camLerp = Math.min(1.0, dt * 6.5);
+      camCurrentPos.lerp(camTargetPos, camLerp);
+      camCurrentLookAt.lerp(camTargetLookAt, camLerp);
+      camera.position.copy(camCurrentPos);
+      camera.lookAt(camCurrentLookAt);
+
+      if (!session.homeActive) {
+        renderer.render(scene, camera);
+        updateCellLabels();
+      }
+    }
+  }
+
+  function clearDrop() {
+    dropAnim = null;
+    if (dropMesh) dropMesh.visible = false;
+  }
+
+  function resetRipples() {
+    for (var i = 0; i < MAX_RIPPLES; i++) rippleUniforms[i].set(0, 0, -100, 0);
+  }
+
+  function hideHover() {
+    if (hoverRingMesh) hoverRingMesh.visible = false;
+  }
+
+  function pauseClock() {
+    pauseStartedAt = performance.now();
+  }
+
+  function resumeClock() {
+    pausedElapsedOffset += performance.now() - pauseStartedAt;
+  }
+
+  function resizeBoard() {
+    if (camera && renderer) {
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCameraTarget(true);
+    }
+  }
+
+  function startDrop(r, c, player, sessionId, N) {
+    var wx = (c + 0.5) - N * 0.5;
+    var wz = (r + 0.5) - N * 0.5;
+    dropMesh.material.color.setHex(player === 1 ? 0x0b0e11 : 0xf8fafc);
+    dropMesh.position.set(wx, 4.2, wz);
+    dropMesh.scale.set(1, 1, 1);
+    dropMesh.visible = true;
+
+    dropAnim = {
+      r: r,
+      c: c,
+      wx: wx,
+      wz: wz,
+      player: player,
+      sessionId: sessionId,
+      elapsed: 0,
+      duration: 0.22
+    };
+  }
+
+  return {
+    get threeReady() { return threeReady; },
+    addRipple,
+    initThreeScene,
+    rebuildBoardMeshes,
+    updateCameraTarget,
+    spawnSplash,
+    syncDataTexture,
+    updateCellLabels,
+    animate,
+    clearDrop,
+    resetRipples,
+    hideHover,
+    pauseClock,
+    resumeClock,
+    resizeBoard,
+    startDrop
+  };
+})();

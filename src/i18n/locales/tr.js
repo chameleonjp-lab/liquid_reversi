@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["tr"] = {
+  "native": "Türkçe",
+  "docTitle": "Othellol Water — 3D Akışkan Othello",
+  "title": "Othellol Water",
+  "subtitle": "Siyah ve beyaz mürekkebin karıştığı 3D akışkan Othello",
+  "secBoardSize": "Tahta Boyutu",
+  "sizeSub6": "36 kare · Hızlı",
+  "sizeSub8": "64 kare · Standart",
+  "sizeSub10": "100 kare · Büyük",
+  "secMode": "Oyun Modu",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Yapay zeka",
+  "modePvpTitle": "2 Oyuncu",
+  "modePvpSub": "Sırayla oyna",
+  "secDiff": "CPU Seviyesi",
+  "diff1": "Normal",
+  "diff2": "Güçlü",
+  "diff3": "Usta",
+  "secColor": "Rengin (Sıra)",
+  "blackInk": "Siyah Mürekkep",
+  "whiteInk": "Beyaz Mürekkep",
+  "firstMove": "1. Hamle",
+  "secondMove": "2. Hamle",
+  "startGame": "Oyunu Başlat",
+  "viewRules": "Kurallar",
+  "hudRules": "Kurallar",
+  "viewTop": "Üst Bakış",
+  "viewOblique": "3D Bakış",
+  "pctOn": "%: AÇIK",
+  "pctOff": "%: KAPALI",
+  "blackShort": "Siyah",
+  "whiteShort": "Beyaz",
+  "remaining": "{n} kaldı",
+  "gameOver": "Oyun Bitti",
+  "turnYour": "{ink} Sırası (Sen)",
+  "turnCpu": "{ink} ({diff} CPU düşünüyor…)",
+  "turnPvp": "{ink} Sırası",
+  "tapForResult": "Sonucu görmek için dokun veya tıkla",
+  "pcHint": "PC: Damlatmak için tıkla · [V] Bakış · [P] % · [R] Kurallar · [Esc] Duraklat",
+  "pauseTitle": "Duraklatıldı",
+  "resume": "Devam Et",
+  "restart": "Yeniden Başla",
+  "retire": "Teslim Ol",
+  "rulesTitle": "Othellol Water Kuralları",
+  "rules": [
+    [
+      "Boş kareye damlat: ",
+      "İstediğin boş kareye siyah (%100, 1.) veya beyaz (%0, 2.) mürekkep bırak."
+    ],
+    [
+      "Komşu Karışımı ve Yayılım: ",
+      "Bitişik karelerle anında %50 karışır ve dolu karelerin üzerinden 2 kare öteye %14 yayılır."
+    ],
+    [
+      "Sıvı Dalgası (8 Yön): ",
+      "Yeni damla ile sende olan (>%50) kare arasında 8 yönde rakip kareleri (>%50) sıkıştırarak hattı %65 kendi rengine çek (tam %50 nötr sayılmaz)."
+    ],
+    [
+      "Zafer ve Teslimiyet: ",
+      "Tahta dolduğunda son tahta ve sonuç için dokun (en yüksek toplam % kazanır). Duraklat menüsünde Teslim Ol seçilirse maç anında biter ve sonuç ekranı açılır."
+    ],
+    [
+      "Kontroller ve PC: ",
+      "Sol üstte Kurallar, ortada Bakış/%, sağ üstte Duraklat bulunur. PC'de tıklayarak damlat; [V] Bakış, [P] %, [R] Kurallar, [Esc] Duraklat."
+    ]
+  ],
+  "close": "Kapat",
+  "langTitle": "🌏 Dil Seç",
+  "draw": "Berabere",
+  "blackWins": "Siyah Kazandı!",
+  "whiteWins": "Beyaz Kazandı!",
+  "you": "Sen",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "Tekrar Oyna",
+  "backHome": "Ana Sayfa",
+  "errorTitle": "Görüntüleme Hatası",
+  "surrenderedTag": "Teslim",
+  "modeOnlineTitle": "Çevrimiçi",
+  "modeOnlineSub": "Oda Maçı",
+  "createRoom": "Oda Oluştur",
+  "roomIdPlaceholder": "4 haneli ID",
+  "joinRoom": "Katıl",
+  "randomIdLabel": "Rastgele ID",
+  "refreshId": "↻ Yenile",
+  "onlinePreviewMsg": "Çevrimiçi mod yakında (arayüz önizlemesi)",
+  "onlinePickColorTitle": "Rengini Seç",
+  "onlineWaitTitle": "Bekleniyor",
+  "onlineWaitSub": "Rakibin katılması bekleniyor",
+  "onlineRoomIdLine": "Oda ID {id}"
+};

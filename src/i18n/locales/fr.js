@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["fr"] = {
+  "native": "Français",
+  "docTitle": "Othellol Water — Othello Fluide 3D",
+  "title": "Othellol Water",
+  "subtitle": "Othello fluide 3D où les encres noire et blanche fusionnent",
+  "secBoardSize": "Taille du plateau",
+  "sizeSub6": "36 cases · Rapide",
+  "sizeSub8": "64 cases · Standard",
+  "sizeSub10": "100 cases · Grand",
+  "secMode": "Mode de jeu",
+  "modeCpuTitle": "vs IA",
+  "modeCpuSub": "Contre l'IA",
+  "modePvpTitle": "2 Joueurs",
+  "modePvpSub": "À tour de rôle",
+  "secDiff": "Niveau de l'IA",
+  "diff1": "Normal",
+  "diff2": "Fort",
+  "diff3": "Maître",
+  "secColor": "Votre encre (ordre)",
+  "blackInk": "Encre Noire",
+  "whiteInk": "Encre Blanche",
+  "firstMove": "1er coup",
+  "secondMove": "2e coup",
+  "startGame": "Commencer",
+  "viewRules": "Règles",
+  "hudRules": "Règles",
+  "viewTop": "Vue de dessus",
+  "viewOblique": "Vue 3D",
+  "pctOn": "% : OUI",
+  "pctOff": "% : NON",
+  "blackShort": "Noir",
+  "whiteShort": "Blanc",
+  "remaining": "{n} restantes",
+  "gameOver": "Partie terminée",
+  "turnYour": "Tour : {ink} (Vous)",
+  "turnCpu": "{ink} (IA {diff} réfléchit…)",
+  "turnPvp": "Tour : {ink}",
+  "tapForResult": "Touchez ou cliquez pour le résultat",
+  "pcHint": "PC : Clic pour verser · [V] Vue · [P] % · [R] Règles · [Esc] Pause",
+  "pauseTitle": "Pause",
+  "resume": "Reprendre",
+  "restart": "Recommencer",
+  "retire": "Abandonner",
+  "rulesTitle": "Règles d'Othellol Water",
+  "rules": [
+    [
+      "Versez sur une case vide : ",
+      "Déposez de l'encre noire (100%, 1er) ou blanche (0%, 2e) sur n'importe quelle case libre."
+    ],
+    [
+      "Érosion et diffusion : ",
+      "Mélange 50/50 immédiat avec les voisins orthogonaux, puis diffusion de 14% à 2 cases à travers les cases occupées."
+    ],
+    [
+      "Vague liquide (8 directions) : ",
+      "Encadrez des cases adverses (>50%) dans 8 directions entre votre goutte et une case à vous (>50%) pour attirer la ligne à 65% vers votre couleur (50% neutre exclu)."
+    ],
+    [
+      "Victoire et abandon : ",
+      "Plateau plein, touchez pour voir le plateau final et le vainqueur (plus haut % total). Choisir Abandonner dans Pause termine aussitôt la partie et affiche le résultat."
+    ],
+    [
+      "Commandes et PC : ",
+      "Règles en haut à gauche, Vue/% au centre, Pause en haut à droite. Sur PC : clic pour verser, [V] Vue, [P] %, [R] Règles, [Esc] Pause."
+    ]
+  ],
+  "close": "Fermer",
+  "langTitle": "🌏 Choisir la langue",
+  "draw": "Égalité",
+  "blackWins": "Victoire des Noirs !",
+  "whiteWins": "Victoire des Blancs !",
+  "you": "Vous",
+  "cpuTag": "IA {diff}",
+  "playAgain": "Rejouer",
+  "backHome": "Accueil",
+  "errorTitle": "Erreur d'affichage",
+  "surrenderedTag": "Abandon",
+  "modeOnlineTitle": "En ligne",
+  "modeOnlineSub": "Salon",
+  "createRoom": "Créer un salon",
+  "roomIdPlaceholder": "ID (4 chiffres)",
+  "joinRoom": "Rejoindre",
+  "randomIdLabel": "ID aléatoire",
+  "refreshId": "↻ Actualiser",
+  "onlinePreviewMsg": "Mode en ligne bientôt disponible (aperçu UI)",
+  "onlinePickColorTitle": "Choisissez votre encre",
+  "onlineWaitTitle": "En attente",
+  "onlineWaitSub": "En attente de l'adversaire",
+  "onlineRoomIdLine": "ID du salon {id}"
+};

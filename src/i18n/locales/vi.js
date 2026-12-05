@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["vi"] = {
+  "native": "Tiếng Việt",
+  "docTitle": "Othellol Water — Cờ Lật Chất Lỏng 3D",
+  "title": "Othellol Water",
+  "subtitle": "Cờ lật chất lỏng 3D hòa quyện mực đen và trắng",
+  "secBoardSize": "Kích thước bàn",
+  "sizeSub6": "36 ô · Nhanh",
+  "sizeSub8": "64 ô · Chuẩn",
+  "sizeSub10": "100 ô · Lớn",
+  "secMode": "Chế độ chơi",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Đấu với AI",
+  "modePvpTitle": "2 Người",
+  "modePvpSub": "Chơi luân phiên",
+  "secDiff": "Độ khó CPU",
+  "diff1": "Thường",
+  "diff2": "Mạnh",
+  "diff3": "Cao thủ",
+  "secColor": "Màu của bạn",
+  "blackInk": "Mực Đen",
+  "whiteInk": "Mực Trắng",
+  "firstMove": "Đi trước",
+  "secondMove": "Đi sau",
+  "startGame": "Bắt đầu",
+  "viewRules": "Xem luật chơi",
+  "hudRules": "Luật",
+  "viewTop": "Nhìn từ trên",
+  "viewOblique": "Góc nhìn 3D",
+  "pctOn": "%: BẬT",
+  "pctOff": "%: TẮT",
+  "blackShort": "Đen",
+  "whiteShort": "Trắng",
+  "remaining": "Còn {n} ô",
+  "gameOver": "Kết thúc",
+  "turnYour": "Lượt {ink} (Bạn)",
+  "turnCpu": "{ink} (CPU {diff} đang nghĩ…)",
+  "turnPvp": "Lượt {ink}",
+  "tapForResult": "Chạm hoặc nhấp để xem kết quả",
+  "pcHint": "PC: Nhấp để nhỏ mực · [V] Góc nhìn · [P] % · [R] Luật · [Esc] Tạm dừng",
+  "pauseTitle": "Tạm dừng",
+  "resume": "Tiếp tục",
+  "restart": "Chơi lại từ đầu",
+  "retire": "Đầu hàng",
+  "rulesTitle": "Luật chơi Othellol Water",
+  "rules": [
+    [
+      "Nhỏ mực vào ô trống: ",
+      "Đặt mực đen (100%, đi trước) hoặc trắng (0%, đi sau) vào bất kỳ ô trống nào."
+    ],
+    [
+      "Hòa trộn & Khuếch tán: ",
+      "Hòa trộn ngay 50/50 với các ô kề cạnh và lan 14% qua ô đã có mực tới cách 2 ô."
+    ],
+    [
+      "Sóng chất lỏng (8 hướng): ",
+      "Kẹp các ô đối thủ (>50%) theo 8 hướng giữa giọt mới và ô của bạn (>50%) để kéo cả hàng 65% về màu của bạn (ô trung lập 50% không tính)."
+    ],
+    [
+      "Chiến thắng & Đầu hàng: ",
+      "Khi đầy bàn, chạm để xem bàn cờ cuối và kết quả (tỷ lệ mực cao hơn thắng). Chọn Đầu hàng trong Tạm dừng sẽ kết thúc ngay và mở màn hình kết quả."
+    ],
+    [
+      "Điều khiển & PC: ",
+      "Luật ở góc trên trái, Góc nhìn/% ở giữa, Tạm dừng ở góc trên phải. Trên PC: nhấp để nhỏ mực, [V] Góc nhìn, [P] %, [R] Luật, [Esc] Tạm dừng."
+    ]
+  ],
+  "close": "Đóng",
+  "langTitle": "🌏 Chọn ngôn ngữ",
+  "draw": "Hòa",
+  "blackWins": "Đen thắng!",
+  "whiteWins": "Trắng thắng!",
+  "you": "Bạn",
+  "cpuTag": "CPU {diff}",
+  "playAgain": "Chơi lại",
+  "backHome": "Về trang chủ",
+  "errorTitle": "Lỗi hiển thị",
+  "surrenderedTag": "Đầu hàng",
+  "modeOnlineTitle": "Trực tuyến",
+  "modeOnlineSub": "Đấu phòng",
+  "createRoom": "Tạo phòng",
+  "roomIdPlaceholder": "ID (4 số)",
+  "joinRoom": "Vào phòng",
+  "randomIdLabel": "ID ngẫu nhiên",
+  "refreshId": "↻ Làm mới",
+  "onlinePreviewMsg": "Chế độ trực tuyến sắp ra mắt (xem trước UI)",
+  "onlinePickColorTitle": "Chọn màu của bạn",
+  "onlineWaitTitle": "Đang chờ",
+  "onlineWaitSub": "Đang chờ đối thủ vào phòng",
+  "onlineRoomIdLine": "ID phòng {id}"
+};

@@ -1,0 +1,124 @@
+"use strict";
+
+const GameUI = (function () {
+  function triggerButtonLiquidEffect(btn, clientX, clientY) {
+    if (!btn) return;
+    btn.classList.remove("liquid-jelly");
+    void btn.offsetWidth;
+    btn.classList.add("liquid-jelly");
+
+    var rect = btn.getBoundingClientRect();
+    var rx = (clientX != null ? clientX : rect.left + rect.width * 0.5) - rect.left;
+    var ry = (clientY != null ? clientY : rect.top + rect.height * 0.5) - rect.top;
+    var size = Math.max(rect.width, rect.height);
+    var rip = document.createElement("span");
+    rip.className = "btn-liquid-ripple";
+    rip.style.width = size + "px";
+    rip.style.height = size + "px";
+    rip.style.left = rx + "px";
+    rip.style.top = ry + "px";
+    btn.appendChild(rip);
+
+    var removed = false;
+    function cleanup() {
+      if (!removed) {
+        removed = true;
+        if (rip.parentNode) rip.parentNode.removeChild(rip);
+      }
+    }
+    rip.addEventListener("animationend", cleanup);
+    setTimeout(cleanup, 650);
+  }
+
+  function refreshHomeSelections() {
+    var sizeBtns = document.querySelectorAll("[data-size]");
+    for (var i = 0; i < sizeBtns.length; i++) {
+      var s = parseInt(sizeBtns[i].getAttribute("data-size"), 10);
+      sizeBtns[i].classList.toggle("liquid-pill-active", s === session.boardSize);
+    }
+    var modeBtns = document.querySelectorAll("[data-mode]");
+    for (var j = 0; j < modeBtns.length; j++) {
+      var m = modeBtns[j].getAttribute("data-mode");
+      modeBtns[j].classList.toggle("liquid-pill-active", m === session.gameMode);
+    }
+    var diffBtns = document.querySelectorAll("[data-diff]");
+    for (var k = 0; k < diffBtns.length; k++) {
+      var d = parseInt(diffBtns[k].getAttribute("data-diff"), 10);
+      diffBtns[k].classList.toggle("liquid-pill-active", d === session.cpuDifficulty);
+    }
+    var colBtns = document.querySelectorAll("[data-color]");
+    for (var c = 0; c < colBtns.length; c++) {
+      var col = parseInt(colBtns[c].getAttribute("data-color"), 10);
+      colBtns[c].classList.remove("liquid-ink-black-active", "liquid-ink-white-active");
+      if (col === session.humanColor) {
+        colBtns[c].classList.add(col === 1 ? "liquid-ink-black-active" : "liquid-ink-white-active");
+      }
+    }
+    var isCpu = session.gameMode === "cpu";
+    var isOnline = session.gameMode === "online";
+    document.getElementById("cpuDiffSection").style.display = isCpu ? "block" : "none";
+    document.getElementById("playerColorSection").style.display = isCpu ? "block" : "none";
+    var onlineSec = document.getElementById("onlineSection");
+    if (onlineSec) onlineSec.style.display = isOnline ? "block" : "none";
+    var startBtnEl = document.getElementById("startGameBtn");
+    if (startBtnEl) startBtnEl.style.display = isOnline ? "none" : "block";
+    if (!isOnline) {
+      var noteEl = document.getElementById("onlineStatusNote");
+      if (noteEl) noteEl.classList.remove("visible");
+    }
+  }
+
+  function updateHud() {
+    var stats = BoardRules.computeBoardStats(session.board, session.boardSize);
+    var fmt = BoardRules.formatPctPair(stats.blackPct);
+
+    document.getElementById("blackPctText").textContent = Language.t("blackShort") + " " + fmt.bStr + "%";
+    document.getElementById("whitePctText").textContent = Language.t("whiteShort") + " " + fmt.wStr + "%";
+    document.getElementById("blackRatioBar").style.width = stats.blackPct.toFixed(2) + "%";
+    document.getElementById("remainingText").textContent = Language.t("remaining", { n: stats.remaining });
+
+    var turnDot = document.getElementById("turnDot");
+    var turnText = document.getElementById("turnText");
+    if (session.gameState === STATE.RESULT_WAIT || session.gameState === STATE.GAMEOVER) {
+      turnDot.className = "ink-dot " + (stats.blackPct >= stats.whitePct ? "black" : "white");
+      turnText.textContent = Language.t("gameOver");
+    } else {
+      turnDot.className = "ink-dot " + (session.currentTurn === 1 ? "black" : "white");
+      var inkName = session.currentTurn === 1 ? Language.t("blackInk") : Language.t("whiteInk");
+      if (session.gameMode === "cpu") {
+        if (session.currentTurn === session.humanColor) {
+          turnText.textContent = Language.t("turnYour", { ink: inkName });
+        } else {
+          turnText.textContent = Language.t("turnCpu", { ink: inkName, diff: Language.getDiffName(session.cpuDifficulty) });
+        }
+      } else {
+        turnText.textContent = Language.t("turnPvp", { ink: inkName });
+      }
+    }
+
+    var viewBtn = document.getElementById("viewToggleBtn");
+    viewBtn.textContent = session.isTopDownView ? Language.t("viewTop") : Language.t("viewOblique");
+    viewBtn.classList.toggle("liquid-pill-active", session.isTopDownView);
+
+    var pctBtn = document.getElementById("pctToggleBtn");
+    pctBtn.textContent = session.showPercentages ? Language.t("pctOn") : Language.t("pctOff");
+    pctBtn.classList.toggle("liquid-pill-active", session.showPercentages);
+
+    var waitBanner = document.getElementById("resultWaitBanner");
+    waitBanner.classList.toggle("visible", session.gameState === STATE.RESULT_WAIT);
+  }
+
+  function updateCanvasInteractivity() {
+    var container = document.getElementById("canvas-container");
+    var canTap = !session.rulesOpen && !session.langModalOpen && (session.gameState === STATE.PLAYING || session.gameState === STATE.RESULT_WAIT);
+    container.classList.toggle("interactive", canTap);
+    if (!canTap) BoardView.hideHover();
+  }
+
+  return {
+    triggerButtonLiquidEffect,
+    refreshHomeSelections,
+    updateHud,
+    updateCanvasInteractivity
+  };
+})();

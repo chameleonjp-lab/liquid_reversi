@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["es"] = {
+  "native": "Español",
+  "docTitle": "Othellol Water — Othello Fluido 3D",
+  "title": "Othellol Water",
+  "subtitle": "Othello fluido 3D donde se mezclan tintas negra y blanca",
+  "secBoardSize": "Tamaño del tablero",
+  "sizeSub6": "36 casillas · Rápido",
+  "sizeSub8": "64 casillas · Estándar",
+  "sizeSub10": "100 casillas · Grande",
+  "secMode": "Modo de juego",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Contra IA",
+  "modePvpTitle": "2 Jugadores",
+  "modePvpSub": "Por turnos",
+  "secDiff": "Nivel de CPU",
+  "diff1": "Normal",
+  "diff2": "Fuerte",
+  "diff3": "Maestro",
+  "secColor": "Tu tinta (orden)",
+  "blackInk": "Tinta Negra",
+  "whiteInk": "Tinta Blanca",
+  "firstMove": "Primero",
+  "secondMove": "Segundo",
+  "startGame": "Iniciar partida",
+  "viewRules": "Ver reglas",
+  "hudRules": "Reglas",
+  "viewTop": "Vista cenital",
+  "viewOblique": "Vista 3D",
+  "pctOn": "%: SÍ",
+  "pctOff": "%: NO",
+  "blackShort": "Negro",
+  "whiteShort": "Blanco",
+  "remaining": "Quedan {n}",
+  "gameOver": "Fin de la partida",
+  "turnYour": "Turno: {ink} (Tú)",
+  "turnCpu": "{ink} (CPU {diff} pensando…)",
+  "turnPvp": "Turno: {ink}",
+  "tapForResult": "Toca o haz clic para ver el resultado",
+  "pcHint": "PC: Clic para gotear · [V] Vista · [P] % · [R] Reglas · [Esc] Pausa",
+  "pauseTitle": "Pausa",
+  "resume": "Continuar",
+  "restart": "Reiniciar partida",
+  "retire": "Rendirse",
+  "rulesTitle": "Reglas de Othellol Water",
+  "rules": [
+    [
+      "Gotea en cualquier casilla vacía: ",
+      "Coloca tinta negra (100%, 1º) o blanca (0%, 2º) en cualquier casilla libre."
+    ],
+    [
+      "Erosión adyacente y difusión: ",
+      "Se mezcla 50/50 al instante con vecinos ortogonales y se difunde un 14% a 2 casillas de distancia a través de celdas ocupadas."
+    ],
+    [
+      "Oleada líquida (8 direcciones): ",
+      "Encierra casillas rivales (>50%) en cualquiera de las 8 direcciones entre tu gota y una propia (>50%) para atraer la línea un 65% hacia tu color (el 50% neutro no cuenta)."
+    ],
+    [
+      "Victoria y rendición: ",
+      "Al llenar el tablero, toca para ver el tablero final y el ganador (mayor porcentaje total). Al elegir Rendirse en Pausa, la partida termina al instante y muestra el resultado."
+    ],
+    [
+      "Controles y PC: ",
+      "Usa Reglas (arriba izq.), Vista/% (centro) y Pausa (arriba der.). En PC: clic para gotear, [V] Vista, [P] %, [R] Reglas, [Esc] Pausa."
+    ]
+  ],
+  "close": "Cerrar",
+  "langTitle": "🌏 Seleccionar idioma",
+  "draw": "Empate",
+  "blackWins": "¡Gana Negro!",
+  "whiteWins": "¡Gana Blanco!",
+  "you": "Tú",
+  "cpuTag": "CPU {diff}",
+  "playAgain": "Jugar de nuevo",
+  "backHome": "Volver al inicio",
+  "errorTitle": "Error de renderizado",
+  "surrenderedTag": "Rendición",
+  "modeOnlineTitle": "En línea",
+  "modeOnlineSub": "Por sala",
+  "createRoom": "Crear sala",
+  "roomIdPlaceholder": "ID (4 dígitos)",
+  "joinRoom": "Entrar",
+  "randomIdLabel": "ID aleatorio",
+  "refreshId": "↻ Actualizar",
+  "onlinePreviewMsg": "Modo en línea próximamente (vista previa)",
+  "onlinePickColorTitle": "Elige tu tinta",
+  "onlineWaitTitle": "Esperando",
+  "onlineWaitSub": "Esperando a que entre el rival",
+  "onlineRoomIdLine": "ID de sala {id}"
+};

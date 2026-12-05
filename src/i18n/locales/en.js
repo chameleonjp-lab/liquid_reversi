@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["en"] = {
+  "native": "English",
+  "docTitle": "Othellol Water — 3D Fluid Othello",
+  "title": "Othellol Water",
+  "subtitle": "3D Fluid Othello where black & white inks blend",
+  "secBoardSize": "Board Size",
+  "sizeSub6": "36 cells · Quick",
+  "sizeSub8": "64 cells · Standard",
+  "sizeSub10": "100 cells · Grand",
+  "secMode": "Game Mode",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Play against AI",
+  "modePvpTitle": "2P Local",
+  "modePvpSub": "Take turns",
+  "secDiff": "CPU Difficulty",
+  "diff1": "Normal",
+  "diff2": "Strong",
+  "diff3": "Master",
+  "secColor": "Your Ink (Turn Order)",
+  "blackInk": "Black Ink",
+  "whiteInk": "White Ink",
+  "firstMove": "1st Move",
+  "secondMove": "2nd Move",
+  "startGame": "Start Game",
+  "viewRules": "How to Play",
+  "hudRules": "Rules",
+  "viewTop": "Top View",
+  "viewOblique": "3D View",
+  "pctOn": "%: ON",
+  "pctOff": "%: OFF",
+  "blackShort": "Black",
+  "whiteShort": "White",
+  "remaining": "{n} left",
+  "gameOver": "Match Finished",
+  "turnYour": "{ink}'s Turn (You)",
+  "turnCpu": "{ink} ({diff} CPU thinking…)",
+  "turnPvp": "{ink}'s Turn",
+  "tapForResult": "Tap or click to view results",
+  "pcHint": "PC: Click to drop · [V] View · [P] % Labels · [R] Rules · [Esc] Pause",
+  "pauseTitle": "Paused",
+  "resume": "Resume Game",
+  "restart": "Restart Match",
+  "retire": "Surrender",
+  "rulesTitle": "Othellol Water Rules",
+  "rules": [
+    [
+      "Drop on any empty cell: ",
+      "Place pure Black ink (100%, 1st) or White ink (0%, 2nd) on any open cell."
+    ],
+    [
+      "Adjacent Erosion & Diffusion: ",
+      "Blends 50/50 immediately with orthogonal neighbors (the new drop also blends with their average), and diffuses 14% across occupied cells 2 steps away."
+    ],
+    [
+      "Liquid Surge (8-Way Sandwich): ",
+      "Flank opponent-majority cells (>50% enemy) in any of 8 directions between your drop and a friendly-majority cell (>50%) to pull the entire line 65% toward your color (exact 50% neutral cells do not trigger)."
+    ],
+    [
+      "Victory & Surrender: ",
+      "When all cells are filled, tap to view the final board and winner (highest total ink share wins). Choosing Surrender in Pause ends the match immediately and jumps to the result screen."
+    ],
+    [
+      "Controls & PC Shortcuts: ",
+      "Use Rules (top-left), View/% toggles (top-center), and Pause (top-right) anytime. On PC: click to drop, [V] View, [P] % labels, [R] Rules, [Esc] Pause."
+    ]
+  ],
+  "close": "Close",
+  "langTitle": "🌏 Select Language",
+  "draw": "Draw",
+  "blackWins": "Black Wins!",
+  "whiteWins": "White Wins!",
+  "you": "You",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "Play Again",
+  "backHome": "Back to Home",
+  "errorTitle": "Render Error",
+  "surrenderedTag": "Surrender",
+  "modeOnlineTitle": "Online",
+  "modeOnlineSub": "Room Match",
+  "createRoom": "Create Room",
+  "roomIdPlaceholder": "4-digit ID",
+  "joinRoom": "Join",
+  "randomIdLabel": "Random ID",
+  "refreshId": "↻ Refresh",
+  "onlinePreviewMsg": "Online multiplayer is coming soon (UI preview)",
+  "onlinePickColorTitle": "Choose Your Ink",
+  "onlineWaitTitle": "Waiting",
+  "onlineWaitSub": "Waiting for opponent to join",
+  "onlineRoomIdLine": "Room ID {id}"
+};

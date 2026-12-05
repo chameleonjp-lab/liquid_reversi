@@ -1,0 +1,92 @@
+/* PC / Desktop Hover & Responsive Polish */
+@media (hover: hover) and (pointer: fine) {
+  .game-btn:hover {
+    border-color: rgba(110, 231, 183, 0.62);
+    background: rgba(16, 48, 34, 0.86);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.24);
+  }
+  .game-btn:active {
+    transform: scale(0.97);
+  }
+  .start-btn:hover {
+    box-shadow: 0 12px 34px rgba(16, 185, 129, 0.58), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+  }
+}
+
+.pc-shortcut-hint {
+  display: none;
+  text-align: center;
+  font-size: 11px;
+  color: rgba(167, 243, 208, 0.65);
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 860px) {
+  #langBtn {
+    position: fixed;
+    top: 20px;
+    left: 22px;
+    padding: 9px 16px;
+    font-size: 14px;
+  }
+  #homeScreen {
+    align-items: center;
+    padding: 28px 24px;
+  }
+  .home-card {
+    max-width: 520px;
+    padding: 28px 28px 24px;
+    border-radius: 30px;
+  }
+  .home-title {
+    font-size: 38px;
+  }
+  .home-sub {
+    font-size: 13.5px;
+    margin-bottom: 20px;
+  }
+  .opt-btn {
+    padding: 12px 10px;
+    font-size: 14px;
+  }
+  .ink-opt-btn {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .start-btn {
+    padding: 15px 18px;
+    font-size: 17px;
+  }
+  #gameHud {
+    padding: 14px 24px 8px;
+  }
+  .hud-status {
+    max-width: 640px;
+    padding: 10px 16px;
+  }
+  .hud-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .pc-shortcut-hint {
+    display: block;
+  }
+  .modal-box {
+    max-width: 460px;
+  }
+  #langModal .modal-box {
+    max-width: 540px;
+  }
+  .lang-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #resultModal {
+    padding: 12px 20px clamp(44px, 7.5dvh, 76px);
+  }
+  #resultModal .modal-box {
+    max-width: 460px;
+    padding: 18px 22px 16px;
+  }
+}

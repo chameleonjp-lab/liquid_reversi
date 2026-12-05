@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["ko"] = {
+  "native": "한국어",
+  "docTitle": "Othellol Water — 3D 유체 오셀로",
+  "title": "Othellol Water",
+  "subtitle": "검은 잉크와 흰 잉크가 섞이는 3D 유체 오셀로",
+  "secBoardSize": "보드 크기",
+  "sizeSub6": "36칸 · 간편",
+  "sizeSub8": "64칸 · 표준",
+  "sizeSub10": "100칸 · 대형",
+  "secMode": "대전 모드",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "AI와 대전",
+  "modePvpTitle": "2인 대전",
+  "modePvpSub": "번갈아 플레이",
+  "secDiff": "CPU 난이도",
+  "diff1": "보통",
+  "diff2": "강함",
+  "diff3": "최강",
+  "secColor": "내 색상 (선공/후공)",
+  "blackInk": "검은 잉크",
+  "whiteInk": "흰 잉크",
+  "firstMove": "선공",
+  "secondMove": "후공",
+  "startGame": "게임 시작",
+  "viewRules": "규칙 보기",
+  "hudRules": "규칙",
+  "viewTop": "탑뷰",
+  "viewOblique": "3D 시점",
+  "pctOn": "%표시: ON",
+  "pctOff": "%표시: OFF",
+  "blackShort": "흑",
+  "whiteShort": "백",
+  "remaining": "남은 {n}칸",
+  "gameOver": "대국 종료",
+  "turnYour": "{ink} 차례 (나)",
+  "turnCpu": "{ink} ({diff} CPU 생각 중…)",
+  "turnPvp": "{ink} 차례",
+  "tapForResult": "화면을 탭하여 결과 보기",
+  "pcHint": "PC: 클릭으로 착수 · [V] 시점 · [P] %표시 · [R] 규칙 · [Esc] 일시정지",
+  "pauseTitle": "일시정지",
+  "resume": "게임으로 돌아가기",
+  "restart": "처음부터 다시하기",
+  "retire": "기권",
+  "rulesTitle": "Othellol Water 규칙",
+  "rules": [
+    [
+      "원하는 빈 칸에 떨어뜨리기: ",
+      "검은 잉크(100%·선공) 또는 흰 잉크(0%·후공)를 원하는 빈 칸에 떨어뜨립니다."
+    ],
+    [
+      "인접 침식 및 2차 확산: ",
+      "상하좌우 인접 칸과 즉시 50%씩 섞이며, 채워진 칸 너머 2칸 떨어진 곳까지 14% 스며듭니다."
+    ],
+    [
+      "액류 서지 (8방향 끼워넣기): ",
+      "내 색이 과반(>50%)인 칸과 새 방울로 상대 과반 칸을 8방향 사이에 끼우면 해당 줄이 65% 내 색으로 끌려옵니다(정확히 50% 중립 칸은 제외)."
+    ],
+    [
+      "승패 결정과 기권: ",
+      "모든 칸이 차면 화면을 탭해 최종 보드와 승패를 확인합니다(전체 점유율이 높은 색 승리). 일시정지에서 '기권'을 누르면 즉시 결착되어 결과 화면으로 이동합니다."
+    ],
+    [
+      "화면 조작 및 PC 단축키: ",
+      "왼쪽 상단 규칙, 중앙 시점/% 표시, 오른쪽 상단 일시정지를 언제든 사용할 수 있습니다. PC에서는 클릭 착수와 [V]시점·[P]%·[R]규칙·[Esc]일시정지를 지원합니다."
+    ]
+  ],
+  "close": "닫기",
+  "langTitle": "🌏 언어 선택",
+  "draw": "무승부",
+  "blackWins": "흑 승리!",
+  "whiteWins": "백 승리!",
+  "you": "나",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "다시 대국하기",
+  "backHome": "홈으로 돌아가기",
+  "errorTitle": "렌더링 오류",
+  "surrenderedTag": "기권",
+  "modeOnlineTitle": "온라인",
+  "modeOnlineSub": "방 대전",
+  "createRoom": "방 만들기",
+  "roomIdPlaceholder": "숫자 4자리 ID",
+  "joinRoom": "입장",
+  "randomIdLabel": "랜덤 ID",
+  "refreshId": "↻ 새로고침",
+  "onlinePreviewMsg": "온라인 대전 기능 준비 중 (UI 미리보기)",
+  "onlinePickColorTitle": "내 색상 선택",
+  "onlineWaitTitle": "대기 중",
+  "onlineWaitSub": "상대의 입장을 기다리고 있습니다",
+  "onlineRoomIdLine": "방 ID {id}"
+};

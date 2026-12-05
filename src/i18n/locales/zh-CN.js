@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["zh-CN"] = {
+  "native": "简体中文",
+  "docTitle": "Othellol Water — 3D流体黑白棋",
+  "title": "Othellol Water",
+  "subtitle": "黑墨与白墨交融的3D流体黑白棋",
+  "secBoardSize": "棋盘尺寸",
+  "sizeSub6": "36格·轻松",
+  "sizeSub8": "64格·标准",
+  "sizeSub10": "100格·大盘",
+  "secMode": "对战模式",
+  "modeCpuTitle": "人机对战",
+  "modeCpuSub": "挑战AI",
+  "modePvpTitle": "双人对战",
+  "modePvpSub": "轮流落子",
+  "secDiff": "CPU难度",
+  "diff1": "普通",
+  "diff2": "强劲",
+  "diff3": "最强",
+  "secColor": "己方颜色（先手/后手）",
+  "blackInk": "黑墨",
+  "whiteInk": "白墨",
+  "firstMove": "先手",
+  "secondMove": "后手",
+  "startGame": "开始游戏",
+  "viewRules": "查看规则",
+  "hudRules": "规则",
+  "viewTop": "俯视视角",
+  "viewOblique": "3D视角",
+  "pctOn": "%显示: 开",
+  "pctOff": "%显示: 关",
+  "blackShort": "黑",
+  "whiteShort": "白",
+  "remaining": "剩余 {n}格",
+  "gameOver": "对局结束",
+  "turnYour": "{ink}回合（你）",
+  "turnCpu": "{ink}（{diff} CPU思考中…）",
+  "turnPvp": "{ink}回合",
+  "tapForResult": "点击画面查看结果",
+  "pcHint": "PC操作: 点击落墨 · [V] 切换视角 · [P] %显示 · [R] 规则 · [Esc] 暂停",
+  "pauseTitle": "已暂停",
+  "resume": "继续游戏",
+  "restart": "重新开始",
+  "retire": "认输",
+  "rulesTitle": "Othellol Water 规则",
+  "rules": [
+    [
+      "任意空位滴墨：",
+      "将纯黑墨（100%·先手）或纯白墨（0%·后手）滴入任意空位。"
+    ],
+    [
+      "相邻侵蚀与二次扩散：",
+      "与上下左右相邻格瞬间各50%混合，新格也与邻格均值混合；并隔着已占格向2格外渗透14%。"
+    ],
+    [
+      "液流冲击（8方向夹击）：",
+      "用新落墨与己方占优（>50%）格在横、竖、斜8方向夹住对方占优格，整条线将强力65%转向己方颜色（50%中立格不触发）。"
+    ],
+    [
+      "胜负判定与认输：",
+      "填满全盘后点击即可进入终局盘面与胜负界面（总占比高者胜）。在暂停菜单选择“认输”会立即结算并跳转至结果界面。"
+    ],
+    [
+      "视角与PC操作：",
+      "左上角查看规则、上方居中切换视角/%显示、右上角暂停。PC支持点击落墨及 [V]视角、[P]%显示、[R]规则、[Esc]暂停。"
+    ]
+  ],
+  "close": "关闭",
+  "langTitle": "🌏 选择语言",
+  "draw": "平局",
+  "blackWins": "黑方胜利",
+  "whiteWins": "白方胜利",
+  "you": "你",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "再来一局",
+  "backHome": "返回主页",
+  "errorTitle": "渲染错误",
+  "surrenderedTag": "认输",
+  "modeOnlineTitle": "在线",
+  "modeOnlineSub": "房间对战",
+  "createRoom": "创建房间",
+  "roomIdPlaceholder": "4位数字ID",
+  "joinRoom": "加入",
+  "randomIdLabel": "随机ID",
+  "refreshId": "↻ 刷新",
+  "onlinePreviewMsg": "在线对战功能准备中（界面预览）",
+  "onlinePickColorTitle": "选择己方颜色",
+  "onlineWaitTitle": "等待中",
+  "onlineWaitSub": "正在等待对手加入",
+  "onlineRoomIdLine": "房间ID {id}"
+};

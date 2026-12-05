@@ -1,0 +1,273 @@
+/* Home Screen */
+#homeScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: max(62px, env(safe-area-inset-top) + 56px) 16px max(96px, env(safe-area-inset-bottom) + 80px);
+  pointer-events: auto;
+}
+#homeScreen.hidden {
+  display: none;
+  pointer-events: none;
+}
+
+#homeFluidCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 95;
+  pointer-events: none;
+}
+#homeFluidCanvas.hidden {
+  display: none;
+}
+
+.home-card {
+  position: relative;
+  z-index: 105;
+  width: 100%;
+  max-width: 420px;
+  margin: auto 0;
+  background: rgba(7, 22, 16, 0.62);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(167, 243, 208, 0.24);
+  border-radius: 26px;
+  padding: 20px 18px 18px;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.56),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+/* Orbiting & Merging Liquid Metaball Emblem */
+.emblem-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+#emblemCanvas {
+  width: 112px;
+  height: 60px;
+  display: block;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
+}
+
+.home-title {
+  text-align: center;
+  font-size: clamp(27px, 7.2vw, 34px);
+  line-height: 1.18;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  margin: 2px 0 4px;
+  background: linear-gradient(
+    115deg,
+    #ffffff 0%,
+    #e2e8f0 14%,
+    #0b1014 29%,
+    #334155 41%,
+    #ffffff 55%,
+    #0f151b 71%,
+    #cbd5e1 85%,
+    #ffffff 100%
+  );
+  background-size: 300% 220%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: titleLiquidSwirl 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.52)) drop-shadow(0 0 14px rgba(255, 255, 255, 0.22));
+}
+@keyframes titleLiquidSwirl {
+  0% { background-position: 0% 40%; }
+  50% { background-position: 100% 60%; }
+  100% { background-position: 0% 40%; }
+}
+.home-sub {
+  text-align: center;
+  font-size: 12px;
+  color: rgba(209, 250, 229, 0.78);
+  margin: 4px 0 16px;
+}
+
+.sec-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-sub);
+  letter-spacing: 0.06em;
+  margin: 12px 0 7px;
+}
+.opt-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.opt-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.opt-btn {
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+}
+.opt-sub {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(209, 250, 229, 0.65);
+}
+.ink-opt-btn {
+  padding: 11px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 13px;
+  border: none;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 5px 15px rgba(0, 0, 0, 0.22),
+    inset 0 1px 2px rgba(255, 255, 255, 0.24);
+}
+.ink-opt-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.start-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #059669, #10b981, #34d399, #059669);
+  background-size: 240% 240%;
+  animation: liquidFlow 3.2s ease-in-out infinite;
+  color: #022015;
+  border: 1px solid rgba(167, 243, 208, 0.9);
+  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.sub-action-btn {
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-radius: 14px;
+  background: rgba(15, 42, 30, 0.58);
+  color: var(--text-sub);
+}
+
+
+/* Online Room Panel (UI Preview) */
+#onlineSection {
+  display: none;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(16, 46, 35, 0.48);
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.14);
+}
+.online-create-btn {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  border-radius: 14px;
+}
+.online-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 9px;
+  align-items: stretch;
+}
+.room-id-input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(110, 231, 183, 0.30);
+  background: rgba(4, 16, 12, 0.72);
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-align: center;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.room-id-input::placeholder {
+  color: rgba(167, 243, 208, 0.42);
+  letter-spacing: 0.08em;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.room-id-input:focus {
+  border-color: rgba(52, 211, 153, 0.85);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+.online-side-btn {
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 13px;
+  white-space: nowrap;
+}
+.random-id-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: rgba(5, 20, 15, 0.62);
+  border: 1px dashed rgba(110, 231, 183, 0.32);
+  min-width: 0;
+}
+.random-id-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.random-id-code {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #ecfdf5;
+  font-variant-numeric: tabular-nums;
+}
+.online-status-note {
+  display: none;
+  margin-top: 9px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #a7f3d0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.14);
+}
+.online-status-note.visible {
+  display: block;
+}
