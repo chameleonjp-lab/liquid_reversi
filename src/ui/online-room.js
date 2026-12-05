@@ -211,7 +211,7 @@ const OnlineRoom = (() => {
         receipt = {state, arrived:performance.now()};
         clearTimeout(recoveryTimer);
         // The referee and the peer use independent connections. Either can arrive first.
-        recoveryTimer = setTimeout(() => sendControl({type:"sync"}), 500);
+        recoveryTimer = setTimeout(() => sendControl({type:"sync", link:latest?.link}), 500);
         applyReceipt();
       } else acceptState(state);
     };

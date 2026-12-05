@@ -115,15 +115,28 @@ def loss(a,b):
         online.wait_board(p,2)
     assert guest.evaluate("wire.sync") == 1
     assert host.evaluate(online.STATE) == guest.evaluate(online.STATE)
-    host.evaluate("wire.channels.at(-1).close()")
-    guest.wait_for_function("wire.channels.every(c=>c.readyState==='closed')")
+    # The browser still reported the black-holed channel open. Recovery must
+    # switch both seats automatically, without waiting for a second lost move.
+    for p in (host,guest):
+        p.wait_for_function("wire.channels.every(c=>c.readyState==='closed')", timeout=2500)
     guest.mouse.click(*online.cell(guest,4,5))
     for p in (host,guest):
         online.wait_board(p,3)
         assert p.evaluate("wire.board.includes(3)")
         expect(p.locator("#reconnectPanel")).to_be_hidden()
     assert host.evaluate(online.STATE) == guest.evaluate(online.STATE)
-    print("Direct delivery lost on move two; recovered once. Closed channel: move three via server, same game.",flush=True)
+    guest.reload()
+    for p in (host,guest):
+        connected(p)
+    host.evaluate("wire.channels.at(-1).close()")
+    guest.wait_for_function("wire.channels.every(c=>c.readyState==='closed')")
+    host.mouse.click(*online.cell(host,2,4))
+    for p in (host,guest):
+        online.wait_board(p,4)
+        assert p.evaluate("wire.board.includes(4)")
+        expect(p.locator("#reconnectPanel")).to_be_hidden()
+    assert host.evaluate(online.STATE) == guest.evaluate(online.STATE)
+    print("Lost move recovered once; both used server for move 3. Rejoined with a new direct channel; closed it and played move 4 over server.",flush=True)
 
 
 if __name__ == "__main__":

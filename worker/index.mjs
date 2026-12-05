@@ -82,8 +82,10 @@ export class GameRoom extends DurableObject {
   }
   peerLink(room) {
     if (room.phase !== "playing" || Object.keys(room.missing ?? {}).length) return null;
-    const ids = ROLES.map(role => this.connection(role, room.game)?.deserializeAttachment().peerId);
-    return ids.every(Boolean) ? ids.join(".") : null;
+    const seats = ROLES.map(role => this.connection(role, room.game)?.deserializeAttachment());
+    if (seats.some(seat => !seat?.peerId)) return null;
+    const link = seats.map(seat => seat.peerId).join(".");
+    return seats.some(seat => seat.failedLink === link) ? null : link;
   }
   publish(room, sockets = readySockets(this.ctx), receipt = false) {
     const link = this.peerLink(room);
@@ -181,7 +183,14 @@ export class GameRoom extends DurableObject {
       forwardSignal(ws, other, this.peerLink(room), msg);
       return;
     }
-    if (msg?.type === "sync") { this.publish(room, [ws]); return; }
+    if (msg?.type === "sync") {
+      if (msg.link && msg.link === this.peerLink(room)) {
+        // A channel may still report "open" while moves never reach its peer.
+        ws.serializeAttachment({...ws.deserializeAttachment(), failedLink:msg.link});
+        this.publish(room);
+      } else this.publish(room, [ws]);
+      return;
+    }
     if (room.missing?.[role] || ws.readyState !== 1) return;
     if (msg?.type === "leave" && role === "host" && room.phase === "waiting") return this.expire(room);
     const color = role === "host" ? room.hostColor : 1 - room.hostColor;
