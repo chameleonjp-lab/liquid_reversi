@@ -289,10 +289,10 @@
 
 /* Language Switch Button (Top-Left of Home Screen) */
 #langBtn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top) + 10px);
-  left: max(14px, env(safe-area-inset-left) + 12px);
-  z-index: 120;
+  flex: none;
+  align-self: flex-start;
+  margin: max(8px, env(safe-area-inset-top) + 4px) 0 4px max(14px, env(safe-area-inset-left) + 12px);
+  min-height: 44px;
   padding: 8px 13px;
   font-size: 13px;
   font-weight: 800;
@@ -307,9 +307,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-#homeScreen.hidden #langBtn {
-  display: none;
 }
 
 /* Language Selection Grid */

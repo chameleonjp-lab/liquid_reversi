@@ -50,71 +50,73 @@
 <!-- Home Screen -->
 <div id="homeScreen">
   <button id="langBtn" class="game-btn" type="button" aria-label="Language">🌏language</button>
-  <div class="home-controls">
-    <div class="emblem-wrap">
-      <canvas id="emblemCanvas" width="104" height="56" aria-hidden="true"></canvas>
-    </div>
-    <h1 id="homeTitle" class="home-title">液体オセロ</h1>
-    <p id="homeSub" class="home-sub">黒インクと白インクが溶け合う3D流体オセロ</p>
-
-    <div id="secBoardSize" class="sec-label">盤面のマス目</div>
-    <div class="opt-grid-3">
-      <button class="game-btn opt-btn" data-size="6"><span>6×6</span><span id="sizeSub6" class="opt-sub">36マス・手軽</span></button>
-      <button class="game-btn opt-btn" data-size="8"><span>8×8</span><span id="sizeSub8" class="opt-sub">64マス・標準</span></button>
-      <button class="game-btn opt-btn" data-size="10"><span>10×10</span><span id="sizeSub10" class="opt-sub">100マス・大盤</span></button>
-    </div>
-
-    <div id="secMode" class="sec-label">対戦モード</div>
-    <div class="opt-grid-3">
-      <button class="game-btn opt-btn" data-mode="cpu"><span id="modeCpuTitle">vs CPU</span><span id="modeCpuSub" class="opt-sub">AIと対戦</span></button>
-      <button class="game-btn opt-btn" data-mode="pvp"><span id="modePvpTitle">2P対戦</span><span id="modePvpSub" class="opt-sub">交互にプレイ</span></button>
-      <button class="game-btn opt-btn" data-mode="online"><span id="modeOnlineTitle">オンライン</span><span id="modeOnlineSub" class="opt-sub">ルーム対戦</span></button>
-    </div>
-
-    <div id="onlineSection">
-      <button id="resumeOnlineBtn" type="button" class="game-btn online-create-btn" hidden>前の対局に戻る</button>
-      <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
-      <div class="online-row">
-        <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
-        <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
+  <div class="home-scroll">
+    <div class="home-controls">
+      <div class="emblem-wrap">
+        <canvas id="emblemCanvas" width="104" height="56" aria-hidden="true"></canvas>
       </div>
-      <div class="online-row">
-        <button id="randomRoomBtn" type="button" class="game-btn random-id-box" disabled>
-          <span id="randomIdLabel" class="random-id-label">空きルーム</span>
-          <span id="randomIdValue" class="random-id-code">…</span>
-        </button>
-        <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
-      </div>
-      <div role="status" id="onlineStatusNote" class="online-status-note"></div>
-    </div>
+      <h1 id="homeTitle" class="home-title">液体オセロ</h1>
+      <p id="homeSub" class="home-sub">黒インクと白インクが溶け合う3D流体オセロ</p>
 
-    <div id="cpuDiffSection">
-      <div id="secDiff" class="sec-label">CPUの強さ</div>
+      <div id="secBoardSize" class="sec-label">盤面のマス目</div>
       <div class="opt-grid-3">
-        <button class="game-btn opt-btn" data-diff="1"><span id="diffLabel1">普通</span><span class="opt-sub">Lv.1</span></button>
-        <button class="game-btn opt-btn" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
-        <button class="game-btn opt-btn" data-diff="3"><span id="diffLabel3">最強</span><span class="opt-sub">Lv.3</span></button>
+        <button class="game-btn opt-btn" data-size="6"><span>6×6</span><span id="sizeSub6" class="opt-sub">36マス・手軽</span></button>
+        <button class="game-btn opt-btn" data-size="8"><span>8×8</span><span id="sizeSub8" class="opt-sub">64マス・標準</span></button>
+        <button class="game-btn opt-btn" data-size="10"><span>10×10</span><span id="sizeSub10" class="opt-sub">100マス・大盤</span></button>
       </div>
-    </div>
 
-    <div id="playerColorSection">
-      <div id="secColor" class="sec-label">自分の色（先手・後手）</div>
-      <div class="opt-grid-2">
-        <button class="game-btn ink-opt-btn" data-color="1">
-          <span class="ink-dot black"></span>
-          <span class="ink-opt-text"><span id="colorBlackTitle">黒インク</span><span id="colorBlackSub" class="opt-sub">先手</span></span>
-        </button>
-        <button class="game-btn ink-opt-btn" data-color="0">
-          <span class="ink-dot white"></span>
-          <span class="ink-opt-text"><span id="colorWhiteTitle">白インク</span><span id="colorWhiteSub" class="opt-sub">後手</span></span>
-        </button>
+      <div id="secMode" class="sec-label">対戦モード</div>
+      <div class="opt-grid-3">
+        <button class="game-btn opt-btn" data-mode="cpu"><span id="modeCpuTitle">vs CPU</span><span id="modeCpuSub" class="opt-sub">AIと対戦</span></button>
+        <button class="game-btn opt-btn" data-mode="pvp"><span id="modePvpTitle">2P対戦</span><span id="modePvpSub" class="opt-sub">交互にプレイ</span></button>
+        <button class="game-btn opt-btn" data-mode="online"><span id="modeOnlineTitle">オンライン</span><span id="modeOnlineSub" class="opt-sub">ルーム対戦</span></button>
       </div>
-    </div>
 
-    <button id="startGameBtn" class="game-btn start-btn">ゲーム開始</button>
-    <div class="home-links">
-      <button id="homeRulesBtn" class="game-btn sub-action-btn">ルールを見る</button>
-      <a id="otherGamesBtn" class="game-btn sub-action-btn" href="https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle">その他のゲーム</a>
+      <div id="onlineSection">
+        <button id="resumeOnlineBtn" type="button" class="game-btn online-create-btn" hidden>前の対局に戻る</button>
+        <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
+        <div class="online-row">
+          <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
+          <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
+        </div>
+        <div class="online-row">
+          <button id="randomRoomBtn" type="button" class="game-btn random-id-box" disabled>
+            <span id="randomIdLabel" class="random-id-label">空きルーム</span>
+            <span id="randomIdValue" class="random-id-code">…</span>
+          </button>
+          <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
+        </div>
+        <div role="status" id="onlineStatusNote" class="online-status-note"></div>
+      </div>
+
+      <div id="cpuDiffSection">
+        <div id="secDiff" class="sec-label">CPUの強さ</div>
+        <div class="opt-grid-3">
+          <button class="game-btn opt-btn" data-diff="1"><span id="diffLabel1">普通</span><span class="opt-sub">Lv.1</span></button>
+          <button class="game-btn opt-btn" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
+          <button class="game-btn opt-btn" data-diff="3"><span id="diffLabel3">最強</span><span class="opt-sub">Lv.3</span></button>
+        </div>
+      </div>
+
+      <div id="playerColorSection">
+        <div id="secColor" class="sec-label">自分の色（先手・後手）</div>
+        <div class="opt-grid-2">
+          <button class="game-btn ink-opt-btn" data-color="1">
+            <span class="ink-dot black"></span>
+            <span class="ink-opt-text"><span id="colorBlackTitle">黒インク</span><span id="colorBlackSub" class="opt-sub">先手</span></span>
+          </button>
+          <button class="game-btn ink-opt-btn" data-color="0">
+            <span class="ink-dot white"></span>
+            <span class="ink-opt-text"><span id="colorWhiteTitle">白インク</span><span id="colorWhiteSub" class="opt-sub">後手</span></span>
+          </button>
+        </div>
+      </div>
+
+      <button id="startGameBtn" class="game-btn start-btn">ゲーム開始</button>
+      <div class="home-links">
+        <button id="homeRulesBtn" class="game-btn sub-action-btn">ルールを見る</button>
+        <a id="otherGamesBtn" class="game-btn sub-action-btn" href="https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle">その他のゲーム</a>
+      </div>
     </div>
   </div>
 </div>
