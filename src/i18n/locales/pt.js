@@ -46,24 +46,24 @@ Language.packs["pt"] = {
   "rulesTitle": "Regras de Othellol Water",
   "rules": [
     [
-      "Pingue em qualquer casa vazia: ",
-      "Coloque tinta preta (100%, 1º) ou branca (0%, 2º) em qualquer casa livre."
+      "As pretas começam. ",
+      "Na sua vez, coloque uma gota em uma casa vazia. Ela se mistura à tinta acima, abaixo e dos lados. Se a tinta continuar nessa direção, um pouco chega à segunda casa."
     ],
     [
-      "Erosão adjacente e difusão: ",
-      "Mistura-se 50/50 na hora com vizinhos ortogonais e difunde 14% por casas ocupadas a 2 espaços de distância."
+      "Cerque a tinta adversária. ",
+      "Prenda entre casas da sua cor uma sequência em que predomina a cor adversária. Sua cor ganha força nessas casas, na horizontal, vertical ou diagonal."
     ],
     [
-      "Onda líquida (8 direções): ",
-      "Cerque casas adversárias (>50%) em 8 direções entre sua gota e uma casa sua (>50%) para puxar a linha 65% para sua cor (50% neutro não ativa)."
+      "A partida termina quando o tabuleiro enche. ",
+      "Vence a cor com mais tinta no total. Quantidades iguais dão empate."
     ],
     [
-      "Vitória e rendição: ",
-      "Quando o tabuleiro encher, toque para ver o tabuleiro final e o vencedor (maior % total). Escolher Render-se na Pausa encerra na hora e abre o resultado."
+      "A partida online começa quando os dois entram na sala de quatro dígitos. ",
+      "Cada turno dura 20 segundos no 6×6, 40 no 8×8 e 60 no 10×10. Se o seu tempo acabar, o adversário vence."
     ],
     [
-      "Controles e PC: ",
-      "Use Regras (topo esq.), Câmera/% (centro) e Pausa (topo dir.). No PC: clique para pingar, [V] Câmera, [P] %, [R] Regras, [Esc] Pausa."
+      "Você tem 60 segundos para se reconectar. ",
+      "Se fechou a aba, escolha “Voltar à partida anterior”. Se você não voltar a tempo, vence quem ficou na sala."
     ]
   ],
   "close": "Fechar",

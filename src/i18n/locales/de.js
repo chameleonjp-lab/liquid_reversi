@@ -46,24 +46,24 @@ Language.packs["de"] = {
   "rulesTitle": "Othellol Water Regeln",
   "rules": [
     [
-      "Auf freies Feld tropfen: ",
-      "Setze schwarze (100%, 1.) oder weiße Tinte (0%, 2.) auf ein beliebiges freies Feld."
+      "Schwarz beginnt. ",
+      "Setzt abwechselnd einen Tropfen auf ein freies Feld. Er mischt sich mit der Tinte oben, unten, links und rechts. Liegt dahinter ebenfalls Tinte, färbt sich auch das zweite Feld leicht."
     ],
     [
-      "Nachbar-Mischung & Diffusion: ",
-      "Mischt sich sofort 50/50 mit orthogonalen Nachbarn und diffundiert 14% über besetzte Felder 2 Felder weit."
+      "Schließe gegnerische Tinte ein. ",
+      "Schließt du waagerecht, senkrecht oder diagonal eine Reihe überwiegend gegnerischer Felder mit deiner Farbe ein, nehmen diese Felder mehr von deiner Farbe an."
     ],
     [
-      "Flüssigkeitswelle (8 Richtungen): ",
-      "Schließe gegnerische Felder (>50%) in 8 Richtungen zwischen deinem Tropfen und einem eigenen Feld (>50%) ein, um die Linie zu 65% umzufärben (genau 50% zählt nicht)."
+      "Ist das Brett voll, endet die Partie. ",
+      "Die Farbe mit der größeren Tintenmenge auf dem Brett gewinnt. Bei gleicher Menge endet die Partie unentschieden."
     ],
     [
-      "Sieg & Aufgeben: ",
-      "Ist das Brett voll, tippe für Endbrett & Ergebnis (höchster Gesamtanteil gewinnt). Aufgeben im Pausenmenü beendet das Spiel sofort und zeigt das Ergebnis."
+      "Online geht es los, sobald beide im Raum mit dem vierstelligen Code sind. ",
+      "Pro Zug hast du auf 6×6-Feldern 20 Sekunden, auf 8×8-Feldern 40 und auf 10×10-Feldern 60. Läuft deine Zeit ab, gewinnt dein Gegenüber."
     ],
     [
-      "Steuerung & PC: ",
-      "Regeln oben links, Ansicht/% mittig, Pause oben rechts. Am PC: Klick zum Tropfen, [V] Ansicht, [P] %, [R] Regeln, [Esc] Pause."
+      "Nach einem Verbindungsabbruch hast du 60 Sekunden für die Rückkehr. ",
+      "Hast du den Tab geschlossen, wähle „Zur letzten Partie zurück“. Kommst du zu spät, gewinnt die Person, die im Raum geblieben ist."
     ]
   ],
   "close": "Schließen",

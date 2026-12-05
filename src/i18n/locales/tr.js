@@ -46,24 +46,24 @@ Language.packs["tr"] = {
   "rulesTitle": "Othellol Water Kuralları",
   "rules": [
     [
-      "Boş kareye damlat: ",
-      "İstediğin boş kareye siyah (%100, 1.) veya beyaz (%0, 2.) mürekkep bırak."
+      "Önce siyah oynar. ",
+      "Sırayla boş bir kareye bir damla mürekkep bırakın. Damla üst, alt, sağ ve soldaki mürekkeple karışır. O yönde mürekkep devam ediyorsa ikinci kareye de biraz renk yayılır."
     ],
     [
-      "Komşu Karışımı ve Yayılım: ",
-      "Bitişik karelerle anında %50 karışır ve dolu karelerin üzerinden 2 kare öteye %14 yayılır."
+      "Rakibin rengini araya alın. ",
+      "Rakibin renginin baskın olduğu kareleri yatay, dikey veya çapraz olarak kendi renginizin arasına alırsanız bu kareler sizin renginize yaklaşır."
     ],
     [
-      "Sıvı Dalgası (8 Yön): ",
-      "Yeni damla ile sende olan (>%50) kare arasında 8 yönde rakip kareleri (>%50) sıkıştırarak hattı %65 kendi rengine çek (tam %50 nötr sayılmaz)."
+      "Tahta dolunca oyun biter. ",
+      "Tahtanın tamamında hangi renkten daha çok mürekkep varsa o renk kazanır. Miktarlar eşitse oyun berabere biter."
     ],
     [
-      "Zafer ve Teslimiyet: ",
-      "Tahta dolduğunda son tahta ve sonuç için dokun (en yüksek toplam % kazanır). Duraklat menüsünde Teslim Ol seçilirse maç anında biter ve sonuç ekranı açılır."
+      "Çevrimiçi maç iki oyuncu da dört haneli kodla aynı odaya girince başlar. ",
+      "Hamle süresi 6×6 tahtada 20, 8×8 tahtada 40, 10×10 tahtada 60 saniyedir. Süreniz dolarsa rakibiniz kazanır."
     ],
     [
-      "Kontroller ve PC: ",
-      "Sol üstte Kurallar, ortada Bakış/%, sağ üstte Duraklat bulunur. PC'de tıklayarak damlat; [V] Bakış, [P] %, [R] Kurallar, [Esc] Duraklat."
+      "Bağlantı kesilirse geri dönmek için 60 saniyeniz var. ",
+      "Sekmeyi kapattıysanız “Önceki maça dön” seçeneğini kullanın. Zamanında dönemezseniz odada kalan oyuncu kazanır."
     ]
   ],
   "close": "Kapat",

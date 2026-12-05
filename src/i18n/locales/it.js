@@ -46,24 +46,24 @@ Language.packs["it"] = {
   "rulesTitle": "Regole di Othellol Water",
   "rules": [
     [
-      "Versa in una cella vuota: ",
-      "Posiziona inchiostro nero (100%, 1°) o bianco (0%, 2°) in qualsiasi cella libera."
+      "Il nero inizia. ",
+      "A turno, metti una goccia in una casella vuota. Si mescola con l’inchiostro sopra, sotto e ai lati. Se l’inchiostro prosegue nella stessa direzione, il colore arriva un po’ anche alla seconda casella."
     ],
     [
-      "Erosione e diffusione: ",
-      "Si mescola subito al 50% con i vicini ortogonali e diffonde del 14% attraverso celle occupate fino a 2 celle."
+      "Racchiudi l’inchiostro avversario. ",
+      "Se racchiudi tra i tuoi colori una fila di caselle in cui prevale il colore avversario, quelle caselle prendono più del tuo colore. Vale in orizzontale, verticale e diagonale."
     ],
     [
-      "Onda liquida (8 direzioni): ",
-      "Chiudi le celle avversarie (>50%) in 8 direzioni tra la nuova goccia e una tua cella (>50%) per attirare la linea del 65% al tuo colore (il 50% neutro non conta)."
+      "La partita finisce quando il tabellone è pieno. ",
+      "Vince il colore con più inchiostro in totale. A parità di inchiostro, la partita finisce in pareggio."
     ],
     [
-      "Vittoria e resa: ",
-      "A tavola piena, tocca per vedere tavola finale e vincitore (% totale più alta). Scegliere Arrenditi in Pausa conclude subito la partita e apre il risultato."
+      "Online si inizia in due, in una stanza con codice a quattro cifre. ",
+      "Ogni turno dura 20 secondi su 6×6, 40 su 8×8 e 60 su 10×10. Se il tuo tempo scade, vince l’avversario."
     ],
     [
-      "Comandi e PC: ",
-      "Regole in alto a sinistra, Vista/% al centro, Pausa in alto a destra. Su PC: clic per versare, [V] Vista, [P] %, [R] Regole, [Esc] Pausa."
+      "Hai 60 secondi per ricollegarti. ",
+      "Se hai chiuso la scheda, scegli «Torna alla partita precedente». Se non torni in tempo, vince chi è rimasto nella stanza."
     ]
   ],
   "close": "Chiudi",
