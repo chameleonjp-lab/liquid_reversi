@@ -25,9 +25,10 @@ const Results = (function () {
       bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : diffText) + ")";
       wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : diffText) + ")";
     } else {
-      metaEl.textContent = Language.t("modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
+      metaEl.textContent = Language.t(session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
       bLabel.textContent = Language.t("blackInk");
       wLabel.textContent = Language.t("whiteInk");
+      if (session.gameMode === "online") (session.humanColor === 1 ? bLabel : wLabel).textContent += " (" + Language.t("you") + ")";
     }
 
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";

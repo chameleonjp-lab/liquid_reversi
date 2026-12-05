@@ -79,7 +79,14 @@ const GameUI = (function () {
 
     var turnDot = document.getElementById("turnDot");
     var turnText = document.getElementById("turnText");
-    if (session.gameState === STATE.RESULT_WAIT || session.gameState === STATE.GAMEOVER) {
+    const online = session.gameMode === "online";
+    const finished = session.gameState === STATE.RESULT_WAIT || session.gameState === STATE.GAMEOVER;
+    const pill = turnText.parentElement;
+    pill.classList.toggle("online-your-turn", online && !finished && session.currentTurn === session.humanColor);
+    pill.classList.toggle("online-their-turn", online && !finished && session.currentTurn !== session.humanColor);
+    document.getElementById("restartBtn").hidden = online;
+    document.getElementById("playAgainBtn").hidden = online;
+    if (finished) {
       turnDot.className = "ink-dot " + (stats.blackPct >= stats.whitePct ? "black" : "white");
       turnText.textContent = Language.t("gameOver");
     } else {
@@ -92,7 +99,7 @@ const GameUI = (function () {
           turnText.textContent = Language.t("turnCpu", { ink: inkName, diff: Language.getDiffName(session.cpuDifficulty) });
         }
       } else {
-        turnText.textContent = Language.t("turnPvp", { ink: inkName });
+        turnText.textContent = online ? Language.t(session.currentTurn === session.humanColor ? "yourTurn" : "theirTurn") : Language.t("turnPvp", { ink: inkName });
       }
     }
 
@@ -110,7 +117,7 @@ const GameUI = (function () {
 
   function updateCanvasInteractivity() {
     var container = document.getElementById("canvas-container");
-    var canTap = !session.rulesOpen && !session.langModalOpen && (session.gameState === STATE.PLAYING || session.gameState === STATE.RESULT_WAIT);
+    var canTap = !session.rulesOpen && !session.langModalOpen && ((session.gameState === STATE.PLAYING && (session.gameMode !== "online" || OnlineRoom.canMove())) || session.gameState === STATE.RESULT_WAIT);
     container.classList.toggle("interactive", canTap);
     if (!canTap) BoardView.hideHover();
   }

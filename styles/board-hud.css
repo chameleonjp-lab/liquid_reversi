@@ -273,3 +273,7 @@
   0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.96; }
   50% { transform: translateX(-50%) scale(1.03); opacity: 1; }
 }
+
+.turn-pill.online-your-turn { background: #ffdf48; color: #111; }
+.turn-pill.online-their-turn { background: #a91c32; color: white; }
+#restartBtn[hidden], #playAgainBtn[hidden] { display: none; }

@@ -480,7 +480,7 @@ const BoardView = (function () {
       renderer.domElement.style.cursor = "pointer";
       return;
     }
-    if (session.gameState !== STATE.PLAYING || (session.gameMode === "cpu" && session.currentTurn !== session.humanColor)) {
+    if (session.gameState !== STATE.PLAYING || (session.gameMode === "online" && !OnlineRoom.canMove()) || (session.gameMode === "cpu" && session.currentTurn !== session.humanColor)) {
       hoverRingMesh.visible = false;
       renderer.domElement.style.cursor = "default";
       return;
@@ -529,7 +529,8 @@ const BoardView = (function () {
     var c = Math.floor(hitVec.x + N * 0.5);
     var r = Math.floor(hitVec.z + N * 0.5);
     if (r >= 0 && r < N && c >= 0 && c < N && session.board[r * N + c] < 0.0) {
-      Match.executeMove(r, c, session.currentTurn, session.gameSessionId);
+      if (session.gameMode === "online") OnlineRoom.move(r, c);
+      else Match.executeMove(r, c, session.currentTurn, session.gameSessionId);
     }
   }
 
@@ -561,6 +562,7 @@ const BoardView = (function () {
           dropAnim = null;
           dropMesh.visible = false;
           Match.finishDropImpact(finished);
+          if (session.gameMode === "online") OnlineRoom.afterImpact();
         }
       }
 

@@ -62,13 +62,13 @@
         <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
       </div>
       <div class="online-row">
-        <div class="random-id-box">
-          <span id="randomIdLabel" class="random-id-label">ランダムID</span>
-          <span id="randomIdValue" class="random-id-code">4829</span>
-        </div>
+        <button id="randomRoomBtn" type="button" class="game-btn random-id-box" disabled>
+          <span id="randomIdLabel" class="random-id-label">空きルーム</span>
+          <span id="randomIdValue" class="random-id-code">…</span>
+        </button>
         <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
       </div>
-      <div id="onlineStatusNote" class="online-status-note"></div>
+      <div role="status" id="onlineStatusNote" class="online-status-note"></div>
     </div>
 
     <div id="cpuDiffSection">
@@ -113,9 +113,10 @@
       <button id="pauseBtn" class="game-btn hud-btn hud-icon-btn" aria-label="一時停止"><svg class="liquid-pause-svg" viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="pauseLiqGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><rect x="4.2" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/><rect x="11.4" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/></svg></button>
     </div>
   </div>
+  <div id="onlineConnectionNote" class="online-status-note" role="status"></div>
   <div class="hud-card hud-status">
     <div class="turn-line">
-      <div class="turn-pill">
+      <div class="turn-pill" aria-live="polite">
         <span id="turnDot" class="ink-dot black"></span>
         <span id="turnText">黒インクの番</span>
       </div>
@@ -273,7 +274,7 @@
 <script defer src="./src/ui/hud.js"></script>
 <script defer src="./src/game/match.js"></script>
 <script defer src="./src/ui/results.js"></script>
-<script defer src="./src/ui/room-preview.js"></script>
+<script defer src="./src/ui/online-room.js"></script>
 <script defer src="./src/ui/controls.js"></script>
 <script defer src="./src/game/snapshots.js"></script>
 <script defer src="./src/main.js"></script>

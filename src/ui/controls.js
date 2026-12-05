@@ -79,7 +79,9 @@ const Controls = (function () {
     var modeBtns = document.querySelectorAll("[data-mode]");
     for (var j = 0; j < modeBtns.length; j++) {
       modeBtns[j].addEventListener("click", function () {
+        if (session.gameMode === "online") OnlineRoom.reset();
         session.gameMode = this.getAttribute("data-mode");
+        if (session.gameMode === "online") OnlineRoom.refresh();
         GameUI.refreshHomeSelections();
       });
     }
@@ -100,7 +102,7 @@ const Controls = (function () {
 
     document.getElementById("startGameBtn").addEventListener("click", Match.startGame);
 
-    RoomPreview.bindRoomControls();
+    OnlineRoom.bind();
     document.getElementById("homeRulesBtn").addEventListener("click", function () {
       session.rulesOpen = true;
       document.getElementById("rulesModal").classList.add("visible");
@@ -130,6 +132,10 @@ const Controls = (function () {
 
     document.getElementById("pauseBtn").addEventListener("click", function () {
       if (session.gameState === STATE.HOME || session.gameState === STATE.GAMEOVER || session.gameState === STATE.ONLINE_SETUP || session.gameState === STATE.ONLINE_WAIT) return;
+      if (session.gameMode === "online") {
+        document.getElementById("pauseModal").classList.add("visible");
+        return;
+      }
       session.prePauseState = session.gameState;
       session.gameState = STATE.PAUSED;
       BoardView.pauseClock();
@@ -138,6 +144,10 @@ const Controls = (function () {
       GameUI.updateCanvasInteractivity();
     });
     document.getElementById("resumeBtn").addEventListener("click", function () {
+      if (session.gameMode === "online") {
+        document.getElementById("pauseModal").classList.remove("visible");
+        return;
+      }
       if (session.gameState !== STATE.PAUSED) return;
       BoardView.resumeClock();
       session.gameState = session.prePauseState;
@@ -148,7 +158,7 @@ const Controls = (function () {
       }
     });
     document.getElementById("restartBtn").addEventListener("click", Match.resetGame);
-    document.getElementById("retireBtn").addEventListener("click", Match.surrenderGame);
+    document.getElementById("retireBtn").addEventListener("click", () => session.gameMode === "online" ? OnlineRoom.resign() : Match.surrenderGame());
     document.getElementById("playAgainBtn").addEventListener("click", Match.resetGame);
     document.getElementById("resultHomeBtn").addEventListener("click", Match.returnToHome);
 
@@ -197,7 +207,7 @@ const Controls = (function () {
           GameUI.updateCanvasInteractivity();
           return;
         }
-        if (session.gameState === STATE.PAUSED) {
+        if (document.getElementById("pauseModal").classList.contains("visible")) {
           document.getElementById("resumeBtn").click();
           return;
         }
