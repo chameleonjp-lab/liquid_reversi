@@ -1,0 +1,23 @@
+name: Check the configured Pages source
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - .github/workflows/check-pages-source.yml
+permissions:
+  pages: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Request a build if GitHub already publishes from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{build_type, source, html_url, status}')
+          echo "$site"
+          if jq -e '.build_type == "legacy" and .source.branch == "main" and .source.path == "/"' <<< "$site" >/dev/null; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq '.status'
+          fi
