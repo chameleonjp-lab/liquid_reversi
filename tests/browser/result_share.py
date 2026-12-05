@@ -100,6 +100,8 @@ def check(browser):
     page.locator("#viewToggleBtn").tap()
     page.locator("#pauseBtn").tap()
     page.locator("#retireBtn").tap()
+    expect(share).to_be_in_viewport(ratio=1)
+    expect(page.locator("#resultHomeBtn")).to_be_in_viewport(ratio=1)
     page.evaluate('window.shareMode = "unsupported"')
     share.tap()
     expect(fallback).to_be_visible()

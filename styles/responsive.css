@@ -89,3 +89,30 @@
     padding: 18px 22px 16px;
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #resultModal {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  #resultModal .modal-box {
+    max-height: 56dvh;
+    padding: 10px 14px;
+  }
+  #resultModal .score-box {
+    padding-block: 6px;
+  }
+  #resultModal .modal-stack {
+    flex-flow: row wrap;
+  }
+  #resultModal .result-actions:not([hidden], #resultShareFallback) {
+    display: contents;
+  }
+  #resultModal .modal-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 8px;
+  }
+  #resultShareFallback {
+    flex-basis: 100%;
+  }
+}
