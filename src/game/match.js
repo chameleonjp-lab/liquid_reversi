@@ -59,6 +59,7 @@ const Match = (function () {
     GameUI.updateHud();
     GameUI.updateCanvasInteractivity();
 
+    if (session.gameMode !== "online") LabPlayCount.record();
     if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) {
       scheduleCpuTurn(session.gameSessionId);
     }

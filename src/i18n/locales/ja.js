@@ -2,8 +2,8 @@
 
 Language.packs["ja"] = {
   "native": "日本語",
-  "docTitle": "オセロルウォーター — Othellol Water",
-  "title": "オセロルウォーター",
+  "docTitle": "液体オセロ — Liquid Reversi",
+  "title": "液体オセロ",
   "subtitle": "黒インクと白インクが溶け合う3D流体オセロ",
   "secBoardSize": "盤面のマス目",
   "sizeSub6": "36マス・手軽",
@@ -43,7 +43,7 @@ Language.packs["ja"] = {
   "resume": "ゲームに戻る",
   "restart": "最初からやり直す",
   "retire": "降参",
-  "rulesTitle": "オセロルウォーターのルール",
+  "rulesTitle": "液体オセロのルール",
   "rules": [
     [
       "置き方　",

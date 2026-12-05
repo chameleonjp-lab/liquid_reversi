@@ -2,8 +2,8 @@
 
 Language.packs["id"] = {
   "native": "Bahasa Indonesia",
-  "docTitle": "Othellol Water — Othello Fluida 3D",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — Othello Fluida 3D",
+  "title": "Liquid Reversi",
   "subtitle": "Othello fluida 3D tempat tinta hitam & putih menyatu",
   "secBoardSize": "Ukuran Papan",
   "sizeSub6": "36 kotak · Cepat",
@@ -43,7 +43,7 @@ Language.packs["id"] = {
   "resume": "Lanjutkan",
   "restart": "Ulangi",
   "retire": "Menyerah",
-  "rulesTitle": "Aturan Othellol Water",
+  "rulesTitle": "Aturan Liquid Reversi",
   "rules": [
     [
       "Hitam jalan lebih dulu. ",

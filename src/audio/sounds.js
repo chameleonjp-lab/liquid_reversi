@@ -207,6 +207,7 @@ const LiquidAudio = (function () {
   };
 
   function getVictoryFanfareTier(size, diff, mode) {
+    if (mode === "online") return 9;
     if (mode !== "cpu") {
       if (size === 6) return 3;
       if (size === 8) return 5;
@@ -347,7 +348,8 @@ const LiquidAudio = (function () {
         }
         // Stage 3: Grand multi-octave finale chord + sub-bass + crystal water-bell cascade
         var finT = 2.08;
-        var finDur = 1.85;
+        // scheduleTone stops an oscillator 20 ms after its gain envelope.
+        var finDur = mode === "online" ? 4 - finT - 0.02 : 1.85;
         addVoice("sine", 65.41, finT, finDur, 0.18, null, null);
         addVoice("sine", 130.81, finT, finDur, 0.14, null, null);
         var grandChord = [196.0, 261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
@@ -369,7 +371,7 @@ const LiquidAudio = (function () {
   }
 
   // Common descending / sinking sound for all defeats
-  function playDefeatSound() {
+  function playDefeatSound(mode) {
     try {
       if (!ensureAudio() || !masterBus) return;
       var bus = createResultBus();
@@ -379,6 +381,16 @@ const LiquidAudio = (function () {
       function addDown(type, f1, f2, startOffset, dur, gain, filterF) {
         var n = scheduleTone(bus, type, f1, t + startOffset, dur, gain, f2, filterF);
         if (n) activeResultNodes.push(n);
+      }
+
+      if (mode === "online") {
+        const steps = [523.25, 466.16, 415.30, 349.23, 311.13, 261.63, 196.00];
+        steps.forEach((hz, i) => {
+          const last = i === steps.length - 1;
+          addDown("triangle", hz, hz * (last ? 0.84 : 0.98), i * 0.28,
+            last ? 0.68 : 0.24, 0.16, 2000 - 180 * i);
+        });
+        return;
       }
 
       // Descending melancholic steps with downward pitch droop

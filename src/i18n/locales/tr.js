@@ -2,8 +2,8 @@
 
 Language.packs["tr"] = {
   "native": "Türkçe",
-  "docTitle": "Othellol Water — 3D Akışkan Othello",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D Akışkan Othello",
+  "title": "Liquid Reversi",
   "subtitle": "Siyah ve beyaz mürekkebin karıştığı 3D akışkan Othello",
   "secBoardSize": "Tahta Boyutu",
   "sizeSub6": "36 kare · Hızlı",
@@ -43,7 +43,7 @@ Language.packs["tr"] = {
   "resume": "Devam Et",
   "restart": "Yeniden Başla",
   "retire": "Teslim Ol",
-  "rulesTitle": "Othellol Water Kuralları",
+  "rulesTitle": "Liquid Reversi Kuralları",
   "rules": [
     [
       "Önce siyah oynar. ",

@@ -2,8 +2,8 @@
 
 Language.packs["ru"] = {
   "native": "Русский",
-  "docTitle": "Othellol Water — 3D Жидкое Отелло",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D Жидкое Отелло",
+  "title": "Liquid Reversi",
   "subtitle": "3D-Отелло со смешиванием чёрных и белых чернил",
   "secBoardSize": "Размер поля",
   "sizeSub6": "36 клеток · Быстро",
@@ -43,7 +43,7 @@ Language.packs["ru"] = {
   "resume": "Продолжить",
   "restart": "Начать заново",
   "retire": "Сдаться",
-  "rulesTitle": "Правила Othellol Water",
+  "rulesTitle": "Правила Liquid Reversi",
   "rules": [
     [
       "Чёрные ходят первыми. ",

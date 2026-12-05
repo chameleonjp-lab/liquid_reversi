@@ -48,6 +48,13 @@ const OnlineRoom = (() => {
     pending = false;
     latest = state;
     seat.code = state.code;
+    // Only the host receives the waiting state. The saved ID also covers a tab
+    // closed during the wait and reopened after the guest joined.
+    if (state.phase === "waiting") seat.pendingPlayId ??= crypto.randomUUID?.();
+    if (state.phase !== "waiting" && seat.pendingPlayId) {
+      LabPlayCount.record(seat.pendingPlayId);
+      delete seat.pendingPlayId;
+    }
     saveSeat(seat);
     notice(null);
     session.onlineRoomId = state.code;
@@ -248,6 +255,7 @@ const OnlineRoom = (() => {
     LiquidAudio.ensureAudio();
     seat = {code, key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};
+    if (action === "create") seat.pendingPlayId = crypto.randomUUID?.();
     ++listRequest;
     el("resumeOnlineBtn").hidden = true;
     el("joinRoomBtn").disabled = el("createRoomBtn").disabled = el("randomRoomBtn").disabled = true;
@@ -290,7 +298,7 @@ const OnlineRoom = (() => {
     resume(saved);
   }
   function resume(saved) {
-    seat = {code:saved.code, key:saved.key};
+    seat = {code:saved.code, key:saved.key, pendingPlayId:saved.pendingPlayId};
     ++listRequest;
     el("resumeOnlineBtn").hidden = true;
     el("randomRoomBtn").disabled = true;

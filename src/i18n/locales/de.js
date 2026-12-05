@@ -2,8 +2,8 @@
 
 Language.packs["de"] = {
   "native": "Deutsch",
-  "docTitle": "Othellol Water — 3D-Fluid-Othello",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D-Fluid-Othello",
+  "title": "Liquid Reversi",
   "subtitle": "3D-Fluid-Othello mit verschmelzender schwarzer & weißer Tinte",
   "secBoardSize": "Brettgröße",
   "sizeSub6": "36 Felder · Schnell",
@@ -43,7 +43,7 @@ Language.packs["de"] = {
   "resume": "Weiterspielen",
   "restart": "Neu starten",
   "retire": "Aufgeben",
-  "rulesTitle": "Othellol Water Regeln",
+  "rulesTitle": "Liquid Reversi Regeln",
   "rules": [
     [
       "Schwarz beginnt. ",

@@ -58,30 +58,16 @@ const Results = (function () {
     BoardView.updateCameraTarget(false);
 
     var diff = refreshResultModalText();
-    if (session.gameMode === "online" && OnlineRoom.finishReason === "abandoned") {
+    const winner = session.surrenderWinner ??
+      (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
+    if (winner === null || (session.gameMode === "online" && OnlineRoom.finishReason === "abandoned")) {
       LiquidAudio.playDrawSound();
-    } else if (session.surrenderWinner !== null) {
-      if (session.gameMode === "online") {
-        if (session.surrenderWinner === session.humanColor) LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
-        else LiquidAudio.playDefeatSound();
-      } else if (session.gameMode === "cpu") {
-        LiquidAudio.playDefeatSound();
-      } else {
-        LiquidAudio.playDrawSound();
-      }
-    } else if (Math.abs(diff) < BoardRules.DRAW_EPS) {
+    } else if (session.gameMode === "pvp" && session.surrenderWinner !== null) {
       LiquidAudio.playDrawSound();
+    } else if (session.gameMode !== "pvp" && winner !== session.humanColor) {
+      LiquidAudio.playDefeatSound(session.gameMode);
     } else {
-      var winnerColor = diff > 0 ? 1 : 0;
-      if (session.gameMode === "cpu") {
-        if (winnerColor === session.humanColor) {
-          LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
-        } else {
-          LiquidAudio.playDefeatSound();
-        }
-      } else {
-        LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
-      }
+      LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
     }
 
     document.getElementById("resultModal").classList.add("visible");

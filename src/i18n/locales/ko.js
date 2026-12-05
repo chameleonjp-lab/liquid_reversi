@@ -2,8 +2,8 @@
 
 Language.packs["ko"] = {
   "native": "한국어",
-  "docTitle": "Othellol Water — 3D 유체 오셀로",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D 유체 오셀로",
+  "title": "Liquid Reversi",
   "subtitle": "검은 잉크와 흰 잉크가 섞이는 3D 유체 오셀로",
   "secBoardSize": "보드 크기",
   "sizeSub6": "36칸 · 간편",
@@ -43,7 +43,7 @@ Language.packs["ko"] = {
   "resume": "게임으로 돌아가기",
   "restart": "처음부터 다시하기",
   "retire": "기권",
-  "rulesTitle": "Othellol Water 규칙",
+  "rulesTitle": "Liquid Reversi 규칙",
   "rules": [
     [
       "흑이 먼저 둡니다. ",
