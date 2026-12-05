@@ -12,6 +12,53 @@ const OnlineRoom = (() => {
   const lastSeatKey = storageKey + "-recent";
   let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
 
+  let directMove, receipt, recoveryTimer;
+  function sendControl(message) {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  }
+  const peer = createPeerLink(sendControl, move => {
+    if (!move || latest?.phase !== "playing" || latest.color === latest.board.turn ||
+        move.index !== latest.board.moveIndex || !Number.isInteger(move.r) || !Number.isInteger(move.c)) return;
+    directMove = move;
+    applyReceipt();
+  });
+  function clearDelivery() {
+    clearTimeout(recoveryTimer);
+    directMove = receipt = null;
+  }
+  function applyReceipt() {
+    if (!receipt || !directMove || !latest) return;
+    const {board, tag} = latest;
+    const {index, r, c} = directMove;
+    if (receipt.state.index !== index + 1 || index !== board.moveIndex ||
+        BoardRules.nextMoveTag(tag, r * board.boardSize + c) !== receipt.state.tag) return;
+    const move = BoardRules.applyCanonicalMove(board, r, c, board.turn);
+    if (!move.ok) return;
+    const {state, arrived} = receipt;
+    if (state.turnMs != null) state.turnMs = Math.max(0, state.turnMs - (performance.now() - arrived));
+    acceptState({...state, board:move.nextState});
+  }
+  function acceptState(state) {
+    clearDelivery();
+    if (state.phase === "finished") clearInterval(heartbeat);
+    showCountdown(state);
+    clearTimeout(deadline);
+    attempts = 0;
+    connected = true;
+    pending = false;
+    latest = state;
+    seat.code = state.code;
+    saveSeat(seat);
+    notice(null);
+    session.onlineRoomId = state.code;
+    if (state.phase === "waiting") {
+      session.gameState = STATE.ONLINE_WAIT;
+      el("onlineColorModal").classList.remove("visible");
+      el("onlineWaitRoomId").textContent = Language.t("onlineRoomIdLine", {id:state.code});
+      el("onlineWaitModal").classList.add("visible");
+    } else sync(true);
+    peer.setRoom(state.link || null, state.offerer);
+  }
   function recentSeat() {
     try {
       const value = JSON.parse(localStorage.getItem(lastSeatKey));
@@ -82,6 +129,8 @@ const OnlineRoom = (() => {
     }
   }
   function reset() {
+    clearDelivery();
+    peer.setRoom(null);
     clearTimeout(timer);
     clearTimeout(deadline);
     clearInterval(heartbeat);
@@ -137,6 +186,7 @@ const OnlineRoom = (() => {
       (action === "create" ? query : "/" + seat.code);
     const endpoint = new URL(address);
     endpoint.searchParams.set("presence", "1");
+    if (window.RTCPeerConnection) endpoint.searchParams.set("peer", "1");
     const ws = new WebSocket(endpoint, ["liquid-v1", seat.key]);
     socket = ws;
     reconnectAt = null;
@@ -156,26 +206,19 @@ const OnlineRoom = (() => {
       lastReply = performance.now();
       if (event.data === "pong") return;
       const state = JSON.parse(event.data);
-      if (state.phase === "finished") clearInterval(heartbeat);
-      showCountdown(state);
-      clearTimeout(deadline);
-      attempts = 0;
-      connected = true;
-      pending = false;
-      latest = state;
-      seat.code = state.code;
-      saveSeat(seat);
-      notice(null);
-      session.onlineRoomId = state.code;
-      if (state.phase === "waiting") {
-        session.gameState = STATE.ONLINE_WAIT;
-        el("onlineColorModal").classList.remove("visible");
-        el("onlineWaitRoomId").textContent = Language.t("onlineRoomIdLine", {id:state.code});
-        el("onlineWaitModal").classList.add("visible");
-      } else sync(true);
+      if (state.type === "signal") { peer.signal(state); return; }
+      if (state.type === "receipt") {
+        receipt = {state, arrived:performance.now()};
+        clearTimeout(recoveryTimer);
+        // The referee and the peer use independent connections. Either can arrive first.
+        recoveryTimer = setTimeout(() => sendControl({type:"sync"}), 500);
+        applyReceipt();
+      } else acceptState(state);
     };
     ws.onclose = event => {
       if (ws !== socket) return;
+      peer.setRoom(null);
+      clearDelivery();
       clearTimeout(deadline);
       clearInterval(heartbeat);
       showCountdown(null);
@@ -260,7 +303,10 @@ const OnlineRoom = (() => {
   function move(r, c) {
     if (!canMove() || socket.readyState !== WebSocket.OPEN) return;
     pending = true;
-    socket.send(JSON.stringify({type:"move", r, c, index:latest.board.moveIndex}));
+    const move = {r, c, index:latest.board.moveIndex};
+    const link = peer.send(move);
+    if (link) directMove = move;
+    sendControl({type:"move", ...move, link});
     GameUI.updateCanvasInteractivity();
   }
   function resign() {

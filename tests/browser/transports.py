@@ -1,0 +1,155 @@
+"""Two real browser engines. An optional local STUN endpoint only discovers addresses.
+Usage: python transports.py direct|relay game|clock|reconnect|loss
+"""
+import json
+import os
+import sys
+from playwright.sync_api import sync_playwright, expect
+import online
+import reconnect
+import turn_clock
+
+# Observe the real transports. In the switch test, hold connection setup until after move one.
+PROBE = r"""
+(() => {
+  const t = window.wire = {channels:[], sent:[], received:[], receipts:[], board:[], sync:0, ice:[]};
+  let held = [];
+  t.release = () => { const queue=held || []; held=null; for (const send of queue) send(); };
+  if (!HOLD) t.release();
+  const WS = WebSocket;
+  window.WebSocket = class extends WS {
+    constructor(...args) {
+      super(...args);
+      this.addEventListener('message', ({data}) => {
+        if (data === 'pong') return;
+        const m=JSON.parse(data);
+        if (m.type === 'receipt') t.receipts.push(m.index);
+        if (m.board) t.board.push(m.board.moveIndex);
+      });
+    }
+    send(data) {
+      if (data !== 'ping') {
+        const m=JSON.parse(data);
+        if (m.type === 'signal') t.ice.push(m.kind);
+        if (m.type === 'signal' && held) { held.push(()=>super.send(data)); return; }
+        if (m.type === 'sync') t.sync++;
+      }
+      super.send(data);
+    }
+  };
+  if (RELAY) { window.RTCPeerConnection=undefined; return; }
+  const PC=RTCPeerConnection, remoteStun=STUN;
+  function track(channel) {
+    t.channels.push(channel);
+    channel.addEventListener('message', e=>t.received.push(JSON.parse(e.data).index));
+    const send=channel.send.bind(channel);
+    channel.send = data => {
+      const move=JSON.parse(data);
+      if (t.dropNext) { t.dropNext=false; return; }
+      t.sent.push(move.index);
+      send(data);
+    };
+  }
+  window.RTCPeerConnection=class extends PC {
+    constructor(config) {
+      if (remoteStun) config={...config, iceServers:[{urls:remoteStun}]};
+      super(config);
+      this.addEventListener('datachannel', e=>track(e.channel));
+    }
+    createDataChannel(...args) { const ch=super.createDataChannel(...args); track(ch); return ch; }
+  };
+})();
+"""
+
+
+class Browser:
+    def __init__(self, engine, relay=False, hold=False):
+        self.engine = engine
+        self.script = (PROBE.replace("HOLD", json.dumps(hold))
+                       .replace("RELAY", json.dumps(relay))
+                       .replace("STUN", json.dumps(os.getenv("TEST_STUN_URL"))))
+
+    def new_context(self, **kwargs):
+        context = self.engine.new_context(**kwargs)
+        context.add_init_script(self.script)
+        return context
+
+
+def connected(page):
+    try:
+        page.wait_for_function("wire.channels.some(ch=>ch.readyState==='open')", timeout=16000)
+    except Exception:
+        print("Connection setup:", page.evaluate("({events:wire.ice,channels:wire.channels.map(c=>c.readyState)})"),flush=True)
+        raise
+
+
+def game(a,b,direct):
+    def check(n, host, guest):
+        if n == 1:
+            for page in (host,guest):
+                assert page.evaluate("wire.board.includes(1) && !wire.receipts.length")
+                page.evaluate("wire.release()")
+            if direct:
+                connected(host)
+                connected(guest)
+        if n == 32:
+            for page in (host,guest):
+                wire=page.evaluate("({receipts:wire.receipts, recv:wire.received, sent:wire.sent, sync:wire.sync, board:wire.board})")
+                assert wire["receipts"] == (list(range(2,33)) if direct else []),wire
+                if direct:
+                    assert sorted(wire["recv"]+wire["sent"]) == list(range(1,32)),wire
+                    assert wire["sync"] == 0 and max(wire["board"]) == 1,wire
+                else:
+                    assert all(i in wire["board"] for i in range(33)),wire
+            print("Verified actual direct moves:" ,31 if direct else 0, "of 32",flush=True)
+    online.play(a,b,listed=not direct,host_black=True,after_move=check)
+
+
+def loss(a,b):
+    host,guest=reconnect.begin(a,b)
+    for p in (host,guest):
+        connected(p)
+    host.evaluate("wire.dropNext=true")
+    host.mouse.click(*online.cell(host,5,4))
+    for p in (host,guest):
+        online.wait_board(p,2)
+    assert guest.evaluate("wire.sync") == 1
+    assert host.evaluate(online.STATE) == guest.evaluate(online.STATE)
+    host.evaluate("wire.channels.at(-1).close()")
+    guest.wait_for_function("wire.channels.every(c=>c.readyState==='closed')")
+    guest.mouse.click(*online.cell(guest,4,5))
+    for p in (host,guest):
+        online.wait_board(p,3)
+        assert p.evaluate("wire.board.includes(3)")
+        expect(p.locator("#reconnectPanel")).to_be_hidden()
+    assert host.evaluate(online.STATE) == guest.evaluate(online.STATE)
+    print("Direct delivery lost on move two; recovered once. Closed channel: move three via server, same game.",flush=True)
+
+
+if __name__ == "__main__":
+    mode,scenario = sys.argv[1:]
+    assert mode in ('direct','relay')
+    direct = mode == 'direct'
+    with sync_playwright() as pw:
+        c=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox','--enable-unsafe-swiftshader','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
+        w=pw.webkit.launch()
+        a=Browser(c,hold=direct and scenario=='game')
+        b=Browser(w,relay=not direct)
+        def check_route(*pages):
+            for page in pages:
+                if direct:
+                    connected(page)
+                else:
+                    assert page.evaluate('wire.channels.length') == 0
+
+        if scenario=='game':
+            game(a,b,direct)
+        elif scenario=='loss':
+            loss(a,b)
+        elif scenario=='reconnect':
+            reconnect.exercise(a,b,ready=check_route)
+        elif scenario=='clock':
+            for n,t in [(6,20),(8,40),(10,60)]:
+                turn_clock.exercise(a,b,n,t,landscape=n==6,ready=check_route)
+        else:
+            raise ValueError(scenario)

@@ -14,7 +14,7 @@ def counter(page):
     return int(re.fullmatch(r"残り(\d+)秒", text).group(1))
 
 
-def begin(a, b):
+def begin(a, b, ready=None):
     host, guest = home(a), home(b)
     code = create(host, 8)
     join(guest, code)
@@ -22,6 +22,8 @@ def begin(a, b):
     expect(guest.locator("#turnText")).to_have_text("あなたの番です")
     expect(guest.locator("#canvas-container")).to_have_class(re.compile(r"interactive"))
     guest.wait_for_function("document.querySelectorAll('.cell-label')[27]?.getBoundingClientRect().width > 0")
+    if ready:
+        ready(host, guest)
     guest.mouse.click(*cell(guest,2,3))
     for p in [host,guest]:
         p.wait_for_function("window.OthellolCore.exportState().moveIndex === 1 && session.gameState === 'PLAYING'")
@@ -37,8 +39,8 @@ def return_to_match(context):
     return page
 
 
-def exercise(chromium, webkit):
-    host, guest = begin(chromium, webkit)
+def exercise(chromium, webkit, ready=None):
+    host, guest = begin(chromium, webkit, ready)
     state = host.evaluate(STATE)
     guest_context = guest.context
     guest.close()
@@ -56,6 +58,8 @@ def exercise(chromium, webkit):
     assert host.evaluate(STATE) == guest.evaluate(STATE) == state
     expect(host.locator("#turnText")).to_have_text("あなたの番です")
     expect(guest.locator("#turnText")).to_have_text("相手の番です")
+    if ready:
+        ready(host, guest)
     host.mouse.click(*cell(host,5,4))
     for p in [host,guest]:
         p.wait_for_function("window.OthellolCore.exportState().moveIndex === 2")

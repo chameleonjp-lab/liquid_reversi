@@ -27,7 +27,7 @@ def cell(page, row, col):
     }""", [row, col])
 
 
-def play(host_browser, guest_browser, listed, host_black):
+def play(host_browser, guest_browser, listed, host_black, after_move=None):
     contexts = [b.new_context(viewport={"width":402, "height":700}, locale="ja-JP")
                 for b in (host_browser, guest_browser)]
     host, guest = pages = [c.new_page() for c in contexts]
@@ -72,6 +72,8 @@ def play(host_browser, guest_browser, listed, host_black):
         for p in pages:
             wait_board(p,n+1)
         assert host.evaluate(STATE) == guest.evaluate(STATE)
+        if after_move:
+            after_move(n + 1, host, guest)
     assert host.evaluate(STATE)["hash"] == "f16f92e6"
     for p in pages:
         p.mouse.click(200,350)

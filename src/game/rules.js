@@ -204,6 +204,11 @@ const BoardRules = (function () {
   // =========================================================
   // Online Multiplayer Ready Deterministic Core API (Mobile <-> PC Parity)
   // =========================================================
+  // Both ends can check a direct move against the referee's compact receipt.
+  function nextMoveTag(previous, cell) {
+    return Math.imul(previous ^ (cell + 1), 0x01000193) >>> 0;
+  }
+
   function createCanonicalState(size) {
     var N = (size === 6 || size === 8 || size === 10) ? size : 6;
     var cells = new Int32Array(N * N);
@@ -275,6 +280,7 @@ const BoardRules = (function () {
     applyMoveToBuffer,
     computeBoardStats,
     formatPctPair,
+    nextMoveTag,
     createCanonicalState,
     applyCanonicalMove,
     replayCanonicalMoves

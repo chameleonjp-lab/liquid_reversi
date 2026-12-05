@@ -70,7 +70,7 @@ def cancel_during_join(chromium, webkit):
     host.evaluate("""() => {
       const prop=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');
       Object.defineProperty(WebSocket.prototype,'onmessage',{ ...prop, set(fn) {
-        prop.set.call(this,e=>{ if (JSON.parse(e.data).phase === 'playing')
+        prop.set.call(this,e=>{ if (e.data.startsWith('{') && JSON.parse(e.data).phase === 'playing')
           setTimeout(()=>fn.call(this,e),10000); else fn.call(this,e); });
       } });
     }""")
