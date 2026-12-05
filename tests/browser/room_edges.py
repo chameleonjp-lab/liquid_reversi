@@ -50,10 +50,31 @@ def edge_cases(chromium, webkit):
     guest.locator("#pauseBtn").click()
     expect(guest.locator("#restartBtn")).to_be_hidden()
     guest.locator("#retireBtn").click()
-    for page in (host,guest):
-        expect(page.locator("#resultModal")).to_be_visible()
-        expect(page.locator("#resultTitle")).to_have_text("白の勝ち")
-        page.locator("#resultHomeBtn").click()
+    expect(guest.locator("#homeScreen")).to_be_visible()
+    expect(host.locator("#resultTitle")).to_have_text("白の勝ち")
+    host.locator("#stayRoomBtn").click()
+    expect(host.locator("#onlineWaitModal")).to_be_visible()
+    expect(host.locator("#onlineWaitRoomId")).to_contain_text(code)
+    join(late, code)
+    expect(late.locator("#turnText")).to_have_text("あなたの番です")
+    assert late.evaluate(STATE)["moveIndex"] == 0
+    assert late.evaluate(STATE)["boardSize"] == 8
+    # The guest can leave even after reopening the tab, while the host is absent.
+    host_context = host.context
+    host.close()
+    late.reload()
+    expect(late.locator("#reconnectPanel")).to_be_visible()
+    late.locator("#pauseBtn").click()
+    expect(late.locator("#retireBtn")).to_have_text("降参して退出")
+    late.locator("#retireBtn").click()
+    expect(late.locator("#homeScreen")).to_be_visible()
+    expect(late.locator("#resumeOnlineBtn")).to_be_hidden()
+    from reconnect import return_to_match
+    host = return_to_match(host_context)
+    expect(host.locator("#resultModal")).to_be_visible()
+    expect(host.locator("#resultTitle")).to_have_text("白の勝ち")
+    expect(host.locator("#stayRoomBtn")).to_be_visible()
+    host.locator("#resultHomeBtn").click()
     code = create(host)
     host.locator("#onlineWaitHomeBtn").click()
     join(guest, code)

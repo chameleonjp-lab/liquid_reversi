@@ -35,10 +35,9 @@
     align-items: center;
     padding: 28px 24px;
   }
-  .home-card {
+  .home-controls {
     max-width: 520px;
     padding: 28px 28px 24px;
-    border-radius: 30px;
   }
   .home-title {
     font-size: 38px;

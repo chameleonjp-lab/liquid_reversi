@@ -58,7 +58,8 @@ test("both seats keep their own deadline and only an on-time returning player ca
 });
 
 test("each accepted move starts exactly one full turn for every supported size", () => {
-  for (const [size, limit] of [[6,20000],[8,40000],[10,60000]]) {
+  for (const size of [6,8,10]) {
+    const limit = 20000;
     const room = game(size);
     assert.equal(room.turnDue, limit);
     startTurn(room, 7500);

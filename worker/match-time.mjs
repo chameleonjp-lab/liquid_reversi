@@ -2,10 +2,10 @@
 export const ROLES = ["host", "guest"];
 export const RESULT_MS = 15 * 60_000;
 const RECONNECT_MS = 60_000;
-const TURN_MS = {6:20_000, 8:40_000, 10:60_000};
+const TURN_MS = 20_000;
 
 export function startTurn(room, now) {
-  room.turnDue = now + TURN_MS[room.board.boardSize];
+  room.turnDue = now + TURN_MS;
   room.turnLeft = null;
 }
 

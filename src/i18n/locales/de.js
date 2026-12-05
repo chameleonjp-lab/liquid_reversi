@@ -59,11 +59,15 @@ Language.packs["de"] = {
     ],
     [
       "Online geht es los, sobald beide im Raum mit dem vierstelligen Code sind. ",
-      "Pro Zug hast du auf 6×6-Feldern 20 Sekunden, auf 8×8-Feldern 40 und auf 10×10-Feldern 60. Läuft deine Zeit ab, gewinnt dein Gegenüber."
+      "Das Spiel beginnt, sobald zwei Personen im Raum mit dem vierstelligen Code sind. Auf jedem Brett bleiben 20 Sekunden pro Zug. Wer die Zeit überschreitet, verliert. In den letzten 10 Sekunden ertönt jede Sekunde ein Ton. In den letzten 5 Sekunden blinken Uhr und Bildschirmrand rot."
     ],
     [
       "Nach einem Verbindungsabbruch hast du 60 Sekunden für die Rückkehr. ",
       "Hast du den Tab geschlossen, wähle „Zur letzten Partie zurück“. Kommst du zu spät, gewinnt die Person, die im Raum geblieben ist."
+    ],
+    [
+      "Bleiben oder gehen",
+      "Nach der Partie kann der Gastgeber unter demselben Raumcode auf den nächsten Gegner warten. Der Gast kann aufgeben und den Raum verlassen, auch während er auf die Rückkehr des Gastgebers wartet."
     ]
   ],
   "close": "Schließen",
@@ -100,5 +104,8 @@ Language.packs["de"] = {
   "onlinePickColorTitle": "Wähle deine Tinte",
   "onlineWaitTitle": "Warten",
   "onlineWaitSub": "Warte auf den Beitritt des Gegners",
-  "onlineRoomIdLine": "Raum-ID {id}"
+  "onlineRoomIdLine": "Raum-ID {id}",
+  "stayRoom": "Im Raum bleiben",
+  "resignExit": "Aufgeben und verlassen",
+  "otherGames": "Weitere Spiele"
 };

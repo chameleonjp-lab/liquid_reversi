@@ -59,11 +59,15 @@ Language.packs["fr"] = {
     ],
     [
       "En ligne, la partie commence à deux dans un salon à code de quatre chiffres. ",
-      "Chaque tour dure 20 secondes en 6×6, 40 en 8×8 et 60 en 10×10. Si votre temps est écoulé, votre adversaire gagne."
+      "La partie commence à deux dans un salon à quatre chiffres. Chaque tour dure 20 secondes, quelle que soit la taille du plateau. Si le temps s’écoule, vous perdez. Un bip retentit chaque seconde pendant les 10 dernières secondes. Pendant les 5 dernières, le minuteur et le bord de l’écran clignotent en rouge."
     ],
     [
       "Vous avez 60 secondes pour vous reconnecter. ",
       "Si vous avez fermé l’onglet, choisissez « Revenir à la partie précédente ». Si vous ne revenez pas à temps, la personne restée dans le salon gagne."
+    ],
+    [
+      "Rester ou quitter",
+      "Après la partie, la personne qui a créé le salon peut y attendre un nouvel adversaire avec le même code. Son adversaire peut abandonner et quitter le salon, même pendant la reconnexion de l’hôte."
     ]
   ],
   "close": "Fermer",
@@ -100,5 +104,8 @@ Language.packs["fr"] = {
   "onlinePickColorTitle": "Choisissez votre encre",
   "onlineWaitTitle": "En attente",
   "onlineWaitSub": "En attente de l'adversaire",
-  "onlineRoomIdLine": "ID du salon {id}"
+  "onlineRoomIdLine": "ID du salon {id}",
+  "stayRoom": "Rester dans le salon",
+  "resignExit": "Abandonner et quitter",
+  "otherGames": "Autres jeux"
 };

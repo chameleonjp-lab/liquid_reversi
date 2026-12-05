@@ -59,5 +59,5 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         c=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),args=["--no-sandbox","--enable-unsafe-swiftshader"])
         w=pw.webkit.launch()
-        for size,limit in [(6,20),(8,40),(10,60)]:
+        for size,limit in [(6,20),(8,20),(10,20)]:
             exercise(c,w,size,limit,landscape=(size==6))
