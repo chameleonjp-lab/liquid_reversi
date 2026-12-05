@@ -9,10 +9,50 @@ const OnlineRoom = (() => {
   let socket, seat, latest, timer, deadline, pending = false, connected = false;
   let started = false, attempts = 0, listRequest = 0;
 
+  const lastSeatKey = storageKey + "-recent";
+  let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
+
+  function recentSeat() {
+    try {
+      const value = JSON.parse(localStorage.getItem(lastSeatKey));
+      if (value?.expires > Date.now() && /^\d{4}$/.test(value.code) && /^seat-[a-f0-9]{32}$/.test(value.key)) return value;
+    } catch {}
+    return null;
+  }
+  function showCountdown(state) {
+    clearInterval(countdown);
+    const panel = el("reconnectPanel");
+    panel.hidden = state?.phase !== "reconnecting";
+    const clock = el("onlineTurnClock");
+    clock.hidden = state?.turnMs == null;
+    turnEndsAt = state?.phase === "playing" && !clock.hidden ? performance.now() + state.turnMs : null;
+    if (panel.hidden && clock.hidden) return;
+    const until = performance.now() + (state.remainingMs ?? 0);
+    function tick() {
+      if (!panel.hidden) {
+        const seconds = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+        el("reconnectSeconds").textContent = Language.t("reconnectSeconds", {n:seconds});
+      }
+      if (!clock.hidden) {
+        const ms = turnEndsAt == null ? state.turnMs : turnEndsAt - performance.now();
+        const secs = Math.max(0, Math.ceil(ms / 1000));
+        el("turnClockValue").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+        clock.classList.toggle("urgent", turnEndsAt != null && secs <= 10 && secs > 0);
+        if (secs === 0) GameUI.updateCanvasInteractivity();
+      }
+    }
+    tick();
+    countdown = setInterval(tick, 200);
+  }
   function saveSeat(value) {
     try {
-      if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
-      else sessionStorage.removeItem(storageKey);
+      if (value) {
+        sessionStorage.setItem(storageKey, JSON.stringify(value));
+        localStorage.setItem(lastSeatKey, JSON.stringify({...value, expires:Date.now() + 135 * 60000}));
+      } else {
+        sessionStorage.removeItem(storageKey);
+        if (seat && recentSeat()?.key === seat.key) localStorage.removeItem(lastSeatKey);
+      }
     } catch {}
   }
   function notice(key) {
@@ -25,6 +65,7 @@ const OnlineRoom = (() => {
   }
   async function refresh() {
     const id = ++listRequest;
+    el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
     const button = el("randomRoomBtn");
     button.disabled = true;
     el("randomIdValue").textContent = "…";
@@ -43,21 +84,24 @@ const OnlineRoom = (() => {
   function reset() {
     clearTimeout(timer);
     clearTimeout(deadline);
+    clearInterval(heartbeat);
+    showCountdown(null);
     const old = socket;
     socket = null;
     if (old && old.readyState === WebSocket.OPEN && latest?.phase === "waiting")
       old.send(JSON.stringify({type:"leave"}));
     if (old && old.readyState < WebSocket.CLOSING) old.close();
+    saveSeat(null);
     seat = latest = null;
     pending = connected = started = false;
     attempts = 0;
-    saveSeat(null);
     el("joinRoomBtn").disabled = false;
     el("createRoomBtn").disabled = false;
     notice(null);
   }
   function canMove() {
     return connected && !pending && latest?.phase === "playing" &&
+      (turnEndsAt == null || performance.now() < turnEndsAt) &&
       latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
   }
   function sync(animate) {
@@ -81,7 +125,7 @@ const OnlineRoom = (() => {
     if (displayed !== board.moveIndex || session.currentTurn !== board.turn) {
       window.OthellolCore.syncFromNetworkState(board);
     }
-    if (latest.winner !== null && session.gameState !== STATE.GAMEOVER) {
+    if ((latest.winner !== null || latest.reason === "abandoned") && session.gameState !== STATE.GAMEOVER) {
       session.surrenderWinner = latest.winner;
       Results.showResultModal();
     }
@@ -91,12 +135,29 @@ const OnlineRoom = (() => {
   function open(action, query = "") {
     const address = service.replace(/^http/, "ws") + "/" + action +
       (action === "create" ? query : "/" + seat.code);
-    const ws = new WebSocket(address, ["liquid-v1", seat.key]);
+    const endpoint = new URL(address);
+    endpoint.searchParams.set("presence", "1");
+    const ws = new WebSocket(endpoint, ["liquid-v1", seat.key]);
     socket = ws;
+    reconnectAt = null;
+    ws.onopen = () => {
+      if (ws !== socket) return;
+      lastReply = performance.now();
+      clearInterval(heartbeat);
+      heartbeat = setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (performance.now() - lastReply > 22000) ws.close(4001, "reconnect");
+        else ws.send("ping");
+      }, 5000);
+    };
     deadline = setTimeout(() => { if (socket === ws && !connected) ws.close(); }, 10000);
     ws.onmessage = event => {
       if (ws !== socket) return;
+      lastReply = performance.now();
+      if (event.data === "pong") return;
       const state = JSON.parse(event.data);
+      if (state.phase === "finished") clearInterval(heartbeat);
+      showCountdown(state);
       clearTimeout(deadline);
       attempts = 0;
       connected = true;
@@ -116,6 +177,8 @@ const OnlineRoom = (() => {
     ws.onclose = event => {
       if (ws !== socket) return;
       clearTimeout(deadline);
+      clearInterval(heartbeat);
+      showCountdown(null);
       connected = pending = false;
       GameUI.updateCanvasInteractivity();
       if (latest?.phase === "finished") return;
@@ -128,7 +191,9 @@ const OnlineRoom = (() => {
       }
       notice("connecting");
       // If the initial join reply was lost, the same seat may claim its place again.
-      timer = setTimeout(() => open(action === "join" && !latest ? "join" : "resume"), Math.min(30000, 1000 * 2 ** Math.min(attempts - 1, 5)));
+      const retry = () => open(action === "join" && !latest ? "join" : "resume");
+      reconnectAt = retry;
+      timer = setTimeout(retry, Math.min(3000, 500 * 2 ** Math.min(attempts, 3)));
     };
   }
   function begin(action, code, color) {
@@ -145,6 +210,20 @@ const OnlineRoom = (() => {
     open(action, "?size=" + session.boardSize + "&color=" + color);
   }
   function bind() {
+    const retryNow = () => {
+      if (seat && reconnectAt && socket?.readyState === WebSocket.CLOSED) {
+        clearTimeout(timer);
+        reconnectAt();
+      }
+    };
+    window.addEventListener("online", retryNow);
+    window.addEventListener("offline", () => {
+      if (socket?.readyState === WebSocket.OPEN) socket.close(4001, "offline");
+    });
+    el("resumeOnlineBtn").onclick = () => {
+      const saved = recentSeat();
+      if (saved && !seat) resume(saved);
+    };
     el("roomIdInput").addEventListener("input", e => {
       e.target.value = e.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0,4);
     });
@@ -162,7 +241,11 @@ const OnlineRoom = (() => {
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
     if (!saved || !/^\d{4}$/.test(saved.code) || !/^seat-[a-f0-9]{32}$/.test(saved.key)) return;
-    seat = saved;
+    resume(saved);
+  }
+  function resume(saved) {
+    seat = {code:saved.code, key:saved.key};
+    el("resumeOnlineBtn").hidden = true;
     session.gameMode = "online";
     GameUI.refreshHomeSelections();
     el("joinRoomBtn").disabled = el("createRoomBtn").disabled = true;
@@ -179,5 +262,6 @@ const OnlineRoom = (() => {
     if (connected && latest?.phase === "playing" && socket.readyState === WebSocket.OPEN)
       socket.send(JSON.stringify({type:"resign"}));
   }
-  return {bind, restore, refresh, reset, move, resign, canMove, afterImpact:() => sync(false)};
+  return {bind, restore, refresh, reset, move, resign, canMove,
+    get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
 })();

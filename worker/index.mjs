@@ -3,6 +3,10 @@ import rules from "../src/game/rules.js";
 
 const WAIT_MS = 15 * 60_000;
 const MATCH_MS = 2 * 60 * 60_000;
+const RECONNECT_MS = 60_000;
+const SILENT_MS = 18_000;
+const turnBudget = size => ({6:20_000, 8:40_000, 10:60_000})[size];
+const ROLES = ["host", "guest"];
 const RESULT_MS = 15 * 60_000;
 const protocol = "liquid-v1";
 const lobby = env => env.LOBBY.getByName("waiting");
@@ -30,6 +34,7 @@ export class GameRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.sql.exec("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
   }
   read() {
@@ -38,14 +43,80 @@ export class GameRoom extends DurableObject {
   }
   save(room) {
     this.sql.exec("INSERT OR REPLACE INTO current VALUES(1, ?)", JSON.stringify(room));
-    this.ctx.waitUntil(this.ctx.storage.setAlarm(room.expires));
+    this.schedule(room);
+  }
+  schedule(room) {
+    const now = Date.now();
+    let next = room.expires;
+    if (room.phase === "playing") {
+      if (room.turnDue) next = Math.min(next, room.turnDue);
+      for (const role of ROLES) {
+        const until = room.missing?.[role];
+        if (until > now) next = Math.min(next, until);
+        else if (!until) next = Math.min(next, now + SILENT_MS);
+      }
+    }
+    this.ctx.waitUntil(this.ctx.storage.setAlarm(next));
+  }
+  // The deadline belongs to the seat. Reconnects by the other player never renew it.
+  checkPresence(room, excluding = null) {
+    if (room?.phase !== "playing") return false;
+    const now = Date.now();
+    room.missing ??= {};
+    let changed = false;
+    if (!room.turnDue && room.turnLeft == null) {
+      room.turnDue = now + turnBudget(room.board.boardSize);
+      changed = true;
+    }
+    if (room.turnDue && now >= room.turnDue) {
+      room.phase = "finished";
+      room.reason = "clock";
+      room.winner = 1 - room.board.turn;
+      room.expires = now + RESULT_MS;
+      return true;
+    }
+    for (const role of ROLES) {
+      if (room.missing[role]) continue;
+      const ws = readySockets(this.ctx, role).find(ws => ws !== excluding && ws.deserializeAttachment().game === room.game);
+      if (ws) {
+        const { monitoredFrom } = ws.deserializeAttachment();
+        if (!monitoredFrom) continue; // A client from before heartbeat support.
+        const last = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? monitoredFrom;
+        if (now < last + SILENT_MS) continue;
+        ws.close(4001, "reconnect");
+      }
+      room.missing[role] = now + RECONNECT_MS;
+      if (room.turnDue) {
+        room.turnLeft = room.turnDue - now;
+        room.turnDue = null;
+      }
+      room.expires = Math.max(room.expires, now + RECONNECT_MS + 1);
+      changed = true;
+    }
+    return this.finishTimeout(room, now) || changed;
+  }
+  finishTimeout(room, now) {
+    if (room.phase !== "playing") return false;
+    const overdue = ROLES.filter(role => room.missing?.[role] <= now);
+    if (!overdue.length) return false;
+    const remaining = ROLES.find(role => !room.missing[role]);
+    if (!remaining && overdue.length < 2) return false;
+    room.phase = "finished";
+    room.reason = remaining ? "disconnect" : "abandoned";
+    room.winner = remaining === "host" ? room.hostColor : remaining === "guest" ? 1 - room.hostColor : null;
+    room.expires = now + RESULT_MS;
+    return true;
   }
   publish(room, sockets = readySockets(this.ctx)) {
     for (const ws of sockets) {
       const { game, role } = ws.deserializeAttachment();
       if (game !== room.game) continue;
+      const other = role === "host" ? "guest" : "host";
+      const until = room.phase === "playing" ? room.missing?.[other] || room.missing?.[role] : null;
       const state = { code: room.code, color: role === "host" ? room.hostColor : 1 - room.hostColor,
-        phase: room.phase, board: room.board, winner: room.winner };
+        phase: until ? "reconnecting" : room.phase, remainingMs: until ? Math.max(0, until - Date.now()) : 0,
+        turnMs: room.phase === "playing" ? room.turnLeft ?? Math.max(0, room.turnDue - Date.now()) : null,
+        board: room.board, winner: room.winner, reason: room.reason ?? null };
       try { ws.send(JSON.stringify(state)); } catch { ws.close(1011, "reconnect"); }
     }
   }
@@ -57,6 +128,10 @@ export class GameRoom extends DurableObject {
     if (room && room.expires <= Date.now()) {
       await this.expire(room);
       room = this.read();
+    }
+    if (this.checkPresence(room)) {
+      this.save(room);
+      this.publish(room);
     }
     let role;
     if (action === "create") {
@@ -73,17 +148,25 @@ export class GameRoom extends DurableObject {
       role = "guest";
       room.guest = key;
       room.phase = "playing";
+      room.turnDue = Date.now() + turnBudget(room.board.boardSize);
       room.expires = Date.now() + MATCH_MS;
     } else {
       return new Response(null, {status: 404});
     }
 
-    this.save(room);
     const pair = new WebSocketPair();
     const ws = pair[1];
     for (const old of readySockets(this.ctx, role)) old.close(4002, "replaced");
     this.ctx.acceptWebSocket(ws, [role]);
-    ws.serializeAttachment({ role, game: room.game });
+    ws.serializeAttachment({ role, game: room.game,
+      monitoredFrom: url.searchParams.get("presence") === "1" ? Date.now() : null });
+    if (room.phase === "playing" && room.missing?.[role] > Date.now()) delete room.missing[role];
+    this.finishTimeout(room, Date.now());
+    if (room.phase === "playing" && room.turnLeft != null && !Object.keys(room.missing ?? {}).length) {
+      room.turnDue = Date.now() + room.turnLeft;
+      room.turnLeft = null;
+    }
+    this.save(room);
     this.publish(room);
     if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires);
     else if (action === "join") await lobby(this.env).close(code, room.game);
@@ -96,6 +179,11 @@ export class GameRoom extends DurableObject {
     const room = this.read();
     const {role, game} = ws.deserializeAttachment();
     if (!room || game !== room.game || room.expires <= Date.now()) { ws.close(4004, "expired"); return; }
+    if (this.checkPresence(room)) {
+      this.save(room);
+      this.publish(room);
+    }
+    if (room.missing?.[role] || ws.readyState !== 1) return;
     if (msg?.type === "leave" && role === "host" && room.phase === "waiting") return this.expire(room);
     const color = role === "host" ? room.hostColor : 1 - room.hostColor;
     if (room.phase !== "playing") return;
@@ -103,12 +191,13 @@ export class GameRoom extends DurableObject {
     if (msg?.type === "resign" || (msg?.type === "leave" && role === "host")) {
       room.phase = "finished";
       room.winner = 1 - color;
-    } else if (msg?.type === "move" && msg.index === room.board.moveIndex &&
+    } else if (!Object.keys(room.missing ?? {}).length && msg?.type === "move" && msg.index === room.board.moveIndex &&
                Number.isInteger(msg.r) && Number.isInteger(msg.c)) {
       const move = rules.applyCanonicalMove(room.board, msg.r, msg.c, color);
       if (!move.ok) { this.publish(room, [ws]); return; }
       room.board = move.nextState;
       if (room.board.moveIndex === room.board.cells.length - 4) room.phase = "finished";
+      else room.turnDue = Date.now() + turnBudget(room.board.boardSize);
     } else {
       this.publish(room, [ws]);
       return;
@@ -122,8 +211,15 @@ export class GameRoom extends DurableObject {
     // Browsers can close without a close code (1005). Reserved codes cannot be echoed.
     ws.close(code === 1005 || code === 1006 ? 1000 : code, reason);
     const room = this.read();
+    if (room?.game === game && this.checkPresence(room, ws)) {
+      this.save(room);
+      this.publish(room);
+    }
     if (role === "host" && room?.game === game && room.phase === "waiting" && !readySockets(this.ctx, "host").length)
       await lobby(this.env).close(room.code, game);
+  }
+  webSocketError(ws) {
+    return this.webSocketClose(ws, 1011, "connection lost");
   }
   async expire(room) {
     this.sql.exec("DELETE FROM current");
@@ -133,7 +229,10 @@ export class GameRoom extends DurableObject {
   async alarm() {
     const room = this.read();
     if (room && room.expires <= Date.now()) await this.expire(room);
-    else if (room) await this.ctx.storage.setAlarm(room.expires);
+    else if (this.checkPresence(room)) {
+      this.save(room);
+      this.publish(room);
+    } else if (room) this.schedule(room);
   }
 }
 

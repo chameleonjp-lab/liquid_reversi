@@ -7,7 +7,10 @@ const Results = (function () {
     var diff = stats.blackPct - stats.whitePct;
 
     var titleEl = document.getElementById("resultTitle");
-    if (session.surrenderWinner !== null) {
+    const reason = session.gameMode === "online" ? OnlineRoom.finishReason : null;
+    if (reason === "abandoned") {
+      titleEl.textContent = Language.t("noContest");
+    } else if (session.surrenderWinner !== null) {
       titleEl.textContent = session.surrenderWinner === 1 ? Language.t("blackWins") : Language.t("whiteWins");
     } else if (Math.abs(diff) < BoardRules.DRAW_EPS) {
       titleEl.textContent = Language.t("draw");
@@ -18,7 +21,9 @@ const Results = (function () {
     var metaEl = document.getElementById("resultMeta");
     var bLabel = document.getElementById("resultBlackLabel");
     var wLabel = document.getElementById("resultWhiteLabel");
-    var surrSuffix = session.surrenderWinner !== null ? (" · " + Language.t("surrenderedTag")) : "";
+    var surrSuffix = reason === "clock" ? (" · " + Language.t("turnTimeout") + " (0:00)") :
+      reason === "disconnect" || reason === "abandoned" ? (" · " + Language.t("disconnectTag")) :
+      session.surrenderWinner !== null ? (" · " + Language.t("surrenderedTag")) : "";
     if (session.gameMode === "cpu") {
       var diffText = Language.t("cpuTag", { diff: Language.getDiffName(session.cpuDifficulty) });
       metaEl.textContent = diffText + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
@@ -48,8 +53,13 @@ const Results = (function () {
     BoardView.updateCameraTarget(false);
 
     var diff = refreshResultModalText();
-    if (session.surrenderWinner !== null) {
-      if (session.gameMode === "cpu") {
+    if (session.gameMode === "online" && OnlineRoom.finishReason === "abandoned") {
+      LiquidAudio.playDrawSound();
+    } else if (session.surrenderWinner !== null) {
+      if (session.gameMode === "online") {
+        if (session.surrenderWinner === session.humanColor) LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
+        else LiquidAudio.playDefeatSound();
+      } else if (session.gameMode === "cpu") {
         LiquidAudio.playDefeatSound();
       } else {
         LiquidAudio.playDrawSound();
