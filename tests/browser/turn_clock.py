@@ -1,4 +1,5 @@
 """Check each turn limit with real browsers and real elapsed time."""
+import json
 import os
 import re
 import time
@@ -15,12 +16,18 @@ def exercise(a, b, size, limit, landscape=False):
     host, guest = home(a), home(b)
     if landscape:
         host.set_viewport_size({"width":874,"height":402})
+    times = {}
+    def observe(frame):
+        if not isinstance(frame, str) or not frame.startswith("{"):
+            return
+        phase = json.loads(frame)["phase"]
+        times.setdefault(phase, time.monotonic())
+    host.on("websocket", lambda ws: ws.on("framereceived", observe))
     code = create(host, size)
-    start = time.monotonic()
     join(guest, code)
     for p in [host, guest]:
         clock = p.locator("#onlineTurnClock")
-        expect(clock).to_be_visible()
+        expect(clock).to_be_visible(timeout=18000)
         assert limit-4 <= seconds(p) <= limit
         clock_box, menu = clock.bounding_box(), p.locator(".hud-row").bounding_box()
         assert abs(clock_box['x']-menu['x']) < 1
@@ -37,8 +44,9 @@ def exercise(a, b, size, limit, landscape=False):
         expect(p.locator("#rulesModal")).to_be_hidden()
         expect(p.locator("#resultTitle")).to_have_text("白の勝ち")
         expect(p.locator("#resultMeta")).to_contain_text("タイムアップ (0:00)")
-    elapsed = time.monotonic()-start
-    assert limit-1 <= elapsed < limit+8, elapsed
+    # Measure from the first playable state. Joining also includes DNS and the handshake.
+    elapsed = times["finished"] - times["playing"]
+    assert abs(elapsed - limit) < 2, elapsed
     print(f"{size}x{size}: {limit}s, urgent at 10s, white won on both screens after {elapsed:.1f}s.",flush=True)
     host.context.close()
     guest.context.close()
