@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["id"] = {
+  "native": "Bahasa Indonesia",
+  "docTitle": "Othellol Water — Othello Fluida 3D",
+  "title": "Othellol Water",
+  "subtitle": "Othello fluida 3D tempat tinta hitam & putih menyatu",
+  "secBoardSize": "Ukuran Papan",
+  "sizeSub6": "36 kotak · Cepat",
+  "sizeSub8": "64 kotak · Standar",
+  "sizeSub10": "100 kotak · Besar",
+  "secMode": "Mode Permainan",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Lawan AI",
+  "modePvpTitle": "2 Pemain",
+  "modePvpSub": "Bergantian",
+  "secDiff": "Tingkat CPU",
+  "diff1": "Normal",
+  "diff2": "Kuat",
+  "diff3": "Master",
+  "secColor": "Warna Tintamu",
+  "blackInk": "Tinta Hitam",
+  "whiteInk": "Tinta Putih",
+  "firstMove": "Langkah 1",
+  "secondMove": "Langkah 2",
+  "startGame": "Mulai Main",
+  "viewRules": "Lihat Aturan",
+  "hudRules": "Aturan",
+  "viewTop": "Tampak Atas",
+  "viewOblique": "Tampak 3D",
+  "pctOn": "%: ON",
+  "pctOff": "%: OFF",
+  "blackShort": "Hitam",
+  "whiteShort": "Putih",
+  "remaining": "Sisa {n}",
+  "gameOver": "Permainan Selesai",
+  "turnYour": "Giliran {ink} (Kamu)",
+  "turnCpu": "{ink} (CPU {diff} berpikir…)",
+  "turnPvp": "Giliran {ink}",
+  "tapForResult": "Ketuk atau klik untuk melihat hasil",
+  "pcHint": "PC: Klik untuk meneteskan · [V] Kamera · [P] % · [R] Aturan · [Esc] Jeda",
+  "pauseTitle": "Jeda",
+  "resume": "Lanjutkan",
+  "restart": "Ulangi",
+  "retire": "Menyerah",
+  "rulesTitle": "Aturan Othellol Water",
+  "rules": [
+    [
+      "Teteskan di kotak kosong: ",
+      "Letakkan tinta hitam (100%, ke-1) atau putih (0%, ke-2) di kotak kosong mana pun."
+    ],
+    [
+      "Erosi & Difusi: ",
+      "Bercampur 50/50 langsung dengan tetangga ortogonal dan meresap 14% melewati kotak terisi hingga 2 kotak."
+    ],
+    [
+      "Gelombang Cairan (8 Arah): ",
+      "Jepit kotak lawan (>50%) di 8 arah antara tetesan baru dan kotak milikmu (>50%) untuk menarik garis 65% ke warnamu (50% netral tidak memicu)."
+    ],
+    [
+      "Kemenangan & Menyerah: ",
+      "Saat papan penuh, ketuk untuk melihat papan akhir & pemenang (% total tertinggi menang). Memilih Menyerah di Jeda langsung mengakhiri laga dan membuka layar hasil."
+    ],
+    [
+      "Kontrol & PC: ",
+      "Aturan di kiri atas, Kamera/% di tengah, Jeda di kanan atas. Di PC: klik untuk meneteskan, [V] Kamera, [P] %, [R] Aturan, [Esc] Jeda."
+    ]
+  ],
+  "close": "Tutup",
+  "langTitle": "🌏 Pilih Bahasa",
+  "draw": "Seri",
+  "blackWins": "Hitam Menang!",
+  "whiteWins": "Putih Menang!",
+  "you": "Kamu",
+  "cpuTag": "CPU {diff}",
+  "playAgain": "Main Lagi",
+  "backHome": "Ke Beranda",
+  "errorTitle": "Kesalahan Render",
+  "surrenderedTag": "Menyerah",
+  "modeOnlineTitle": "Online",
+  "modeOnlineSub": "Lawan Room",
+  "createRoom": "Buat Room",
+  "roomIdPlaceholder": "ID (4 digit)",
+  "joinRoom": "Masuk",
+  "randomIdLabel": "ID Acak",
+  "refreshId": "↻ Perbarui",
+  "onlinePreviewMsg": "Mode online segera hadir (pratinjau UI)",
+  "onlinePickColorTitle": "Pilih Warna Tinta",
+  "onlineWaitTitle": "Menunggu",
+  "onlineWaitSub": "Menunggu lawan masuk",
+  "onlineRoomIdLine": "ID Room {id}"
+};

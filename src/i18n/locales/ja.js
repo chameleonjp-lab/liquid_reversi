@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["ja"] = {
+  "native": "日本語",
+  "docTitle": "オセロルウォーター — Othellol Water",
+  "title": "オセロルウォーター",
+  "subtitle": "黒インクと白インクが溶け合う3D流体オセロ",
+  "secBoardSize": "盤面のマス目",
+  "sizeSub6": "36マス・手軽",
+  "sizeSub8": "64マス・標準",
+  "sizeSub10": "100マス・大盤",
+  "secMode": "対戦モード",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "AIと対戦",
+  "modePvpTitle": "2P対戦",
+  "modePvpSub": "交互にプレイ",
+  "secDiff": "CPUの強さ",
+  "diff1": "普通",
+  "diff2": "強者",
+  "diff3": "最強",
+  "secColor": "自分の色（先手・後手）",
+  "blackInk": "黒インク",
+  "whiteInk": "白インク",
+  "firstMove": "先手",
+  "secondMove": "後手",
+  "startGame": "ゲーム開始",
+  "viewRules": "ルールを見る",
+  "hudRules": "ルール",
+  "viewTop": "真上視点",
+  "viewOblique": "斜め視点",
+  "pctOn": "%表示: ON",
+  "pctOff": "%表示: OFF",
+  "blackShort": "黒",
+  "whiteShort": "白",
+  "remaining": "残り {n}マス",
+  "gameOver": "対局終了",
+  "turnYour": "{ink}の番（あなた）",
+  "turnCpu": "{ink}（{diff} CPU 思考中…）",
+  "turnPvp": "{ink}の番",
+  "tapForResult": "画面をタップして結果を見る",
+  "pcHint": "PC操作: クリックで滴下 ・ [V] 視点切替 ・ [P] %表示 ・ [R] ルール ・ [Esc] 一時停止",
+  "pauseTitle": "一時停止",
+  "resume": "ゲームに戻る",
+  "restart": "最初からやり直す",
+  "retire": "降参",
+  "rulesTitle": "オセロルウォーターのルール",
+  "rules": [
+    [
+      "任意の空きマスに滴下：",
+      "黒インク（100%・先手）または白インク（0%・後手）を好きな空きマスに落とします。"
+    ],
+    [
+      "隣接侵食＆二次拡散：",
+      "上下左右の隣接マスと50%ずつ瞬時に混ざり合い、置いたマス自身も隣接平均と混ざります。さらに埋まったマス越しに2マス先へも14%浸透します。"
+    ],
+    [
+      "液流サージ（8方向オセロ挟み）：",
+      "自分の色が過半数（50%超）のマスと新しい液滴で相手過半数マスを縦・横・斜めの8方向に挟むと、ライン全体が65%自分の色へ引き寄せられます（※50%の中立マスは起点・対象外）。"
+    ],
+    [
+      "勝敗の決定と降参：",
+      "全マスが埋まったら盤面タップで最終盤面と勝敗画面へ進みます（総占有率が高い色の勝利）。一時停止の「降参」を選ぶとその場で即座に決着し結果画面へ移ります。"
+    ],
+    [
+      "視点・表示とPC操作：",
+      "対局中は左上のルール・中央の視点切替／%表示・右上の一時停止をいつでも利用できます。PCではクリック滴下と [V]視点・[P]%表示・[R]ルール・[Esc]一時停止に対応しています。"
+    ]
+  ],
+  "close": "閉じる",
+  "langTitle": "🌏 言語を選択",
+  "draw": "引き分け",
+  "blackWins": "黒の勝ち",
+  "whiteWins": "白の勝ち",
+  "you": "あなた",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "もう一戦する",
+  "backHome": "ホームへ戻る",
+  "errorTitle": "描画エラー",
+  "surrenderedTag": "降参",
+  "modeOnlineTitle": "オンライン",
+  "modeOnlineSub": "ルーム対戦",
+  "createRoom": "ルーム作成",
+  "roomIdPlaceholder": "ID (数字4桁)",
+  "joinRoom": "入室",
+  "randomIdLabel": "ランダムID",
+  "refreshId": "↻ 更新",
+  "onlinePreviewMsg": "オンライン対戦機能は準備中です（UIプレビュー）",
+  "onlinePickColorTitle": "自分の色を選択",
+  "onlineWaitTitle": "待機中",
+  "onlineWaitSub": "相手の入室を待っています",
+  "onlineRoomIdLine": "ルームID {id}"
+};

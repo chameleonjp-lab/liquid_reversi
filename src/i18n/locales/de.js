@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["de"] = {
+  "native": "Deutsch",
+  "docTitle": "Othellol Water — 3D-Fluid-Othello",
+  "title": "Othellol Water",
+  "subtitle": "3D-Fluid-Othello mit verschmelzender schwarzer & weißer Tinte",
+  "secBoardSize": "Brettgröße",
+  "sizeSub6": "36 Felder · Schnell",
+  "sizeSub8": "64 Felder · Standard",
+  "sizeSub10": "100 Felder · Groß",
+  "secMode": "Spielmodus",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Gegen KI",
+  "modePvpTitle": "2 Spieler",
+  "modePvpSub": "Abwechselnd",
+  "secDiff": "CPU-Stärke",
+  "diff1": "Normal",
+  "diff2": "Stark",
+  "diff3": "Meister",
+  "secColor": "Deine Tinte (Zugfolge)",
+  "blackInk": "Schwarze Tinte",
+  "whiteInk": "Weiße Tinte",
+  "firstMove": "1. Zug",
+  "secondMove": "2. Zug",
+  "startGame": "Spiel starten",
+  "viewRules": "Regeln ansehen",
+  "hudRules": "Regeln",
+  "viewTop": "Draufsicht",
+  "viewOblique": "3D-Ansicht",
+  "pctOn": "%: AN",
+  "pctOff": "%: AUS",
+  "blackShort": "Schwarz",
+  "whiteShort": "Weiß",
+  "remaining": "Noch {n}",
+  "gameOver": "Spiel beendet",
+  "turnYour": "{ink} am Zug (Du)",
+  "turnCpu": "{ink} ({diff} CPU denkt…)",
+  "turnPvp": "{ink} am Zug",
+  "tapForResult": "Tippen oder klicken für Ergebnis",
+  "pcHint": "PC: Klick zum Tropfen · [V] Ansicht · [P] % · [R] Regeln · [Esc] Pause",
+  "pauseTitle": "Pause",
+  "resume": "Weiterspielen",
+  "restart": "Neu starten",
+  "retire": "Aufgeben",
+  "rulesTitle": "Othellol Water Regeln",
+  "rules": [
+    [
+      "Auf freies Feld tropfen: ",
+      "Setze schwarze (100%, 1.) oder weiße Tinte (0%, 2.) auf ein beliebiges freies Feld."
+    ],
+    [
+      "Nachbar-Mischung & Diffusion: ",
+      "Mischt sich sofort 50/50 mit orthogonalen Nachbarn und diffundiert 14% über besetzte Felder 2 Felder weit."
+    ],
+    [
+      "Flüssigkeitswelle (8 Richtungen): ",
+      "Schließe gegnerische Felder (>50%) in 8 Richtungen zwischen deinem Tropfen und einem eigenen Feld (>50%) ein, um die Linie zu 65% umzufärben (genau 50% zählt nicht)."
+    ],
+    [
+      "Sieg & Aufgeben: ",
+      "Ist das Brett voll, tippe für Endbrett & Ergebnis (höchster Gesamtanteil gewinnt). Aufgeben im Pausenmenü beendet das Spiel sofort und zeigt das Ergebnis."
+    ],
+    [
+      "Steuerung & PC: ",
+      "Regeln oben links, Ansicht/% mittig, Pause oben rechts. Am PC: Klick zum Tropfen, [V] Ansicht, [P] %, [R] Regeln, [Esc] Pause."
+    ]
+  ],
+  "close": "Schließen",
+  "langTitle": "🌏 Sprache wählen",
+  "draw": "Unentschieden",
+  "blackWins": "Schwarz gewinnt!",
+  "whiteWins": "Weiß gewinnt!",
+  "you": "Du",
+  "cpuTag": "{diff} CPU",
+  "playAgain": "Nochmal spielen",
+  "backHome": "Zur Startseite",
+  "errorTitle": "Darstellungsfehler",
+  "surrenderedTag": "Aufgabe",
+  "modeOnlineTitle": "Online",
+  "modeOnlineSub": "Raum-Match",
+  "createRoom": "Raum erstellen",
+  "roomIdPlaceholder": "4-stellige ID",
+  "joinRoom": "Beitreten",
+  "randomIdLabel": "Zufalls-ID",
+  "refreshId": "↻ Neu",
+  "onlinePreviewMsg": "Online-Modus folgt in Kürze (UI-Vorschau)",
+  "onlinePickColorTitle": "Wähle deine Tinte",
+  "onlineWaitTitle": "Warten",
+  "onlineWaitSub": "Warte auf den Beitritt des Gegners",
+  "onlineRoomIdLine": "Raum-ID {id}"
+};

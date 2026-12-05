@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["pt"] = {
+  "native": "Português (BR)",
+  "docTitle": "Othellol Water — Othello Fluido 3D",
+  "title": "Othellol Water",
+  "subtitle": "Othello fluido 3D onde tintas preta e branca se misturam",
+  "secBoardSize": "Tamanho do tabuleiro",
+  "sizeSub6": "36 casas · Rápido",
+  "sizeSub8": "64 casas · Padrão",
+  "sizeSub10": "100 casas · Grande",
+  "secMode": "Modo de jogo",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Contra IA",
+  "modePvpTitle": "2 Jogadores",
+  "modePvpSub": "Em turnos",
+  "secDiff": "Dificuldade da CPU",
+  "diff1": "Normal",
+  "diff2": "Forte",
+  "diff3": "Mestre",
+  "secColor": "Sua tinta (ordem)",
+  "blackInk": "Tinta Preta",
+  "whiteInk": "Tinta Branca",
+  "firstMove": "1º a jogar",
+  "secondMove": "2º a jogar",
+  "startGame": "Começar jogo",
+  "viewRules": "Ver regras",
+  "hudRules": "Regras",
+  "viewTop": "Vista de cima",
+  "viewOblique": "Vista 3D",
+  "pctOn": "%: ON",
+  "pctOff": "%: OFF",
+  "blackShort": "Preto",
+  "whiteShort": "Branco",
+  "remaining": "Restam {n}",
+  "gameOver": "Fim de jogo",
+  "turnYour": "Vez de {ink} (Você)",
+  "turnCpu": "{ink} (CPU {diff} pensando…)",
+  "turnPvp": "Vez de {ink}",
+  "tapForResult": "Toque ou clique para ver o resultado",
+  "pcHint": "PC: Clique para pingar · [V] Câmera · [P] % · [R] Regras · [Esc] Pausa",
+  "pauseTitle": "Pausado",
+  "resume": "Voltar ao jogo",
+  "restart": "Reiniciar partida",
+  "retire": "Render-se",
+  "rulesTitle": "Regras de Othellol Water",
+  "rules": [
+    [
+      "Pingue em qualquer casa vazia: ",
+      "Coloque tinta preta (100%, 1º) ou branca (0%, 2º) em qualquer casa livre."
+    ],
+    [
+      "Erosão adjacente e difusão: ",
+      "Mistura-se 50/50 na hora com vizinhos ortogonais e difunde 14% por casas ocupadas a 2 espaços de distância."
+    ],
+    [
+      "Onda líquida (8 direções): ",
+      "Cerque casas adversárias (>50%) em 8 direções entre sua gota e uma casa sua (>50%) para puxar a linha 65% para sua cor (50% neutro não ativa)."
+    ],
+    [
+      "Vitória e rendição: ",
+      "Quando o tabuleiro encher, toque para ver o tabuleiro final e o vencedor (maior % total). Escolher Render-se na Pausa encerra na hora e abre o resultado."
+    ],
+    [
+      "Controles e PC: ",
+      "Use Regras (topo esq.), Câmera/% (centro) e Pausa (topo dir.). No PC: clique para pingar, [V] Câmera, [P] %, [R] Regras, [Esc] Pausa."
+    ]
+  ],
+  "close": "Fechar",
+  "langTitle": "🌏 Selecionar idioma",
+  "draw": "Empate",
+  "blackWins": "Preto venceu!",
+  "whiteWins": "Branco venceu!",
+  "you": "Você",
+  "cpuTag": "CPU {diff}",
+  "playAgain": "Jogar novamente",
+  "backHome": "Voltar ao início",
+  "errorTitle": "Erro de renderização",
+  "surrenderedTag": "Rendição",
+  "modeOnlineTitle": "Online",
+  "modeOnlineSub": "Por sala",
+  "createRoom": "Criar sala",
+  "roomIdPlaceholder": "ID (4 dígitos)",
+  "joinRoom": "Entrar",
+  "randomIdLabel": "ID aleatório",
+  "refreshId": "↻ Atualizar",
+  "onlinePreviewMsg": "Modo online em breve (prévia da interface)",
+  "onlinePickColorTitle": "Escolha sua tinta",
+  "onlineWaitTitle": "Aguardando",
+  "onlineWaitSub": "Aguardando a entrada do oponente",
+  "onlineRoomIdLine": "ID da sala {id}"
+};

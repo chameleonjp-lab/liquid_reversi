@@ -1,0 +1,92 @@
+"use strict";
+
+Language.packs["it"] = {
+  "native": "Italiano",
+  "docTitle": "Othellol Water — Othello Fluido 3D",
+  "title": "Othellol Water",
+  "subtitle": "Othello fluido 3D dove inchiostro nero e bianco si fondono",
+  "secBoardSize": "Dimensione tavola",
+  "sizeSub6": "36 celle · Veloce",
+  "sizeSub8": "64 celle · Standard",
+  "sizeSub10": "100 celle · Grande",
+  "secMode": "Modalità",
+  "modeCpuTitle": "vs CPU",
+  "modeCpuSub": "Contro IA",
+  "modePvpTitle": "2 Giocatori",
+  "modePvpSub": "A turni",
+  "secDiff": "Livello CPU",
+  "diff1": "Normale",
+  "diff2": "Forte",
+  "diff3": "Maestro",
+  "secColor": "Il tuo colore",
+  "blackInk": "Inchiostro Nero",
+  "whiteInk": "Inchiostro Bianco",
+  "firstMove": "1ª mossa",
+  "secondMove": "2ª mossa",
+  "startGame": "Inizia partita",
+  "viewRules": "Regole",
+  "hudRules": "Regole",
+  "viewTop": "Vista dall'alto",
+  "viewOblique": "Vista 3D",
+  "pctOn": "%: ON",
+  "pctOff": "%: OFF",
+  "blackShort": "Nero",
+  "whiteShort": "Bianco",
+  "remaining": "{n} rimaste",
+  "gameOver": "Partita finita",
+  "turnYour": "Turno: {ink} (Tu)",
+  "turnCpu": "{ink} (CPU {diff} pensa…)",
+  "turnPvp": "Turno: {ink}",
+  "tapForResult": "Tocca o clicca per il risultato",
+  "pcHint": "PC: Clic per versare · [V] Vista · [P] % · [R] Regole · [Esc] Pausa",
+  "pauseTitle": "Pausa",
+  "resume": "Riprendi",
+  "restart": "Ricomincia",
+  "retire": "Arrenditi",
+  "rulesTitle": "Regole di Othellol Water",
+  "rules": [
+    [
+      "Versa in una cella vuota: ",
+      "Posiziona inchiostro nero (100%, 1°) o bianco (0%, 2°) in qualsiasi cella libera."
+    ],
+    [
+      "Erosione e diffusione: ",
+      "Si mescola subito al 50% con i vicini ortogonali e diffonde del 14% attraverso celle occupate fino a 2 celle."
+    ],
+    [
+      "Onda liquida (8 direzioni): ",
+      "Chiudi le celle avversarie (>50%) in 8 direzioni tra la nuova goccia e una tua cella (>50%) per attirare la linea del 65% al tuo colore (il 50% neutro non conta)."
+    ],
+    [
+      "Vittoria e resa: ",
+      "A tavola piena, tocca per vedere tavola finale e vincitore (% totale più alta). Scegliere Arrenditi in Pausa conclude subito la partita e apre il risultato."
+    ],
+    [
+      "Comandi e PC: ",
+      "Regole in alto a sinistra, Vista/% al centro, Pausa in alto a destra. Su PC: clic per versare, [V] Vista, [P] %, [R] Regole, [Esc] Pausa."
+    ]
+  ],
+  "close": "Chiudi",
+  "langTitle": "🌏 Scegli lingua",
+  "draw": "Pareggio",
+  "blackWins": "Vince il Nero!",
+  "whiteWins": "Vince il Bianco!",
+  "you": "Tu",
+  "cpuTag": "CPU {diff}",
+  "playAgain": "Gioca ancora",
+  "backHome": "Torna alla home",
+  "errorTitle": "Errore di rendering",
+  "surrenderedTag": "Resa",
+  "modeOnlineTitle": "Online",
+  "modeOnlineSub": "Stanza",
+  "createRoom": "Crea stanza",
+  "roomIdPlaceholder": "ID (4 cifre)",
+  "joinRoom": "Entra",
+  "randomIdLabel": "ID casuale",
+  "refreshId": "↻ Aggiorna",
+  "onlinePreviewMsg": "Modalità online in arrivo (anteprima UI)",
+  "onlinePickColorTitle": "Scegli il tuo colore",
+  "onlineWaitTitle": "In attesa",
+  "onlineWaitSub": "In attesa dell'avversario",
+  "onlineRoomIdLine": "ID stanza {id}"
+};

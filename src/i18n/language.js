@@ -1,0 +1,162 @@
+"use strict";
+
+const Language = (function () {
+  var I18N = Object.create(null);
+  var LANG_ORDER = ["ja","en","es","pt","zh-CN","fr","de","ko","ru","it","zh-TW","id","tr","vi","th"];
+  var currentLang = "ja";
+
+  function restoreLanguage() {
+    try {
+      var savedLang = localStorage.getItem("othellol_water_lang");
+      if (savedLang && I18N[savedLang]) currentLang = savedLang;
+    } catch (e) {}
+  }
+
+  function t(key, vars) {
+    var pack = I18N[currentLang] || I18N.ja;
+    var val = pack[key] !== undefined ? pack[key] : (I18N.ja[key] !== undefined ? I18N.ja[key] : key);
+    if (vars && typeof val === "string") {
+      for (var k in vars) {
+        if (Object.prototype.hasOwnProperty.call(vars, k)) {
+          val = val.split("{" + k + "}").join(String(vars[k]));
+        }
+      }
+    }
+    return val;
+  }
+
+  function getDiffName(lv) {
+    return t("diff" + lv);
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = currentLang;
+    document.title = t("docTitle");
+
+    var map = {
+      homeTitle: "title",
+      homeSub: "subtitle",
+      secBoardSize: "secBoardSize",
+      sizeSub6: "sizeSub6",
+      sizeSub8: "sizeSub8",
+      sizeSub10: "sizeSub10",
+      secMode: "secMode",
+      modeCpuTitle: "modeCpuTitle",
+      modeCpuSub: "modeCpuSub",
+      modePvpTitle: "modePvpTitle",
+      modePvpSub: "modePvpSub",
+      modeOnlineTitle: "modeOnlineTitle",
+      modeOnlineSub: "modeOnlineSub",
+      createRoomBtn: "createRoom",
+      joinRoomBtn: "joinRoom",
+      randomIdLabel: "randomIdLabel",
+      refreshRandomIdBtn: "refreshId",
+      onlineColorTitle: "onlinePickColorTitle",
+      onlinePickBlackLabel: "blackInk",
+      onlinePickBlackSub: "firstMove",
+      onlinePickWhiteLabel: "whiteInk",
+      onlinePickWhiteSub: "secondMove",
+      onlineCancelColorBtn: "backHome",
+      onlineWaitTitle: "onlineWaitTitle",
+      onlineWaitSub: "onlineWaitSub",
+      onlineWaitHomeBtn: "backHome",
+      secDiff: "secDiff",
+      diffLabel1: "diff1",
+      diffLabel2: "diff2",
+      diffLabel3: "diff3",
+      secColor: "secColor",
+      colorBlackTitle: "blackInk",
+      colorBlackSub: "firstMove",
+      colorWhiteTitle: "whiteInk",
+      colorWhiteSub: "secondMove",
+      startGameBtn: "startGame",
+      homeRulesBtn: "viewRules",
+      hudRulesBtn: "hudRules",
+      resultWaitBanner: "tapForResult",
+      pcShortcutHint: "pcHint",
+      pauseModalTitle: "pauseTitle",
+      resumeBtn: "resume",
+      restartBtn: "restart",
+      retireBtn: "retire",
+      rulesModalTitle: "rulesTitle",
+      closeRulesBtn: "close",
+      langModalTitle: "langTitle",
+      closeLangBtn: "close",
+      playAgainBtn: "playAgain",
+      resultHomeBtn: "backHome",
+      errorTitle: "errorTitle",
+      closeErrorBtn: "close"
+    };
+    for (var id in map) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = t(map[id]);
+    }
+
+    var roomInputEl = document.getElementById("roomIdInput");
+    if (roomInputEl) roomInputEl.placeholder = t("roomIdPlaceholder");
+
+    // Rebuild Rules list safely via DOM nodes
+    var rulesList = document.getElementById("rulesList");
+    if (rulesList) {
+      rulesList.innerHTML = "";
+      var items = t("rules");
+      if (Array.isArray(items)) {
+        for (var i = 0; i < items.length; i++) {
+          var li = document.createElement("li");
+          var st = document.createElement("strong");
+          st.textContent = items[i][0];
+          li.appendChild(st);
+          li.appendChild(document.createTextNode(items[i][1]));
+          rulesList.appendChild(li);
+        }
+      }
+    }
+
+    // Highlight active language in grid
+    var lBtns = document.querySelectorAll("[data-lang]");
+    for (var j = 0; j < lBtns.length; j++) {
+      lBtns[j].classList.toggle("liquid-pill-active", lBtns[j].getAttribute("data-lang") === currentLang);
+    }
+
+    GameUI.updateHud();
+    var waitIdEl = document.getElementById("onlineWaitRoomId");
+    if (waitIdEl) waitIdEl.textContent = t("onlineRoomIdLine", { id: session.onlineRoomId || "0000" });
+    if (session.gameState === STATE.GAMEOVER) {
+      Results.refreshResultModalText();
+    }
+  }
+
+  function buildLanguageGrid() {
+    var grid = document.getElementById("langGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    for (var i = 0; i < LANG_ORDER.length; i++) {
+      var code = LANG_ORDER[i];
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "game-btn lang-opt-btn";
+      btn.setAttribute("data-lang", code);
+      btn.textContent = I18N[code].native;
+      btn.addEventListener("click", (function (c) {
+        return function () {
+          currentLang = c;
+          try { localStorage.setItem("othellol_water_lang", c); } catch (e) {}
+          applyLanguage();
+          session.langModalOpen = false;
+          document.getElementById("langModal").classList.remove("visible");
+          GameUI.updateCanvasInteractivity();
+        };
+      })(code));
+      grid.appendChild(btn);
+    }
+  }
+
+  return {
+    restoreLanguage,
+    t,
+    getDiffName,
+    applyLanguage,
+    buildLanguageGrid,
+    packs: I18N
+  };
+})();

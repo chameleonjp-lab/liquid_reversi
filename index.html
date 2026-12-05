@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>オセロルウォーター — Othellol Water</title>
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/board-hud.css" />
+  <link rel="stylesheet" href="./styles/buttons.css" />
+  <link rel="stylesheet" href="./styles/home.css" />
+  <link rel="stylesheet" href="./styles/dialogs.css" />
+  <link rel="stylesheet" href="./styles/responsive.css" />
+</head>
+<body>
+
+<!-- SVG Gooey Filter -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+  <defs>
+    <filter id="goo-filter">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blur" />
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo" />
+      <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+    </filter>
+  </defs>
+</svg>
+
+<!-- 3D Game Canvas -->
+<div id="canvas-container"></div>
+<div id="labels-container"></div>
+
+<!-- Home Fluid Art Canvas -->
+<canvas id="homeFluidCanvas"></canvas>
+
+<!-- Home Screen -->
+<div id="homeScreen">
+  <button id="langBtn" class="game-btn" type="button" aria-label="Language">🌏language</button>
+  <div class="home-card">
+    <div class="emblem-wrap">
+      <canvas id="emblemCanvas" width="104" height="56" aria-hidden="true"></canvas>
+    </div>
+    <h1 id="homeTitle" class="home-title">オセロルウォーター</h1>
+    <p id="homeSub" class="home-sub">黒インクと白インクが溶け合う3D流体オセロ</p>
+
+    <div id="secBoardSize" class="sec-label">盤面のマス目</div>
+    <div class="opt-grid-3">
+      <button class="game-btn opt-btn" data-size="6"><span>6×6</span><span id="sizeSub6" class="opt-sub">36マス・手軽</span></button>
+      <button class="game-btn opt-btn" data-size="8"><span>8×8</span><span id="sizeSub8" class="opt-sub">64マス・標準</span></button>
+      <button class="game-btn opt-btn" data-size="10"><span>10×10</span><span id="sizeSub10" class="opt-sub">100マス・大盤</span></button>
+    </div>
+
+    <div id="secMode" class="sec-label">対戦モード</div>
+    <div class="opt-grid-3">
+      <button class="game-btn opt-btn" data-mode="cpu"><span id="modeCpuTitle">vs CPU</span><span id="modeCpuSub" class="opt-sub">AIと対戦</span></button>
+      <button class="game-btn opt-btn" data-mode="pvp"><span id="modePvpTitle">2P対戦</span><span id="modePvpSub" class="opt-sub">交互にプレイ</span></button>
+      <button class="game-btn opt-btn" data-mode="online"><span id="modeOnlineTitle">オンライン</span><span id="modeOnlineSub" class="opt-sub">ルーム対戦</span></button>
+    </div>
+
+    <div id="onlineSection">
+      <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
+      <div class="online-row">
+        <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
+        <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
+      </div>
+      <div class="online-row">
+        <div class="random-id-box">
+          <span id="randomIdLabel" class="random-id-label">ランダムID</span>
+          <span id="randomIdValue" class="random-id-code">4829</span>
+        </div>
+        <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
+      </div>
+      <div id="onlineStatusNote" class="online-status-note"></div>
+    </div>
+
+    <div id="cpuDiffSection">
+      <div id="secDiff" class="sec-label">CPUの強さ</div>
+      <div class="opt-grid-3">
+        <button class="game-btn opt-btn" data-diff="1"><span id="diffLabel1">普通</span><span class="opt-sub">Lv.1</span></button>
+        <button class="game-btn opt-btn" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
+        <button class="game-btn opt-btn" data-diff="3"><span id="diffLabel3">最強</span><span class="opt-sub">Lv.3</span></button>
+      </div>
+    </div>
+
+    <div id="playerColorSection">
+      <div id="secColor" class="sec-label">自分の色（先手・後手）</div>
+      <div class="opt-grid-2">
+        <button class="game-btn ink-opt-btn" data-color="1">
+          <span class="ink-dot black"></span>
+          <span class="ink-opt-text"><span id="colorBlackTitle">黒インク</span><span id="colorBlackSub" class="opt-sub">先手</span></span>
+        </button>
+        <button class="game-btn ink-opt-btn" data-color="0">
+          <span class="ink-dot white"></span>
+          <span class="ink-opt-text"><span id="colorWhiteTitle">白インク</span><span id="colorWhiteSub" class="opt-sub">後手</span></span>
+        </button>
+      </div>
+    </div>
+
+    <button id="startGameBtn" class="game-btn start-btn">ゲーム開始</button>
+    <button id="homeRulesBtn" class="game-btn sub-action-btn">ルールを見る</button>
+  </div>
+</div>
+
+<!-- In-Game Slim Top HUD -->
+<div id="gameHud">
+  <div class="hud-row">
+    <div class="hud-group">
+      <button id="hudRulesBtn" class="game-btn hud-btn">ルール</button>
+    </div>
+    <div class="hud-group">
+      <button id="viewToggleBtn" class="game-btn hud-btn">斜め視点</button>
+      <button id="pctToggleBtn" class="game-btn hud-btn">%表示: ON</button>
+    </div>
+    <div class="hud-group">
+      <button id="pauseBtn" class="game-btn hud-btn hud-icon-btn" aria-label="一時停止"><svg class="liquid-pause-svg" viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="pauseLiqGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><rect x="4.2" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/><rect x="11.4" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/></svg></button>
+    </div>
+  </div>
+  <div class="hud-card hud-status">
+    <div class="turn-line">
+      <div class="turn-pill">
+        <span id="turnDot" class="ink-dot black"></span>
+        <span id="turnText">黒インクの番</span>
+      </div>
+      <span id="remainingText" class="rem-badge">残り 32マス</span>
+    </div>
+    <div class="ratio-line">
+      <span id="blackPctText">黒 50.0%</span>
+      <span id="whitePctText">白 50.0%</span>
+    </div>
+    <div class="ratio-bar">
+      <div id="blackRatioBar" class="ratio-fill-black"></div>
+    </div>
+    <div id="pcShortcutHint" class="pc-shortcut-hint">PC操作: クリックで滴下 ・ [V] 視点切替 ・ [P] %表示 ・ [R] ルール ・ [Esc] 一時停止</div>
+  </div>
+</div>
+
+<!-- Result Wait Guide Banner -->
+<div id="resultWaitBanner">画面をタップして結果を見る</div>
+
+<!-- Pause Modal -->
+<div id="pauseModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2 id="pauseModalTitle" class="modal-title">一時停止</h2>
+    <div class="modal-stack">
+      <button id="resumeBtn" class="game-btn modal-btn liquid-pill-active">ゲームに戻る</button>
+      <button id="restartBtn" class="game-btn modal-btn">最初からやり直す</button>
+      <button id="retireBtn" class="game-btn modal-btn danger">降参</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rules Modal -->
+<div id="rulesModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2 id="rulesModalTitle" class="modal-title">オセロルウォーターのルール</h2>
+    <ul id="rulesList" class="rule-list">
+      <li><strong>任意の空きマスに滴下：</strong>黒インク（100%）または白インク（0%）を好きな空きマスに落とします。</li>
+      <li><strong>隣接侵食＆二次拡散：</strong>隣接する上下左右のマスと瞬時に混ざり合い、黒の隣に白を置くと半分灰色（50%）になります。さらに2マス先へも緩やかに浸透します。</li>
+      <li><strong>液流サージ（オセロ挟み）：</strong>自分の色が過半数（50%超）のマスと新しく置いた液滴で8方向に挟むと、挟まれたラインの色が自分の色へ強く引き寄せられます。</li>
+      <li><strong>勝敗の決定：</strong>盤面の全マスが埋まったとき、全マスの色比率を合計して盤面占有率が最も高い色の勝利となります。</li>
+    </ul>
+    <div class="modal-stack">
+      <button id="closeRulesBtn" class="game-btn modal-btn liquid-pill-active">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Language Modal -->
+<div id="langModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2 id="langModalTitle" class="modal-title">🌏 Language</h2>
+    <div id="langGrid" class="lang-grid"></div>
+    <div class="modal-stack">
+      <button id="closeLangBtn" class="game-btn modal-btn liquid-pill-active">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div id="resultModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2 id="resultTitle" class="modal-title">黒の勝ち</h2>
+    <div id="resultMeta" class="modal-sub">最強 CPU ・ 6×6</div>
+    <div class="result-scores">
+      <div class="score-box black">
+        <div id="resultBlackLabel" class="score-who">黒インク（あなた）</div>
+        <div id="resultBlackVal" class="score-val">54.2%</div>
+      </div>
+      <div class="score-box white">
+        <div id="resultWhiteLabel" class="score-who">白インク（最強 CPU）</div>
+        <div id="resultWhiteVal" class="score-val">45.8%</div>
+      </div>
+    </div>
+    <div class="modal-stack">
+      <button id="playAgainBtn" class="game-btn modal-btn liquid-pill-active">もう一戦する</button>
+      <button id="resultHomeBtn" class="game-btn modal-btn">ホームへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- Online Color Selection Modal -->
+<div id="onlineColorModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h2 id="onlineColorTitle" class="modal-title">自分の色を選択</h2>
+    <div class="online-pick-grid">
+      <button id="onlinePickBlackBtn" type="button" class="game-btn online-pick-btn liquid-ink-black-active">
+        <span class="ink-dot black"></span>
+        <span id="onlinePickBlackLabel">黒インク</span>
+        <span id="onlinePickBlackSub" class="opt-sub">先手</span>
+      </button>
+      <button id="onlinePickWhiteBtn" type="button" class="game-btn online-pick-btn liquid-ink-white-active">
+        <span class="ink-dot white"></span>
+        <span id="onlinePickWhiteLabel">白インク</span>
+        <span id="onlinePickWhiteSub" class="opt-sub">後手</span>
+      </button>
+    </div>
+    <div class="modal-stack">
+      <button id="onlineCancelColorBtn" type="button" class="game-btn modal-btn">ホームへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- Online Waiting Modal -->
+<div id="onlineWaitModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="online-wait-body">
+      <h2 id="onlineWaitTitle" class="modal-title">待機中</h2>
+      <p id="onlineWaitSub" class="online-wait-sub">相手の入室を待っています</p>
+      <div id="onlineWaitRoomId" class="online-room-id-pill">ルームID 0000</div>
+      <div class="wait-liquid-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div class="modal-stack">
+      <button id="onlineWaitHomeBtn" type="button" class="game-btn modal-btn">ホームへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- Error Overlay -->
+<div id="errorOverlay">
+  <div class="error-card">
+    <h3 id="errorTitle">描画エラー</h3>
+    <p id="errorMessage"></p>
+    <div class="modal-stack">
+      <button id="closeErrorBtn" class="game-btn modal-btn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script defer src="./vendor/three-r128/three.min.js"></script>
+<script defer src="./src/ui/error-notice.js"></script>
+<script defer src="./src/game/session.js"></script>
+<script defer src="./src/game/rules.js"></script>
+<script defer src="./src/game/cpu.js"></script>
+<script defer src="./src/i18n/language.js"></script>
+<script defer src="./src/i18n/locales/ja.js"></script>
+<script defer src="./src/i18n/locales/en.js"></script>
+<script defer src="./src/i18n/locales/es.js"></script>
+<script defer src="./src/i18n/locales/pt.js"></script>
+<script defer src="./src/i18n/locales/zh-CN.js"></script>
+<script defer src="./src/i18n/locales/fr.js"></script>
+<script defer src="./src/i18n/locales/de.js"></script>
+<script defer src="./src/i18n/locales/ko.js"></script>
+<script defer src="./src/i18n/locales/ru.js"></script>
+<script defer src="./src/i18n/locales/it.js"></script>
+<script defer src="./src/i18n/locales/zh-TW.js"></script>
+<script defer src="./src/i18n/locales/id.js"></script>
+<script defer src="./src/i18n/locales/tr.js"></script>
+<script defer src="./src/i18n/locales/vi.js"></script>
+<script defer src="./src/i18n/locales/th.js"></script>
+<script defer src="./src/audio/sounds.js"></script>
+<script defer src="./src/render/home-fluid.js"></script>
+<script defer src="./src/render/home-emblem.js"></script>
+<script defer src="./src/render/board-shaders.js"></script>
+<script defer src="./src/render/board.js"></script>
+<script defer src="./src/ui/hud.js"></script>
+<script defer src="./src/game/match.js"></script>
+<script defer src="./src/ui/results.js"></script>
+<script defer src="./src/ui/room-preview.js"></script>
+<script defer src="./src/ui/controls.js"></script>
+<script defer src="./src/game/snapshots.js"></script>
+<script defer src="./src/main.js"></script>
+</body>
+</html>
