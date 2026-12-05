@@ -1,0 +1,94 @@
+"""Exercise room lifetime, duplicate joins and reloads against a running local Worker."""
+import os
+import re
+from playwright.sync_api import sync_playwright, expect
+from online import HOME, STATE
+
+
+def home(browser):
+    context = browser.new_context(viewport={"width":402, "height":700})
+    page = context.new_page()
+    page.goto(HOME)
+    page.locator('[data-mode="online"]').click()
+    return page
+
+
+def create(page, size=6):
+    page.locator(f'[data-size="{size}"]').click()
+    page.locator("#createRoomBtn").click()
+    page.locator("#onlinePickWhiteBtn").click()
+    expect(page.locator("#onlineWaitModal")).to_be_visible(timeout=10000)
+    return re.search(r'\d{4}', page.locator("#onlineWaitRoomId").inner_text()).group()
+
+
+def join(page, code):
+    page.locator("#roomIdInput").fill(code)
+    page.locator("#joinRoomBtn").click()
+
+
+def edge_cases(chromium, webkit):
+    host, guest = home(chromium), home(webkit)
+    code = create(host, 8)
+    host.reload()
+    expect(host.locator("#onlineWaitRoomId")).to_contain_text(code)
+    expect(host.locator("#onlineWaitModal")).to_be_visible()
+    join(guest, code)
+    expect(guest.locator("#turnText")).to_have_text("あなたの番です")
+    assert guest.evaluate(STATE)["boardSize"] == 8
+    late = home(chromium)
+    join(late, code)
+    expect(late.locator("#onlineStatusNote")).to_have_text("このルームには入室できません")
+    guest.mouse.click(201, 360-78)
+    guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
+    host.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
+    expected = guest.evaluate(STATE)
+    guest.reload()
+    expect(guest.locator("#gameHud")).to_be_visible(timeout=12000)
+    guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
+    assert expected == guest.evaluate(STATE) == host.evaluate(STATE)
+    expect(guest.locator("#turnText")).to_have_text("相手の番です")
+    guest.locator("#pauseBtn").click()
+    expect(guest.locator("#restartBtn")).to_be_hidden()
+    guest.locator("#retireBtn").click()
+    for page in (host,guest):
+        expect(page.locator("#resultModal")).to_be_visible()
+        expect(page.locator("#resultTitle")).to_have_text("白の勝ち")
+        page.locator("#resultHomeBtn").click()
+    code = create(host)
+    host.locator("#onlineWaitHomeBtn").click()
+    join(guest, code)
+    expect(guest.locator("#onlineStatusNote")).to_have_text("このルームには入室できません")
+    print("Waiting reload, third seat, board size, mid-game reload, resignation and canceled room passed",flush=True)
+    for page in (host, guest, late):
+        page.context.close()
+
+
+def cancel_during_join(chromium, webkit):
+    host = home(chromium)
+    guest = home(webkit)
+    # Deliver the host's start notification late. The guest gets it on time.
+    host.evaluate("""() => {
+      const prop=Object.getOwnPropertyDescriptor(WebSocket.prototype,'onmessage');
+      Object.defineProperty(WebSocket.prototype,'onmessage',{ ...prop, set(fn) {
+        prop.set.call(this,e=>{ if (JSON.parse(e.data).phase === 'playing')
+          setTimeout(()=>fn.call(this,e),10000); else fn.call(this,e); });
+      } });
+    }""")
+    code = create(host)
+    join(guest, code)
+    expect(guest.locator("#turnText")).to_have_text("あなたの番です")
+    host.locator("#onlineWaitHomeBtn").click()
+    expect(guest.locator("#resultModal")).to_be_visible(timeout=4500)
+    expect(guest.locator("#resultTitle")).to_have_text("黒の勝ち")
+    print("Concurrent guest entry and host cancellation resolved on both screens",flush=True)
+    host.context.close()
+    guest.context.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        chromium = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),
+            args=["--no-sandbox","--enable-unsafe-swiftshader"])
+        webkit = pw.webkit.launch()
+        cancel_during_join(chromium, webkit)
+        edge_cases(chromium, webkit)

@@ -40,8 +40,8 @@ export class GameRoom extends DurableObject {
     this.sql.exec("INSERT OR REPLACE INTO current VALUES(1, ?)", JSON.stringify(room));
     this.ctx.waitUntil(this.ctx.storage.setAlarm(room.expires));
   }
-  publish(room) {
-    for (const ws of readySockets(this.ctx)) {
+  publish(room, sockets = readySockets(this.ctx)) {
+    for (const ws of sockets) {
       const { game, role } = ws.deserializeAttachment();
       if (game !== room.game) continue;
       const state = { code: room.code, color: role === "host" ? room.hostColor : 1 - room.hostColor,
@@ -86,7 +86,7 @@ export class GameRoom extends DurableObject {
     ws.serializeAttachment({ role, game: room.game });
     this.publish(room);
     if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires);
-    else await lobby(this.env).close(code, room.game);
+    else if (action === "join") await lobby(this.env).close(code, room.game);
     return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
   }
   webSocketMessage(ws, raw) {
@@ -99,17 +99,18 @@ export class GameRoom extends DurableObject {
     if (msg?.type === "leave" && role === "host" && room.phase === "waiting") return this.expire(room);
     const color = role === "host" ? room.hostColor : 1 - room.hostColor;
     if (room.phase !== "playing") return;
-    if (msg?.type === "resign") {
+    // A guest may claim the room before the host receives the start notification.
+    if (msg?.type === "resign" || (msg?.type === "leave" && role === "host")) {
       room.phase = "finished";
       room.winner = 1 - color;
     } else if (msg?.type === "move" && msg.index === room.board.moveIndex &&
                Number.isInteger(msg.r) && Number.isInteger(msg.c)) {
       const move = rules.applyCanonicalMove(room.board, msg.r, msg.c, color);
-      if (!move.ok) { this.publish(room); return; }
+      if (!move.ok) { this.publish(room, [ws]); return; }
       room.board = move.nextState;
       if (room.board.moveIndex === room.board.cells.length - 4) room.phase = "finished";
     } else {
-      this.publish(room);
+      this.publish(room, [ws]);
       return;
     }
     room.expires = Date.now() + (room.phase === "finished" ? RESULT_MS : MATCH_MS);
@@ -118,7 +119,8 @@ export class GameRoom extends DurableObject {
   }
   async webSocketClose(ws, code, reason) {
     const {role, game} = ws.deserializeAttachment();
-    ws.close(code === 1006 ? 1000 : code, reason);
+    // Browsers can close without a close code (1005). Reserved codes cannot be echoed.
+    ws.close(code === 1005 || code === 1006 ? 1000 : code, reason);
     const room = this.read();
     if (role === "host" && room?.game === game && room.phase === "waiting" && !readySockets(this.ctx, "host").length)
       await lobby(this.env).close(room.code, game);

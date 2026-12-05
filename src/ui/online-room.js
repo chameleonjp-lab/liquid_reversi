@@ -119,7 +119,8 @@ const OnlineRoom = (() => {
       connected = pending = false;
       GameUI.updateCanvasInteractivity();
       if (latest?.phase === "finished") return;
-      if (event.code === 4004 || event.code === 4002 || !seat.code || ++attempts > 6) {
+      attempts++;
+      if (event.code === 4004 || event.code === 4002 || !seat.code || (!latest && action === "join" && attempts > 3)) {
         const message = event.code === 4004 ? "roomUnavailable" : "networkError";
         Match.returnToHome();
         notice(message);
@@ -127,7 +128,7 @@ const OnlineRoom = (() => {
       }
       notice("connecting");
       // If the initial join reply was lost, the same seat may claim its place again.
-      timer = setTimeout(() => open(action === "join" && !latest ? "join" : "resume"), Math.min(8000, attempts * 1000));
+      timer = setTimeout(() => open(action === "join" && !latest ? "join" : "resume"), Math.min(30000, 1000 * 2 ** Math.min(attempts - 1, 5)));
     };
   }
   function begin(action, code, color) {

@@ -276,4 +276,5 @@
 
 .turn-pill.online-your-turn { background: #ffdf48; color: #111; }
 .turn-pill.online-their-turn { background: #a91c32; color: white; }
-#restartBtn[hidden], #playAgainBtn[hidden] { display: none; }
+.turn-pill.online-your-turn, .turn-pill.online-their-turn { padding: 4px 9px; border-radius: 12px; }
+#pcShortcutHint[hidden], #restartBtn[hidden], #playAgainBtn[hidden] { display: none; }

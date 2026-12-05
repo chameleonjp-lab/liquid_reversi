@@ -80,6 +80,10 @@ const GameUI = (function () {
     var turnDot = document.getElementById("turnDot");
     var turnText = document.getElementById("turnText");
     const online = session.gameMode === "online";
+    const menuLabel = Language.t(online ? "modeOnlineTitle" : "pauseTitle");
+    document.getElementById("pauseBtn").setAttribute("aria-label", menuLabel);
+    document.getElementById("pauseModalTitle").textContent = menuLabel;
+    document.getElementById("pcShortcutHint").hidden = online;
     const finished = session.gameState === STATE.RESULT_WAIT || session.gameState === STATE.GAMEOVER;
     const pill = turnText.parentElement;
     pill.classList.toggle("online-your-turn", online && !finished && session.currentTurn === session.humanColor);
