@@ -1,13 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 import rules from "../src/game/rules.js";
+import { advance, resumeSeat, startTurn, ROLES, RESULT_MS } from "./match-time.mjs";
 
 const WAIT_MS = 15 * 60_000;
 const MATCH_MS = 2 * 60 * 60_000;
-const RECONNECT_MS = 60_000;
 const SILENT_MS = 18_000;
-const turnBudget = size => ({6:20_000, 8:40_000, 10:60_000})[size];
-const ROLES = ["host", "guest"];
-const RESULT_MS = 15 * 60_000;
 const protocol = "liquid-v1";
 const lobby = env => env.LOBBY.getByName("waiting");
 const readySockets = (ctx, tag) => ctx.getWebSockets(tag).filter(ws => ws.readyState === 1);
@@ -45,6 +42,16 @@ export class GameRoom extends DurableObject {
     this.sql.exec("INSERT OR REPLACE INTO current VALUES(1, ?)", JSON.stringify(room));
     this.schedule(room);
   }
+  connection(role, game, excluding) {
+    return readySockets(this.ctx, role).find(ws => ws !== excluding && ws.deserializeAttachment().game === game);
+  }
+  contactUntil(ws, now) {
+    if (!ws) return now;
+    const {monitoredFrom} = ws.deserializeAttachment();
+    if (!monitoredFrom) return Infinity;
+    const last = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? monitoredFrom;
+    return last + SILENT_MS;
+  }
   schedule(room) {
     const now = Date.now();
     let next = room.expires;
@@ -53,59 +60,21 @@ export class GameRoom extends DurableObject {
       for (const role of ROLES) {
         const until = room.missing?.[role];
         if (until > now) next = Math.min(next, until);
-        else if (!until) next = Math.min(next, now + SILENT_MS);
+        if (!until) next = Math.min(next, this.contactUntil(this.connection(role, room.game), now));
       }
     }
     this.ctx.waitUntil(this.ctx.storage.setAlarm(next));
   }
-  // The deadline belongs to the seat. Reconnects by the other player never renew it.
   checkPresence(room, excluding = null) {
     if (room?.phase !== "playing") return false;
     const now = Date.now();
-    room.missing ??= {};
-    let changed = false;
-    if (!room.turnDue && room.turnLeft == null) {
-      room.turnDue = now + turnBudget(room.board.boardSize);
-      changed = true;
-    }
-    if (room.turnDue && now >= room.turnDue) {
-      room.phase = "finished";
-      room.reason = "clock";
-      room.winner = 1 - room.board.turn;
-      room.expires = now + RESULT_MS;
-      return true;
-    }
+    const until = {};
     for (const role of ROLES) {
-      if (room.missing[role]) continue;
-      const ws = readySockets(this.ctx, role).find(ws => ws !== excluding && ws.deserializeAttachment().game === room.game);
-      if (ws) {
-        const { monitoredFrom } = ws.deserializeAttachment();
-        if (!monitoredFrom) continue; // A client from before heartbeat support.
-        const last = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? monitoredFrom;
-        if (now < last + SILENT_MS) continue;
-        ws.close(4001, "reconnect");
-      }
-      room.missing[role] = now + RECONNECT_MS;
-      if (room.turnDue) {
-        room.turnLeft = room.turnDue - now;
-        room.turnDue = null;
-      }
-      room.expires = Math.max(room.expires, now + RECONNECT_MS + 1);
-      changed = true;
+      const ws = this.connection(role, room.game, excluding);
+      until[role] = this.contactUntil(ws, now);
+      if (ws && !room.missing?.[role] && until[role] <= now) ws.close(4001, "reconnect");
     }
-    return this.finishTimeout(room, now) || changed;
-  }
-  finishTimeout(room, now) {
-    if (room.phase !== "playing") return false;
-    const overdue = ROLES.filter(role => room.missing?.[role] <= now);
-    if (!overdue.length) return false;
-    const remaining = ROLES.find(role => !room.missing[role]);
-    if (!remaining && overdue.length < 2) return false;
-    room.phase = "finished";
-    room.reason = remaining ? "disconnect" : "abandoned";
-    room.winner = remaining === "host" ? room.hostColor : remaining === "guest" ? 1 - room.hostColor : null;
-    room.expires = now + RESULT_MS;
-    return true;
+    return advance(room, until, now);
   }
   publish(room, sockets = readySockets(this.ctx)) {
     for (const ws of sockets) {
@@ -148,7 +117,7 @@ export class GameRoom extends DurableObject {
       role = "guest";
       room.guest = key;
       room.phase = "playing";
-      room.turnDue = Date.now() + turnBudget(room.board.boardSize);
+      startTurn(room, Date.now());
       room.expires = Date.now() + MATCH_MS;
     } else {
       return new Response(null, {status: 404});
@@ -160,12 +129,7 @@ export class GameRoom extends DurableObject {
     this.ctx.acceptWebSocket(ws, [role]);
     ws.serializeAttachment({ role, game: room.game,
       monitoredFrom: url.searchParams.get("presence") === "1" ? Date.now() : null });
-    if (room.phase === "playing" && room.missing?.[role] > Date.now()) delete room.missing[role];
-    this.finishTimeout(room, Date.now());
-    if (room.phase === "playing" && room.turnLeft != null && !Object.keys(room.missing ?? {}).length) {
-      room.turnDue = Date.now() + room.turnLeft;
-      room.turnLeft = null;
-    }
+    resumeSeat(room, role, Date.now());
     this.save(room);
     this.publish(room);
     if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires);
@@ -197,7 +161,7 @@ export class GameRoom extends DurableObject {
       if (!move.ok) { this.publish(room, [ws]); return; }
       room.board = move.nextState;
       if (room.board.moveIndex === room.board.cells.length - 4) room.phase = "finished";
-      else room.turnDue = Date.now() + turnBudget(room.board.boardSize);
+      else startTurn(room, Date.now());
     } else {
       this.publish(room, [ws]);
       return;

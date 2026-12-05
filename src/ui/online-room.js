@@ -185,6 +185,8 @@ const OnlineRoom = (() => {
       attempts++;
       if (event.code === 4004 || event.code === 4002 || !seat.code || (!latest && action === "join" && attempts > 3)) {
         const message = event.code === 4004 ? "roomUnavailable" : "networkError";
+        // Another tab has resumed this seat and owns the shared recovery record.
+        if (event.code === 4002) seat = null;
         Match.returnToHome();
         notice(message);
         return;
@@ -204,6 +206,7 @@ const OnlineRoom = (() => {
     seat = {code, key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};
     ++listRequest;
+    el("resumeOnlineBtn").hidden = true;
     el("joinRoomBtn").disabled = el("createRoomBtn").disabled = el("randomRoomBtn").disabled = true;
     el("onlineColorModal").classList.remove("visible");
     notice("connecting");
@@ -245,7 +248,9 @@ const OnlineRoom = (() => {
   }
   function resume(saved) {
     seat = {code:saved.code, key:saved.key};
+    ++listRequest;
     el("resumeOnlineBtn").hidden = true;
+    el("randomRoomBtn").disabled = true;
     session.gameMode = "online";
     GameUI.refreshHomeSelections();
     el("joinRoomBtn").disabled = el("createRoomBtn").disabled = true;

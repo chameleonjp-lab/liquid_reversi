@@ -317,3 +317,4 @@
 @media (prefers-reduced-motion: reduce) {
   #onlineTurnClock.urgent { animation: none; }
 }
+#gameHud:has(#onlineTurnClock:not([hidden])) .hud-status { pointer-events: none; }

@@ -25,12 +25,16 @@ def exercise(a, b, size, limit, landscape=False):
         clock_box, menu = clock.bounding_box(), p.locator(".hud-row").bounding_box()
         assert abs(clock_box['x']-menu['x']) < 1
         assert menu['y']+menu['height'] <= clock_box['y'] <= menu['y']+menu['height']+12
+    if size == 6:
+        host.locator("#hudRulesBtn").click()
+        expect(host.locator("#rulesModal")).to_be_visible()
     for p in [host,guest]:
         expect(p.locator("#onlineTurnClock")).to_have_class(re.compile(r'urgent'),timeout=(limit-10+3)*1000)
         assert seconds(p) <= 10
         assert p.locator("#onlineTurnClock").evaluate("e=>getComputedStyle(e).animationName") == "turn-clock-pulse"
     for p in [host,guest]:
         expect(p.locator("#resultModal")).to_be_visible(timeout=15000)
+        expect(p.locator("#rulesModal")).to_be_hidden()
         expect(p.locator("#resultTitle")).to_have_text("白の勝ち")
         expect(p.locator("#resultMeta")).to_contain_text("タイムアップ (0:00)")
     elapsed = time.monotonic()-start

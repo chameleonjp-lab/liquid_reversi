@@ -3,7 +3,7 @@ import os
 import re
 import time
 from playwright.sync_api import sync_playwright, expect
-from online import HOME, STATE
+from online import HOME, STATE, cell
 from room_edges import home, create, join
 
 
@@ -22,7 +22,7 @@ def begin(a, b):
     expect(guest.locator("#gameHud")).to_be_visible()
     expect(guest.locator("#canvas-container")).to_have_class(re.compile(r"interactive"))
     guest.wait_for_function("document.querySelectorAll('.cell-label')[27]?.getBoundingClientRect().width > 0")
-    guest.mouse.click(201, 282)
+    guest.mouse.click(*cell(guest,2,3))
     for p in [host,guest]:
         p.wait_for_function("window.OthellolCore.exportState().moveIndex === 1 && session.gameState === 'PLAYING'")
     assert host.evaluate(STATE) == guest.evaluate(STATE)
@@ -45,16 +45,18 @@ def exercise(chromium, webkit):
     first = counter(host)
     assert 55 <= first <= 60, first
     expect(host.locator("#canvas-container")).not_to_have_class(re.compile(r"interactive"))
-    host.mouse.click(208, 420)
+    frozen = host.locator("#turnClockValue").inner_text()
+    host.mouse.click(*cell(host,5,4))
     host.wait_for_function("parseInt(document.querySelector('#reconnectSeconds').textContent.match(/\\d+/)[0]) < " + str(first))
     assert host.evaluate(STATE) == state
+    assert host.locator("#turnClockValue").inner_text() == frozen
     guest = return_to_match(guest_context)
     expect(host.locator("#reconnectPanel")).to_be_hidden()
     guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1 && session.gameState === 'PLAYING'")
     assert host.evaluate(STATE) == guest.evaluate(STATE) == state
     expect(host.locator("#turnText")).to_have_text("あなたの番です")
     expect(guest.locator("#turnText")).to_have_text("相手の番です")
-    host.mouse.click(208,420)
+    host.mouse.click(*cell(host,5,4))
     for p in [host,guest]:
         p.wait_for_function("window.OthellolCore.exportState().moveIndex === 2")
     assert host.evaluate(STATE) == guest.evaluate(STATE)

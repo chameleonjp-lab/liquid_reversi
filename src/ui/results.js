@@ -45,6 +45,11 @@ const Results = (function () {
     if (session.gameState === STATE.GAMEOVER) return;
     session.gameState = STATE.GAMEOVER;
     BoardView.hideHover();
+    if (session.gameMode === "online") {
+      session.rulesOpen = session.langModalOpen = false;
+      document.getElementById("rulesModal").classList.remove("visible");
+      document.getElementById("langModal").classList.remove("visible");
+    }
     document.getElementById("pauseModal").classList.remove("visible");
     document.getElementById("gameHud").classList.add("hud-hidden-result");
     GameUI.updateHud();
