@@ -1,4 +1,4 @@
-"""Check the two home links, one-finger controls, and pinch suppression."""
+"""Check the home layout, links, one-finger controls, and pinch suppression."""
 import os
 from playwright.sync_api import expect, sync_playwright
 from online import HOME, STATE, cell
@@ -7,13 +7,16 @@ LAB = "https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle"
 
 
 def check(browser):
-    ctx = browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True, locale="ja-JP")
+    ctx = browser.new_context(
+        viewport={"width": 402, "height": 660}, is_mobile=True, has_touch=True, locale="ja-JP"
+    )
     page = ctx.new_page()
     page.goto(HOME)
     rules, other = page.locator("#homeRulesBtn"), page.locator("#otherGamesBtn")
     expect(other).to_have_attribute("href", LAB)
     expect(other).to_have_text("その他のゲーム")
-    for width, height in [(402, 700), (874, 402)]:
+    lang = page.locator("#langBtn")
+    for width, height in [(402, 660), (402, 700), (874, 402)]:
         page.set_viewport_size({"width": width, "height": height})
         start, first, second = [p.bounding_box() for p in [page.locator("#startGameBtn"), rules, other]]
         assert abs(first["y"] - (start["y"] + start["height"]) - 10) < 1
@@ -21,6 +24,25 @@ def check(browser):
         assert abs(first["width"] - second["width"]) < 1
         assert rules.evaluate("b => getComputedStyle(b).fontSize") == other.evaluate("b => getComputedStyle(b).fontSize")
         assert page.locator(".home-controls").evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)"
+        if width == 402:
+            assert page.locator(".home-scroll").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+            expect(other).to_be_in_viewport(ratio=1)
+            title_size = page.locator("#homeTitle").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
+            assert abs(title_size - width * 0.072 * 1.5) < 0.1
+
+    lang_position = lang.bounding_box()
+    assert lang_position["x"] < 32 and lang_position["y"] < 20
+    other.scroll_into_view_if_needed()
+    assert page.locator(".home-scroll").evaluate("e => e.scrollTop > 0")
+    expect(other).to_be_in_viewport(ratio=1)
+    assert lang.bounding_box() == lang_position
+    lang.tap()
+    expect(page.locator("#langModal")).to_be_visible()
+    page.locator('[data-lang="en"]').tap()
+    expect(page.locator("#homeTitle")).to_have_text("Liquid Reversi")
+    lang.tap()
+    page.locator('[data-lang="ja"]').tap()
+    expect(other).to_have_text("その他のゲーム")
     page.set_viewport_size({"width": 402, "height": 700})
     for count in (2, 3):
         assert page.evaluate("""n => ['touchstart','touchmove'].every(type => {
@@ -74,5 +96,5 @@ if __name__ == "__main__":
         for browser in (pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
                         args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
             check(browser)
-            print(browser.browser_type.name, "home links, 2/3 fingers and a normal tap passed", flush=True)
+            print(browser.browser_type.name, "home layout, links, 2/3 fingers and a normal tap passed", flush=True)
             browser.close()
