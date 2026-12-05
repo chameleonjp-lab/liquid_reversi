@@ -175,7 +175,7 @@ if __name__ == "__main__":
         elif scenario=='reconnect':
             reconnect.exercise(a,b,ready=check_route)
         elif scenario=='clock':
-            for n,t in [(6,20),(8,40),(10,60)]:
+            for n,t in [(6,20),(8,20),(10,20)]:
                 turn_clock.exercise(a,b,n,t,landscape=n==6,ready=check_route)
         else:
             raise ValueError(scenario)

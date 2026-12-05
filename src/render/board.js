@@ -196,7 +196,22 @@ const BoardView = (function () {
       });
     }
 
-    renderer.domElement.addEventListener("pointerdown", onCanvasPointerDown);
+    // Commit touch taps on release, so a second finger cancels the whole gesture.
+    let boardTap = null;
+    document.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch" && !e.isPrimary) boardTap = null;
+    }, true);
+    renderer.domElement.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "touch") return onCanvasPointerDown(e);
+      if (e.isPrimary) boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY};
+    });
+    renderer.domElement.addEventListener("pointercancel", () => { boardTap = null; });
+    renderer.domElement.addEventListener("pointerup", e => {
+      const tap = boardTap;
+      boardTap = null;
+      if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12)
+        onCanvasPointerDown(e);
+    });
     renderer.domElement.addEventListener("pointermove", onCanvasPointerMove);
     renderer.domElement.addEventListener("pointerleave", function () {
       if (hoverRingMesh) hoverRingMesh.visible = false;

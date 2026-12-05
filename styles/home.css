@@ -28,21 +28,13 @@
   display: none;
 }
 
-.home-card {
+.home-controls {
   position: relative;
   z-index: 105;
   width: 100%;
   max-width: 420px;
   margin: auto 0;
-  background: rgba(7, 22, 16, 0.62);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(167, 243, 208, 0.24);
-  border-radius: 26px;
   padding: 20px 18px 18px;
-  box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.56),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22);
 }
 
 /* Orbiting & Merging Liquid Metaball Emblem */
@@ -167,9 +159,18 @@
   border: 1px solid rgba(167, 243, 208, 0.9);
   box-shadow: 0 10px 28px rgba(16, 185, 129, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.55);
 }
+.home-links {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
 .sub-action-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  font-family: inherit;
+  line-height: 1.35;
   width: 100%;
-  margin-top: 9px;
   padding: 10px 14px;
   font-size: 13px;
   border-radius: 14px;
@@ -177,6 +178,22 @@
   color: var(--text-sub);
 }
 
+
+.sub-action-btn::before {
+  content: "";
+  position: absolute;
+  inset: 1px 8% auto;
+  height: 42%;
+  border-radius: 50% 50% 60% 40%;
+  background: linear-gradient(112deg, transparent 4%, rgba(209,250,229,.23) 36%, transparent 72%);
+  background-size: 160% 100%;
+  animation: liquidFlow 5.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sub-action-btn::before { animation: none; }
+}
 
 /* Online Room Panel (UI Preview) */
 #onlineSection {

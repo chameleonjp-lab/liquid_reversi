@@ -59,11 +59,15 @@ Language.packs["es"] = {
     ],
     [
       "La partida en línea empieza cuando los dos entran en la sala de cuatro cifras. ",
-      "Cada turno dura 20 segundos en 6×6, 40 en 8×8 y 60 en 10×10. Si se te acaba el tiempo, gana tu rival."
+      "Cada turno dura 20 segundos en todos los tableros. Si se acaba el tiempo, pierdes. Oirás un pitido cada segundo durante los últimos 10. En los últimos 5 segundos, el reloj y el borde de la pantalla parpadean en rojo."
     ],
     [
       "Tienes 60 segundos para volver si se corta la conexión. ",
       "Si cerraste la pestaña, elige «Volver a la partida anterior». Si no vuelves a tiempo, gana quien siga en la sala."
+    ],
+    [
+      "Quedarse o salir. ",
+      "Al terminar, quien creó la sala puede esperar a otro jugador con el mismo código. El invitado puede rendirse y salir incluso mientras espera la reconexión del anfitrión."
     ]
   ],
   "close": "Cerrar",
@@ -100,5 +104,8 @@ Language.packs["es"] = {
   "onlinePickColorTitle": "Elige tu tinta",
   "onlineWaitTitle": "Esperando",
   "onlineWaitSub": "Esperando a que entre el rival",
-  "onlineRoomIdLine": "ID de sala {id}"
+  "onlineRoomIdLine": "ID de sala {id}",
+  "stayRoom": "Seguir en la sala",
+  "resignExit": "Rendirse y salir",
+  "otherGames": "Otros juegos"
 };

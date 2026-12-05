@@ -74,6 +74,8 @@ const Language = (function () {
       colorWhiteSub: "secondMove",
       startGameBtn: "startGame",
       homeRulesBtn: "viewRules",
+      otherGamesBtn: "otherGames",
+      stayRoomBtn: "stayRoom",
       hudRulesBtn: "hudRules",
       resultWaitBanner: "tapForResult",
       pcShortcutHint: "pcHint",

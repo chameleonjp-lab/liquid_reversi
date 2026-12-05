@@ -59,11 +59,15 @@ Language.packs["tr"] = {
     ],
     [
       "Çevrimiçi maç iki oyuncu da dört haneli kodla aynı odaya girince başlar. ",
-      "Hamle süresi 6×6 tahtada 20, 8×8 tahtada 40, 10×10 tahtada 60 saniyedir. Süreniz dolarsa rakibiniz kazanır."
+      "Her tahta boyutunda hamle süresi 20 saniyedir. Süren dolarsa kaybedersin. Son 10 saniyede her saniye bir uyarı sesi duyulur. Son 5 saniyede sayaç ve ekran kenarları kırmızı yanıp söner."
     ],
     [
       "Bağlantı kesilirse geri dönmek için 60 saniyeniz var. ",
       "Sekmeyi kapattıysanız “Önceki maça dön” seçeneğini kullanın. Zamanında dönemezseniz odada kalan oyuncu kazanır."
+    ],
+    [
+      "Odada kalma ve çıkma. ",
+      "Oyundan sonra odayı kuran kişi aynı kodla yeni bir rakip bekleyebilir. Katılan oyuncu, oda sahibinin yeniden bağlanmasını beklerken de pes edip çıkabilir."
     ]
   ],
   "close": "Kapat",
@@ -100,5 +104,8 @@ Language.packs["tr"] = {
   "onlinePickColorTitle": "Rengini Seç",
   "onlineWaitTitle": "Bekleniyor",
   "onlineWaitSub": "Rakibin katılması bekleniyor",
-  "onlineRoomIdLine": "Oda ID {id}"
+  "onlineRoomIdLine": "Oda ID {id}",
+  "stayRoom": "Odada kal",
+  "resignExit": "Pes et ve çık",
+  "otherGames": "Diğer oyunlar"
 };

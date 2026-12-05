@@ -13,6 +13,8 @@ const OnlineRoom = (() => {
   let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
 
   let directMove, receipt, recoveryTimer;
+  let warningTurn, lowestAlertSecond = 11;
+  let leaving = false, leaveTimer;
   function sendControl(message) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
@@ -48,6 +50,13 @@ const OnlineRoom = (() => {
     pending = false;
     latest = state;
     seat.code = state.code;
+    seat.role = state.role || seat.role || (state.phase === "waiting" ? "host" : null);
+    if (state.round && state.round !== seat.round) {
+      if (seat.round && seat.role === "host") seat.pendingPlayId ??= crypto.randomUUID?.();
+      seat.round = state.round;
+      delete seat.again;
+      started = false;
+    }
     // Only the host receives the waiting state. The saved ID also covers a tab
     // closed during the wait and reopened after the guest joined.
     if (state.phase === "waiting") seat.pendingPlayId ??= crypto.randomUUID?.();
@@ -59,7 +68,14 @@ const OnlineRoom = (() => {
     notice(null);
     session.onlineRoomId = state.code;
     if (state.phase === "waiting") {
+      LiquidAudio.stopResultAudio();
+      el("resultModal").classList.remove("visible");
+      el("gameHud").classList.remove("visible", "hud-hidden-result");
+      el("resultWaitBanner").classList.remove("visible");
+      HomeFluid.setVisible(true);
+      el("homeScreen").classList.remove("hidden");
       session.gameState = STATE.ONLINE_WAIT;
+      GameUI.updateCanvasInteractivity();
       el("onlineColorModal").classList.remove("visible");
       el("onlineWaitRoomId").textContent = Language.t("onlineRoomIdLine", {id:state.code});
       el("onlineWaitModal").classList.add("visible");
@@ -80,6 +96,16 @@ const OnlineRoom = (() => {
     const clock = el("onlineTurnClock");
     clock.hidden = state?.turnMs == null;
     turnEndsAt = state?.phase === "playing" && !clock.hidden ? performance.now() + state.turnMs : null;
+    const turn = state && state.round + ":" + state.board.moveIndex;
+    if (state && turn !== warningTurn) {
+      warningTurn = turn;
+      lowestAlertSecond = 11;
+    }
+    const frame = el("turnWarningFrame");
+    if (turnEndsAt == null) {
+      clock.classList.remove("urgent", "critical");
+      frame.hidden = true;
+    }
     if (panel.hidden && clock.hidden) return;
     const until = performance.now() + (state.remainingMs ?? 0);
     function tick() {
@@ -92,6 +118,13 @@ const OnlineRoom = (() => {
         const secs = Math.max(0, Math.ceil(ms / 1000));
         el("turnClockValue").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
         clock.classList.toggle("urgent", turnEndsAt != null && secs <= 10 && secs > 0);
+        const critical = turnEndsAt != null && secs > 0 && secs <= 5;
+        clock.classList.toggle("critical", critical);
+        frame.hidden = !critical;
+        if (turnEndsAt != null && secs > 0 && secs < lowestAlertSecond) {
+          lowestAlertSecond = secs;
+          if (!document.hidden) LiquidAudio.playTurnAlert();
+        }
         if (secs === 0) GameUI.updateCanvasInteractivity();
       }
     }
@@ -149,14 +182,16 @@ const OnlineRoom = (() => {
     if (old && old.readyState < WebSocket.CLOSING) old.close();
     saveSeat(null);
     seat = latest = null;
-    pending = connected = started = false;
+    clearTimeout(leaveTimer);
+    leaving = pending = connected = started = false;
     attempts = 0;
+    warningTurn = null;
     el("joinRoomBtn").disabled = false;
     el("createRoomBtn").disabled = false;
     notice(null);
   }
   function canMove() {
-    return connected && !pending && latest?.phase === "playing" &&
+    return connected && !pending && !leaving && latest?.phase === "playing" &&
       (turnEndsAt == null || performance.now() < turnEndsAt) &&
       latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
   }
@@ -193,6 +228,7 @@ const OnlineRoom = (() => {
       (action === "create" ? query : "/" + seat.code);
     const endpoint = new URL(address);
     endpoint.searchParams.set("presence", "1");
+    if (action === "resume" && seat.again) endpoint.searchParams.set("again", seat.again);
     if (window.RTCPeerConnection) endpoint.searchParams.set("peer", "1");
     const ws = new WebSocket(endpoint, ["liquid-v1", seat.key]);
     socket = ws;
@@ -213,6 +249,10 @@ const OnlineRoom = (() => {
       lastReply = performance.now();
       if (event.data === "pong") return;
       const state = JSON.parse(event.data);
+      if (leaving && state.phase === "finished") {
+        Match.returnToHome();
+        return;
+      }
       if (state.type === "signal") { peer.signal(state); return; }
       if (state.type === "receipt") {
         receipt = {state, arrived:performance.now()};
@@ -224,6 +264,7 @@ const OnlineRoom = (() => {
     };
     ws.onclose = event => {
       if (ws !== socket) return;
+      if (leaving) { Match.returnToHome(); return; }
       peer.setRoom(null);
       clearDelivery();
       clearTimeout(deadline);
@@ -231,7 +272,7 @@ const OnlineRoom = (() => {
       showCountdown(null);
       connected = pending = false;
       GameUI.updateCanvasInteractivity();
-      if (latest?.phase === "finished") return;
+      if (latest?.phase === "finished" && !seat.again) return;
       attempts++;
       if (event.code === 4004 || event.code === 4002 || !seat.code || (!latest && action === "join" && attempts > 3)) {
         const message = event.code === 4004 ? "roomUnavailable" : "networkError";
@@ -253,7 +294,7 @@ const OnlineRoom = (() => {
     if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
     if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
     LiquidAudio.ensureAudio();
-    seat = {code, key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    seat = {code, role:action === "create" ? "host" : "guest", key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};
     if (action === "create") seat.pendingPlayId = crypto.randomUUID?.();
     ++listRequest;
@@ -286,6 +327,16 @@ const OnlineRoom = (() => {
     el("onlinePickBlackBtn").onclick = () => begin("create", null, 1);
     el("onlinePickWhiteBtn").onclick = () => begin("create", null, 0);
     el("onlineCancelColorBtn").onclick = () => el("onlineColorModal").classList.remove("visible");
+    el("stayRoomBtn").onclick = () => {
+      if (!canStay() || seat.again) return;
+      seat.again = latest.round;
+      saveSeat(seat);
+      el("stayRoomBtn").disabled = true;
+      connected = false;
+      const old = socket;
+      open("resume");
+      if (old && old.readyState < WebSocket.CLOSING) old.close();
+    };
     el("onlineWaitHomeBtn").onclick = Match.returnToHome;
     el("joinRoomBtn").onclick = () => begin("join", el("roomIdInput").value);
     el("randomRoomBtn").onclick = () => begin("join", el("randomIdValue").textContent);
@@ -298,7 +349,7 @@ const OnlineRoom = (() => {
     resume(saved);
   }
   function resume(saved) {
-    seat = {code:saved.code, key:saved.key, pendingPlayId:saved.pendingPlayId};
+    seat = {code:saved.code, key:saved.key, pendingPlayId:saved.pendingPlayId, role:saved.role, round:saved.round, again:saved.again};
     ++listRequest;
     el("resumeOnlineBtn").hidden = true;
     el("randomRoomBtn").disabled = true;
@@ -318,9 +369,21 @@ const OnlineRoom = (() => {
     GameUI.updateCanvasInteractivity();
   }
   function resign() {
-    if (connected && latest?.phase === "playing" && socket.readyState === WebSocket.OPEN)
-      socket.send(JSON.stringify({type:"resign"}));
+    if (!seat || !["playing", "reconnecting"].includes(latest?.phase)) return;
+    if (leaving) return;
+    if (seat.role === "guest") {
+      if (!connected || socket?.readyState !== WebSocket.OPEN) { Match.returnToHome(); return; }
+      // Allow the referee to acknowledge the resignation before closing the socket.
+      leaving = true;
+      leaveTimer = setTimeout(Match.returnToHome, 2000);
+    }
+    sendControl({type:"resign"});
   }
-  return {bind, restore, refresh, reset, move, resign, canMove,
+  function canStay() {
+    return latest?.phase === "finished" && latest.role === "host" && Boolean(latest.round);
+  }
+  return {bind, restore, refresh, reset, move, resign, canMove, canStay,
+    get stayPending() { return Boolean(seat?.again); },
+    get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
 })();

@@ -406,6 +406,11 @@ const LiquidAudio = (function () {
     } catch (e) {}
   }
 
+  function playTurnAlert() {
+    if (audioCtx?.state === "running" && masterBus)
+      scheduleTone(masterBus, "sine", 880, audioCtx.currentTime, 0.10, 0.14, null, null);
+  }
+
   // Soft balanced chime for draw
   function playDrawSound() {
     try {
@@ -427,6 +432,7 @@ const LiquidAudio = (function () {
     playDropSound,
     playVictoryFanfare,
     playDefeatSound,
-    playDrawSound
+    playDrawSound,
+    playTurnAlert
   };
 })();

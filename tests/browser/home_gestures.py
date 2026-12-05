@@ -1,0 +1,78 @@
+"""Check the two home links, one-finger controls, and pinch suppression."""
+import os
+from playwright.sync_api import expect, sync_playwright
+from online import HOME, STATE, cell
+
+LAB = "https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle"
+
+
+def check(browser):
+    ctx = browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True, locale="ja-JP")
+    page = ctx.new_page()
+    page.goto(HOME)
+    rules, other = page.locator("#homeRulesBtn"), page.locator("#otherGamesBtn")
+    expect(other).to_have_attribute("href", LAB)
+    expect(other).to_have_text("その他のゲーム")
+    for width, height in [(402, 700), (874, 402)]:
+        page.set_viewport_size({"width": width, "height": height})
+        start, first, second = [p.bounding_box() for p in [page.locator("#startGameBtn"), rules, other]]
+        assert abs(first["y"] - (start["y"] + start["height"]) - 10) < 1
+        assert first["y"] + first["height"] < second["y"]
+        assert abs(first["width"] - second["width"]) < 1
+        assert rules.evaluate("b => getComputedStyle(b).fontSize") == other.evaluate("b => getComputedStyle(b).fontSize")
+        assert page.locator(".home-controls").evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)"
+    page.set_viewport_size({"width": 402, "height": 700})
+    for count in (2, 3):
+        assert page.evaluate("""n => ['touchstart','touchmove'].every(type => {
+            const event = new Event(type, {bubbles:true, cancelable:true});
+            Object.defineProperty(event, 'touches', {value:Array(n).fill({clientX:30,clientY:30})});
+            return !document.body.dispatchEvent(event);
+        })""", count)
+    rules.tap()
+    expect(page.locator("#rulesModal")).to_be_visible()
+    expect(page.locator("#rulesList")).to_contain_text("1手20秒")
+    page.locator("#closeRulesBtn").tap()
+    # Follow the actual link without relying on the remote site in this test.
+    page.route(LAB.split("#")[0], lambda route: route.fulfill(body='<h1 id="directoryTitle">公開中ゲーム</h1>',content_type="text/html"))
+    other.tap()
+    expect(page).to_have_url(LAB)
+    page.go_back()
+    page.locator('[data-size="6"]').tap()
+    page.locator('[data-mode="pvp"]').tap()
+    page.locator("#startGameBtn").tap()
+    if not page.evaluate("session.isTopDownView"):
+        page.locator("#viewToggleBtn").tap()
+    page.wait_for_function("document.querySelectorAll('.cell-label')[14]?.getBoundingClientRect().width > 0")
+    point = cell(page, 1, 1)
+    for count in (2, 3):
+        page.evaluate("""([x, y, n]) => {
+            const target = document.querySelector('#canvas-container canvas');
+            for (const type of ['pointerdown','pointerup'])
+              for (let i = 0; i < n; i++) target.dispatchEvent(new PointerEvent(type, {
+                bubbles:true, pointerType:'touch', pointerId:i+1, isPrimary:i===0, clientX:x+i, clientY:y
+              }));
+        }""", [*point, count])
+    if browser.browser_type.name == "chromium":
+        session = ctx.new_cdp_session(page)
+        x, y = point
+        for count in (2, 3):
+            for event, distance in [("touchStart", 6), ("touchMove", 30), ("touchMove", 4)]:
+                touches = [{"id": i + 1, "x": x + i * distance, "y": y + i * distance}
+                           for i in range(count)]
+                session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": touches})
+            session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            assert page.evaluate("visualViewport.scale") == 1
+        session.detach()
+    assert page.evaluate(STATE)["moveIndex"] == 0
+    page.touchscreen.tap(*point)
+    page.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
+    ctx.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        for browser in (pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
+                        args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
+            check(browser)
+            print(browser.browser_type.name, "home links, 2/3 fingers and a normal tap passed", flush=True)
+            browser.close()

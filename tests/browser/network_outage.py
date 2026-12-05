@@ -10,7 +10,7 @@ from online import STATE, cell
 def exercise(chromium, webkit):
     host, guest = begin(chromium, webkit)
     state = host.evaluate(STATE)
-    host.wait_for_function("document.querySelector('#turnClockValue').textContent === '0:34'", timeout=10000)
+    host.wait_for_function("document.querySelector('#turnClockValue').textContent === '0:14'", timeout=10000)
     host.context.set_offline(True)
     first = counter(guest)
     frozen = guest.locator("#turnClockValue").inner_text()
@@ -24,7 +24,7 @@ def exercise(chromium, webkit):
     host.mouse.click(*cell(host,5,4))
     for p in (host,guest):
         p.wait_for_function("window.OthellolCore.exportState().moveIndex === 2")
-        assert int(p.locator("#turnClockValue").inner_text().split(":")[1]) >= 37
+        assert int(p.locator("#turnClockValue").inner_text().split(":")[1]) >= 17
     print("Network restored in the same tab; frozen clock resumed at",frozen,"and reset only after a move.",flush=True)
 
     hctx,gctx = host.context,guest.context

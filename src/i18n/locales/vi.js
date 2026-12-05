@@ -59,11 +59,15 @@ Language.packs["vi"] = {
     ],
     [
       "Ván trực tuyến bắt đầu khi có hai người trong cùng phòng có mã bốn chữ số. ",
-      "Mỗi lượt có 20 giây trên bàn 6×6, 40 giây trên bàn 8×8 và 60 giây trên bàn 10×10. Hết giờ thì đối thủ thắng."
+      "Mỗi lượt có 20 giây ở mọi kích thước bàn. Hết giờ là thua. Trong 10 giây cuối, mỗi giây có một tiếng báo. Trong 5 giây cuối, đồng hồ và viền màn hình nhấp nháy đỏ."
     ],
     [
       "Bạn có 60 giây để kết nối lại. ",
       "Nếu đã đóng thẻ, hãy chọn “Trở lại ván trước”. Nếu bạn không trở lại kịp, người còn trong phòng sẽ thắng."
+    ],
+    [
+      "Ở lại hoặc rời phòng. ",
+      "Sau ván đấu, chủ phòng có thể chờ đối thủ mới với cùng mã phòng. Người tham gia có thể đầu hàng và rời phòng ngay cả khi đang chờ chủ phòng kết nối lại."
     ]
   ],
   "close": "Đóng",
@@ -100,5 +104,8 @@ Language.packs["vi"] = {
   "onlinePickColorTitle": "Chọn màu của bạn",
   "onlineWaitTitle": "Đang chờ",
   "onlineWaitSub": "Đang chờ đối thủ vào phòng",
-  "onlineRoomIdLine": "ID phòng {id}"
+  "onlineRoomIdLine": "ID phòng {id}",
+  "stayRoom": "Ở lại phòng",
+  "resignExit": "Đầu hàng và rời phòng",
+  "otherGames": "Trò chơi khác"
 };

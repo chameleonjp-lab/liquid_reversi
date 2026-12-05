@@ -34,6 +34,7 @@ export class GameRoom extends DurableObject {
     this.sql = ctx.storage.sql;
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     this.sql.exec("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS guest_results (seat TEXT PRIMARY KEY, expires INTEGER, data TEXT NOT NULL)");
   }
   read() {
     const row = this.sql.exec("SELECT data FROM current WHERE id = 1").toArray()[0];
@@ -95,7 +96,7 @@ export class GameRoom extends DurableObject {
       if (game !== room.game) continue;
       const other = role === "host" ? "guest" : "host";
       const until = room.phase === "playing" ? room.missing?.[other] || room.missing?.[role] : null;
-      const state = { code: room.code, color: role === "host" ? room.hostColor : 1 - room.hostColor,
+      const state = { code: room.code, role, round:room.game, color: role === "host" ? room.hostColor : 1 - room.hostColor,
         phase: until ? "reconnecting" : room.phase, remainingMs: until ? Math.max(0, until - Date.now()) : 0,
         turnMs: room.phase === "playing" ? room.turnLeft ?? Math.max(0, room.turnDue - Date.now()) : null,
         winner: room.winner, reason: room.reason ?? null };
@@ -131,6 +132,15 @@ export class GameRoom extends DurableObject {
       this.save(room);
       this.publish(room);
     }
+    // A returning guest can still read their result after the host reopens the room.
+    let archived = false;
+    if (action === "resume" && key !== room?.host && key !== room?.guest) {
+      const row = this.sql.exec("SELECT data FROM guest_results WHERE seat = ? AND expires > ?", key, Date.now()).toArray()[0];
+      if (row) {
+        room = JSON.parse(row.data);
+        archived = true;
+      }
+    }
     let role;
     if (action === "create") {
       if (room) return new Response(null, {status: 409});
@@ -140,9 +150,16 @@ export class GameRoom extends DurableObject {
       role = "host";
     } else if (room && key === room.host) {
       role = "host";
+      if (action === "resume" && room.phase === "finished" && url.searchParams.get("again") === room.game) {
+        this.publish(room); // Send the final full board before retiring the old guest connection.
+        this.sql.exec("INSERT OR REPLACE INTO guest_results VALUES (?, ?, ?)", room.guest, room.expires, JSON.stringify(room));
+        this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
+        room = {code, host:key, hostColor:room.hostColor, game:crypto.randomUUID(), guest:null,
+          board:newLog(room.board.boardSize), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
+      }
     } else if (room && key === room.guest) {
       role = "guest";
-    } else if (action === "join" && room?.phase === "waiting" && readySockets(this.ctx, "host").length) {
+    } else if (action === "join" && room?.phase === "waiting" && this.connection("host", room.game)) {
       role = "guest";
       room.guest = key;
       room.phase = "playing";
@@ -154,10 +171,17 @@ export class GameRoom extends DurableObject {
 
     const pair = new WebSocketPair();
     const ws = pair[1];
-    for (const old of readySockets(this.ctx, role)) old.close(4002, "replaced");
+    if (!archived) {
+      for (const old of readySockets(this.ctx, role)) old.close(4002, "replaced");
+    }
     this.ctx.acceptWebSocket(ws, [role]);
     ws.serializeAttachment({ role, game: room.game, peerId:url.searchParams.get("peer") === "1" ? crypto.randomUUID() : null,
       monitoredFrom: url.searchParams.get("presence") === "1" ? Date.now() : null });
+    if (archived) {
+      this.publish(room, [ws]);
+      ws.close(1000, "finished");
+      return new Response(null, {status:101, webSocket:pair[0], headers:{"Sec-WebSocket-Protocol":protocol}});
+    }
     resumeSeat(room, role, Date.now());
     this.save(room);
     this.publish(room);
@@ -230,6 +254,7 @@ export class GameRoom extends DurableObject {
   }
   async expire(room) {
     this.sql.exec("DELETE FROM current");
+    this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
     for (const ws of readySockets(this.ctx)) ws.close(4004, "expired");
     await lobby(this.env).close(room.code, room.game);
   }

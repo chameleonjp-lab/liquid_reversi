@@ -59,11 +59,15 @@ Language.packs["it"] = {
     ],
     [
       "Online si inizia in due, in una stanza con codice a quattro cifre. ",
-      "Ogni turno dura 20 secondi su 6×6, 40 su 8×8 e 60 su 10×10. Se il tuo tempo scade, vince l’avversario."
+      "Ogni turno dura 20 secondi su qualsiasi tabellone. Chi esaurisce il tempo perde. Negli ultimi 10 secondi si sente un segnale al secondo. Negli ultimi 5 il timer e i bordi dello schermo lampeggiano in rosso."
     ],
     [
       "Hai 60 secondi per ricollegarti. ",
       "Se hai chiuso la scheda, scegli «Torna alla partita precedente». Se non torni in tempo, vince chi è rimasto nella stanza."
+    ],
+    [
+      "Restare o uscire. ",
+      "A fine partita chi ha creato la stanza può aspettare un altro avversario con lo stesso codice. Chi è entrato può arrendersi e uscire anche mentre aspetta che il padrone della stanza si ricolleghi."
     ]
   ],
   "close": "Chiudi",
@@ -100,5 +104,8 @@ Language.packs["it"] = {
   "onlinePickColorTitle": "Scegli il tuo colore",
   "onlineWaitTitle": "In attesa",
   "onlineWaitSub": "In attesa dell'avversario",
-  "onlineRoomIdLine": "ID stanza {id}"
+  "onlineRoomIdLine": "ID stanza {id}",
+  "stayRoom": "Resta nella stanza",
+  "resignExit": "Arrenditi ed esci",
+  "otherGames": "Altri giochi"
 };
