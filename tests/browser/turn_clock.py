@@ -12,7 +12,7 @@ def seconds(page):
     return int(minutes)*60 + int(seconds)
 
 
-def exercise(a, b, size, limit, landscape=False):
+def exercise(a, b, size, limit, landscape=False, ready=None):
     host, guest = home(a), home(b)
     if landscape:
         host.set_viewport_size({"width":874,"height":402})
@@ -20,8 +20,9 @@ def exercise(a, b, size, limit, landscape=False):
     def observe(frame):
         if not isinstance(frame, str) or not frame.startswith("{"):
             return
-        phase = json.loads(frame)["phase"]
-        times.setdefault(phase, time.monotonic())
+        phase = json.loads(frame).get("phase")
+        if phase:
+            times.setdefault(phase, time.monotonic())
     host.on("websocket", lambda ws: ws.on("framereceived", observe))
     code = create(host, size)
     join(guest, code)
@@ -32,6 +33,8 @@ def exercise(a, b, size, limit, landscape=False):
         clock_box, menu = clock.bounding_box(), p.locator(".hud-row").bounding_box()
         assert abs(clock_box['x']-menu['x']) < 1
         assert menu['y']+menu['height'] <= clock_box['y'] <= menu['y']+menu['height']+12
+    if ready:
+        ready(host, guest)
     if size == 6:
         host.locator("#hudRulesBtn").click()
         expect(host.locator("#rulesModal")).to_be_visible()

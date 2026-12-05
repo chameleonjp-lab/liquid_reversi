@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import rules from "../src/game/rules.js";
+import {newLog, compact, appendMove, restoreBoard} from "./move-log.mjs";
+import {forwardSignal} from "./peer-signals.mjs";
 import { advance, resumeSeat, startTurn, ROLES, RESULT_MS } from "./match-time.mjs";
 
 const WAIT_MS = 15 * 60_000;
@@ -36,7 +37,10 @@ export class GameRoom extends DurableObject {
   }
   read() {
     const row = this.sql.exec("SELECT data FROM current WHERE id = 1").toArray()[0];
-    return row ? JSON.parse(row.data) : null;
+    if (!row) return null;
+    const room = JSON.parse(row.data);
+    room.board = compact(room.board);
+    return room;
   }
   save(room) {
     this.sql.exec("INSERT OR REPLACE INTO current VALUES(1, ?)", JSON.stringify(room));
@@ -76,7 +80,16 @@ export class GameRoom extends DurableObject {
     }
     return advance(room, until, now);
   }
-  publish(room, sockets = readySockets(this.ctx)) {
+  peerLink(room) {
+    if (room.phase !== "playing" || Object.keys(room.missing ?? {}).length) return null;
+    const seats = ROLES.map(role => this.connection(role, room.game)?.deserializeAttachment());
+    if (seats.some(seat => !seat?.peerId)) return null;
+    const link = seats.map(seat => seat.peerId).join(".");
+    return seats.some(seat => seat.failedLink === link) ? null : link;
+  }
+  publish(room, sockets = readySockets(this.ctx), receipt = false) {
+    const link = this.peerLink(room);
+    let snapshot;
     for (const ws of sockets) {
       const { game, role } = ws.deserializeAttachment();
       if (game !== room.game) continue;
@@ -85,7 +98,23 @@ export class GameRoom extends DurableObject {
       const state = { code: room.code, color: role === "host" ? room.hostColor : 1 - room.hostColor,
         phase: until ? "reconnecting" : room.phase, remainingMs: until ? Math.max(0, until - Date.now()) : 0,
         turnMs: room.phase === "playing" ? room.turnLeft ?? Math.max(0, room.turnDue - Date.now()) : null,
-        board: room.board, winner: room.winner, reason: room.reason ?? null };
+        winner: room.winner, reason: room.reason ?? null };
+      if (ws.deserializeAttachment().peerId) {
+        state.link = link;
+        state.offerer = role === "host";
+        state.tag = room.board.tag;
+      }
+      if (receipt) {
+        state.type = "receipt";
+        state.index = room.board.moveIndex;
+      } else {
+        if (!snapshot) {
+          snapshot = restoreBoard(room.board, this.snapshotGame === room.game ? this.lastSnapshot : null);
+          this.snapshotGame = room.game;
+          this.lastSnapshot = snapshot;
+        }
+        state.board = snapshot;
+      }
       try { ws.send(JSON.stringify(state)); } catch { ws.close(1011, "reconnect"); }
     }
   }
@@ -106,7 +135,7 @@ export class GameRoom extends DurableObject {
     if (action === "create") {
       if (room) return new Response(null, {status: 409});
       room = { code, game: crypto.randomUUID(), host: key, guest: null,
-        hostColor: Number(url.searchParams.get("color")), board: rules.createCanonicalState(Number(url.searchParams.get("size"))),
+        hostColor: Number(url.searchParams.get("color")), board: newLog(Number(url.searchParams.get("size"))),
         winner: null, phase: "waiting", expires: Date.now() + WAIT_MS };
       role = "host";
     } else if (room && key === room.host) {
@@ -127,7 +156,7 @@ export class GameRoom extends DurableObject {
     const ws = pair[1];
     for (const old of readySockets(this.ctx, role)) old.close(4002, "replaced");
     this.ctx.acceptWebSocket(ws, [role]);
-    ws.serializeAttachment({ role, game: room.game,
+    ws.serializeAttachment({ role, game: room.game, peerId:url.searchParams.get("peer") === "1" ? crypto.randomUUID() : null,
       monitoredFrom: url.searchParams.get("presence") === "1" ? Date.now() : null });
     resumeSeat(room, role, Date.now());
     this.save(room);
@@ -137,30 +166,44 @@ export class GameRoom extends DurableObject {
     return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
   }
   webSocketMessage(ws, raw) {
-    if (typeof raw !== "string" || raw.length > 256) { ws.close(1008, "invalid"); return; }
+    if (typeof raw !== "string" || raw.length > 16000) { ws.close(1008, "invalid"); return; }
     let msg;
     try { msg = JSON.parse(raw); } catch { ws.close(1008, "invalid"); return; }
+    if (msg?.type !== "signal" && raw.length > 256) { ws.close(1008, "invalid"); return; }
     const room = this.read();
     const {role, game} = ws.deserializeAttachment();
     if (!room || game !== room.game || room.expires <= Date.now()) { ws.close(4004, "expired"); return; }
+    if (this.connection(role, game) !== ws) return;
     if (this.checkPresence(room)) {
       this.save(room);
       this.publish(room);
+    }
+    if (msg?.type === "signal") {
+      const other = this.connection(role === "host" ? "guest" : "host", game);
+      forwardSignal(ws, other, this.peerLink(room), msg);
+      return;
+    }
+    if (msg?.type === "sync") {
+      if (msg.link && msg.link === this.peerLink(room)) {
+        // A channel may still report "open" while moves never reach its peer.
+        ws.serializeAttachment({...ws.deserializeAttachment(), failedLink:msg.link});
+        this.publish(room);
+      } else this.publish(room, [ws]);
+      return;
     }
     if (room.missing?.[role] || ws.readyState !== 1) return;
     if (msg?.type === "leave" && role === "host" && room.phase === "waiting") return this.expire(room);
     const color = role === "host" ? room.hostColor : 1 - room.hostColor;
     if (room.phase !== "playing") return;
+    let receipt = false;
     // A guest may claim the room before the host receives the start notification.
     if (msg?.type === "resign" || (msg?.type === "leave" && role === "host")) {
       room.phase = "finished";
       room.winner = 1 - color;
-    } else if (!Object.keys(room.missing ?? {}).length && msg?.type === "move" && msg.index === room.board.moveIndex &&
-               Number.isInteger(msg.r) && Number.isInteger(msg.c)) {
-      const move = rules.applyCanonicalMove(room.board, msg.r, msg.c, color);
-      if (!move.ok) { this.publish(room, [ws]); return; }
-      room.board = move.nextState;
-      if (room.board.moveIndex === room.board.cells.length - 4) room.phase = "finished";
+    } else if (!Object.keys(room.missing ?? {}).length && msg?.type === "move" &&
+               msg.index === room.board.moveIndex && appendMove(room.board, msg.r, msg.c, color)) {
+      receipt = Boolean(msg.link && msg.link === this.peerLink(room));
+      if (room.board.moveIndex === room.board.boardSize ** 2 - 4) room.phase = "finished";
       else startTurn(room, Date.now());
     } else {
       this.publish(room, [ws]);
@@ -168,7 +211,7 @@ export class GameRoom extends DurableObject {
     }
     room.expires = Date.now() + (room.phase === "finished" ? RESULT_MS : MATCH_MS);
     this.save(room);
-    this.publish(room);
+    this.publish(room, readySockets(this.ctx), receipt);
   }
   async webSocketClose(ws, code, reason) {
     const {role, game} = ws.deserializeAttachment();
