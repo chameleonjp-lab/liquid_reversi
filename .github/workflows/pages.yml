@@ -1,0 +1,101 @@
+name: Publish and verify Liquid Reversi
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check game rules
+        run: node --test
+      - name: Collect browser files
+        run: |
+          mkdir site
+          cp -R index.html src styles vendor site/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: publish-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check that the public page serves this release
+        env:
+          GAME_URL: ${{ needs.publish.outputs.url }}
+        run: |
+          python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from urllib.request import urlopen
+          from time import monotonic, sleep
+          from urllib.error import URLError
+
+          base = os.environ["GAME_URL"].rstrip("/") + "/"
+          for name in ["index.html", "src/ui/peer-link.js", "src/ui/online-room.js"]:
+              url = base if name == "index.html" else base + name
+              expected = Path(name).read_bytes()
+              deadline = monotonic() + 90
+              while True:
+                  try:
+                      with urlopen(url, timeout=15) as response:
+                          if response.read() == expected:
+                              break
+                  except URLError as exc:
+                      print(f"{url}: {exc}", flush=True)
+                  if monotonic() >= deadline:
+                      raise SystemExit(f"The published copy of {name} does not match this release")
+                  sleep(5)
+          PYTHON
+      - name: Install both browsers
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium webkit
+      - name: Play from the public site and check the clocks
+        env:
+          GAME_URL: ${{ needs.publish.outputs.url }}
+        run: |
+          python tests/browser/transports.py direct game
+          python tests/browser/transports.py relay game
+          python tests/browser/transports.py relay reconnect
+          python tests/browser/transports.py relay clock
