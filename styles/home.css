@@ -271,3 +271,9 @@
 .online-status-note.visible {
   display: block;
 }
+
+#randomRoomBtn:disabled .random-id-code {
+  font-size: 13px;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}

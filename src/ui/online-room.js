@@ -1,0 +1,272 @@
+"use strict";
+
+const OnlineRoom = (() => {
+  const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const service = local ? location.protocol + "//" + location.hostname + ":8787" :
+    "https://liquid-reversi-online.chameleonjp-lab.workers.dev";
+  const el = id => document.getElementById(id);
+  const storageKey = "liquid-reversi-seat-v1";
+  let socket, seat, latest, timer, deadline, pending = false, connected = false;
+  let started = false, attempts = 0, listRequest = 0;
+
+  const lastSeatKey = storageKey + "-recent";
+  let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
+
+  function recentSeat() {
+    try {
+      const value = JSON.parse(localStorage.getItem(lastSeatKey));
+      if (value?.expires > Date.now() && /^\d{4}$/.test(value.code) && /^seat-[a-f0-9]{32}$/.test(value.key)) return value;
+    } catch {}
+    return null;
+  }
+  function showCountdown(state) {
+    clearInterval(countdown);
+    const panel = el("reconnectPanel");
+    panel.hidden = state?.phase !== "reconnecting";
+    const clock = el("onlineTurnClock");
+    clock.hidden = state?.turnMs == null;
+    turnEndsAt = state?.phase === "playing" && !clock.hidden ? performance.now() + state.turnMs : null;
+    if (panel.hidden && clock.hidden) return;
+    const until = performance.now() + (state.remainingMs ?? 0);
+    function tick() {
+      if (!panel.hidden) {
+        const seconds = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+        el("reconnectSeconds").textContent = Language.t("reconnectSeconds", {n:seconds});
+      }
+      if (!clock.hidden) {
+        const ms = turnEndsAt == null ? state.turnMs : turnEndsAt - performance.now();
+        const secs = Math.max(0, Math.ceil(ms / 1000));
+        el("turnClockValue").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+        clock.classList.toggle("urgent", turnEndsAt != null && secs <= 10 && secs > 0);
+        if (secs === 0) GameUI.updateCanvasInteractivity();
+      }
+    }
+    tick();
+    countdown = setInterval(tick, 200);
+  }
+  function saveSeat(value) {
+    try {
+      if (value) {
+        sessionStorage.setItem(storageKey, JSON.stringify(value));
+        localStorage.setItem(lastSeatKey, JSON.stringify({...value, expires:Date.now() + 135 * 60000}));
+      } else {
+        sessionStorage.removeItem(storageKey);
+        if (seat && recentSeat()?.key === seat.key) localStorage.removeItem(lastSeatKey);
+      }
+    } catch {}
+  }
+  function notice(key) {
+    for (const id of ["onlineStatusNote", "onlineConnectionNote"]) {
+      const node = el(id);
+      node.textContent = key ? Language.t(key) : "";
+      node.classList.toggle("visible", Boolean(key));
+    }
+    el("onlineWaitSub").textContent = Language.t(key || "onlineWaitSub");
+  }
+  async function refresh() {
+    const id = ++listRequest;
+    el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
+    const button = el("randomRoomBtn");
+    button.disabled = true;
+    el("randomIdValue").textContent = "…";
+    try {
+      const response = await fetch(service + "/rooms", {cache:"no-store", signal:AbortSignal.timeout(8000)});
+      if (!response.ok) throw Error();
+      const codes = await response.json();
+      if (id !== listRequest || seat || session.gameMode !== "online") return;
+      const code = codes.find(code => /^\d{4}$/.test(code));
+      button.disabled = !code;
+      el("randomIdValue").textContent = code || Language.t("noRooms");
+    } catch {
+      if (id === listRequest) el("randomIdValue").textContent = Language.t("networkError");
+    }
+  }
+  function reset() {
+    clearTimeout(timer);
+    clearTimeout(deadline);
+    clearInterval(heartbeat);
+    showCountdown(null);
+    const old = socket;
+    socket = null;
+    if (old && old.readyState === WebSocket.OPEN && latest?.phase === "waiting")
+      old.send(JSON.stringify({type:"leave"}));
+    if (old && old.readyState < WebSocket.CLOSING) old.close();
+    saveSeat(null);
+    seat = latest = null;
+    pending = connected = started = false;
+    attempts = 0;
+    el("joinRoomBtn").disabled = false;
+    el("createRoomBtn").disabled = false;
+    notice(null);
+  }
+  function canMove() {
+    return connected && !pending && latest?.phase === "playing" &&
+      (turnEndsAt == null || performance.now() < turnEndsAt) &&
+      latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
+  }
+  function sync(animate) {
+    if (!latest || latest.phase === "waiting") return;
+    if (!started) {
+      session.boardSize = latest.board.boardSize;
+      session.humanColor = latest.color;
+      el("onlineColorModal").classList.remove("visible");
+      el("onlineWaitModal").classList.remove("visible");
+      Match.startGame();
+      started = true;
+    }
+    const board = latest.board;
+    if (session.gameState === STATE.ANIMATING) return;
+    const displayed = session.canonicalMoveLog.length;
+    if (animate && board.moveIndex === displayed + 1 && session.gameState === STATE.PLAYING) {
+      const move = board.history[displayed];
+      Match.executeMove(move.r, move.c, move.p, session.gameSessionId);
+      return;
+    }
+    if (displayed !== board.moveIndex || session.currentTurn !== board.turn) {
+      window.OthellolCore.syncFromNetworkState(board);
+    }
+    if ((latest.winner !== null || latest.reason === "abandoned") && session.gameState !== STATE.GAMEOVER) {
+      session.surrenderWinner = latest.winner;
+      Results.showResultModal();
+    }
+    GameUI.updateHud();
+    GameUI.updateCanvasInteractivity();
+  }
+  function open(action, query = "") {
+    const address = service.replace(/^http/, "ws") + "/" + action +
+      (action === "create" ? query : "/" + seat.code);
+    const endpoint = new URL(address);
+    endpoint.searchParams.set("presence", "1");
+    const ws = new WebSocket(endpoint, ["liquid-v1", seat.key]);
+    socket = ws;
+    reconnectAt = null;
+    ws.onopen = () => {
+      if (ws !== socket) return;
+      lastReply = performance.now();
+      clearInterval(heartbeat);
+      heartbeat = setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        if (performance.now() - lastReply > 22000) ws.close(4001, "reconnect");
+        else ws.send("ping");
+      }, 5000);
+    };
+    deadline = setTimeout(() => { if (socket === ws && !connected) ws.close(); }, 10000);
+    ws.onmessage = event => {
+      if (ws !== socket) return;
+      lastReply = performance.now();
+      if (event.data === "pong") return;
+      const state = JSON.parse(event.data);
+      if (state.phase === "finished") clearInterval(heartbeat);
+      showCountdown(state);
+      clearTimeout(deadline);
+      attempts = 0;
+      connected = true;
+      pending = false;
+      latest = state;
+      seat.code = state.code;
+      saveSeat(seat);
+      notice(null);
+      session.onlineRoomId = state.code;
+      if (state.phase === "waiting") {
+        session.gameState = STATE.ONLINE_WAIT;
+        el("onlineColorModal").classList.remove("visible");
+        el("onlineWaitRoomId").textContent = Language.t("onlineRoomIdLine", {id:state.code});
+        el("onlineWaitModal").classList.add("visible");
+      } else sync(true);
+    };
+    ws.onclose = event => {
+      if (ws !== socket) return;
+      clearTimeout(deadline);
+      clearInterval(heartbeat);
+      showCountdown(null);
+      connected = pending = false;
+      GameUI.updateCanvasInteractivity();
+      if (latest?.phase === "finished") return;
+      attempts++;
+      if (event.code === 4004 || event.code === 4002 || !seat.code || (!latest && action === "join" && attempts > 3)) {
+        const message = event.code === 4004 ? "roomUnavailable" : "networkError";
+        // Another tab has resumed this seat and owns the shared recovery record.
+        if (event.code === 4002) seat = null;
+        Match.returnToHome();
+        notice(message);
+        return;
+      }
+      notice("connecting");
+      // If the initial join reply was lost, the same seat may claim its place again.
+      const retry = () => open(action === "join" && !latest ? "join" : "resume");
+      reconnectAt = retry;
+      timer = setTimeout(retry, Math.min(3000, 500 * 2 ** Math.min(attempts, 3)));
+    };
+  }
+  function begin(action, code, color) {
+    if (seat) return;
+    if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
+    if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
+    LiquidAudio.ensureAudio();
+    seat = {code, key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      n => n.toString(16).padStart(2,"0")).join("")};
+    ++listRequest;
+    el("resumeOnlineBtn").hidden = true;
+    el("joinRoomBtn").disabled = el("createRoomBtn").disabled = el("randomRoomBtn").disabled = true;
+    el("onlineColorModal").classList.remove("visible");
+    notice("connecting");
+    open(action, "?size=" + session.boardSize + "&color=" + color);
+  }
+  function bind() {
+    const retryNow = () => {
+      if (seat && reconnectAt && socket?.readyState === WebSocket.CLOSED) {
+        clearTimeout(timer);
+        reconnectAt();
+      }
+    };
+    window.addEventListener("online", retryNow);
+    window.addEventListener("offline", () => {
+      if (socket?.readyState === WebSocket.OPEN) socket.close(4001, "offline");
+    });
+    el("resumeOnlineBtn").onclick = () => {
+      const saved = recentSeat();
+      if (saved && !seat) resume(saved);
+    };
+    el("roomIdInput").addEventListener("input", e => {
+      e.target.value = e.target.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0,4);
+    });
+    el("roomIdInput").addEventListener("keydown", e => { if (e.key === "Enter") el("joinRoomBtn").click(); });
+    el("createRoomBtn").onclick = () => el("onlineColorModal").classList.add("visible");
+    el("onlinePickBlackBtn").onclick = () => begin("create", null, 1);
+    el("onlinePickWhiteBtn").onclick = () => begin("create", null, 0);
+    el("onlineCancelColorBtn").onclick = () => el("onlineColorModal").classList.remove("visible");
+    el("onlineWaitHomeBtn").onclick = Match.returnToHome;
+    el("joinRoomBtn").onclick = () => begin("join", el("roomIdInput").value);
+    el("randomRoomBtn").onclick = () => begin("join", el("randomIdValue").textContent);
+    el("refreshRandomIdBtn").onclick = refresh;
+  }
+  function restore() {
+    let saved;
+    try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
+    if (!saved || !/^\d{4}$/.test(saved.code) || !/^seat-[a-f0-9]{32}$/.test(saved.key)) return;
+    resume(saved);
+  }
+  function resume(saved) {
+    seat = {code:saved.code, key:saved.key};
+    ++listRequest;
+    el("resumeOnlineBtn").hidden = true;
+    el("randomRoomBtn").disabled = true;
+    session.gameMode = "online";
+    GameUI.refreshHomeSelections();
+    el("joinRoomBtn").disabled = el("createRoomBtn").disabled = true;
+    notice("connecting");
+    open("resume");
+  }
+  function move(r, c) {
+    if (!canMove() || socket.readyState !== WebSocket.OPEN) return;
+    pending = true;
+    socket.send(JSON.stringify({type:"move", r, c, index:latest.board.moveIndex}));
+    GameUI.updateCanvasInteractivity();
+  }
+  function resign() {
+    if (connected && latest?.phase === "playing" && socket.readyState === WebSocket.OPEN)
+      socket.send(JSON.stringify({type:"resign"}));
+  }
+  return {bind, restore, refresh, reset, move, resign, canMove,
+    get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
+})();

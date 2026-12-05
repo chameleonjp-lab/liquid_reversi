@@ -273,3 +273,48 @@
   0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.96; }
   50% { transform: translateX(-50%) scale(1.03); opacity: 1; }
 }
+
+.turn-pill.online-your-turn { background: #ffdf48; color: #111; }
+.turn-pill.online-their-turn { background: #a91c32; color: white; }
+.turn-pill.online-your-turn, .turn-pill.online-their-turn { padding: 4px 9px; border-radius: 12px; }
+#pcShortcutHint[hidden], #restartBtn[hidden], #playAgainBtn[hidden] { display: none; }
+
+#reconnectPanel {
+  position: fixed;
+  z-index: 210;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 18px;
+  border: 1px solid #f4cb66;
+  border-radius: 12px;
+  background: #1d231f;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}
+#reconnectSeconds { display: block; color: #ffdf72; font-variant-numeric: tabular-nums; }
+#reconnectPanel[hidden], #resumeOnlineBtn[hidden] { display: none; }
+
+#onlineTurnClock {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: #14261e;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+#turnClockValue { font-size: 1.25em; }
+#onlineTurnClock.urgent {
+  background: #a1142a;
+  animation: turn-clock-pulse 1s steps(1, end) infinite;
+}
+@keyframes turn-clock-pulse { 50% { background: #e43745; } }
+@media (prefers-reduced-motion: reduce) {
+  #onlineTurnClock.urgent { animation: none; }
+}
+#gameHud:has(#onlineTurnClock:not([hidden])) .hud-status { pointer-events: none; }

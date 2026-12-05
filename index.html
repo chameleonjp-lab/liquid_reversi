@@ -56,19 +56,20 @@
     </div>
 
     <div id="onlineSection">
+      <button id="resumeOnlineBtn" type="button" class="game-btn online-create-btn" hidden>前の対局に戻る</button>
       <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
       <div class="online-row">
         <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
         <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
       </div>
       <div class="online-row">
-        <div class="random-id-box">
-          <span id="randomIdLabel" class="random-id-label">ランダムID</span>
-          <span id="randomIdValue" class="random-id-code">4829</span>
-        </div>
+        <button id="randomRoomBtn" type="button" class="game-btn random-id-box" disabled>
+          <span id="randomIdLabel" class="random-id-label">空きルーム</span>
+          <span id="randomIdValue" class="random-id-code">…</span>
+        </button>
         <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
       </div>
-      <div id="onlineStatusNote" class="online-status-note"></div>
+      <div role="status" id="onlineStatusNote" class="online-status-note"></div>
     </div>
 
     <div id="cpuDiffSection">
@@ -113,9 +114,11 @@
       <button id="pauseBtn" class="game-btn hud-btn hud-icon-btn" aria-label="一時停止"><svg class="liquid-pause-svg" viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="pauseLiqGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#a7f3d0"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><rect x="4.2" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/><rect x="11.4" y="3.2" width="4.4" height="13.6" rx="2.2" fill="url(#pauseLiqGrad)"/></svg></button>
     </div>
   </div>
+  <div id="onlineTurnClock" role="timer" hidden><span id="turnClockLabel">持ち時間</span> <strong id="turnClockValue"></strong></div>
+  <div id="onlineConnectionNote" class="online-status-note" role="status"></div>
   <div class="hud-card hud-status">
     <div class="turn-line">
-      <div class="turn-pill">
+      <div class="turn-pill" aria-live="polite">
         <span id="turnDot" class="ink-dot black"></span>
         <span id="turnText">黒インクの番</span>
       </div>
@@ -130,6 +133,11 @@
     </div>
     <div id="pcShortcutHint" class="pc-shortcut-hint">PC操作: クリックで滴下 ・ [V] 視点切替 ・ [P] %表示 ・ [R] ルール ・ [Esc] 一時停止</div>
   </div>
+</div>
+
+<div id="reconnectPanel" hidden>
+  <span id="reconnectLabel" role="status">相手の再接続を待っています</span>
+  <strong id="reconnectSeconds" role="timer"></strong>
 </div>
 
 <!-- Result Wait Guide Banner -->
@@ -273,7 +281,7 @@
 <script defer src="./src/ui/hud.js"></script>
 <script defer src="./src/game/match.js"></script>
 <script defer src="./src/ui/results.js"></script>
-<script defer src="./src/ui/room-preview.js"></script>
+<script defer src="./src/ui/online-room.js"></script>
 <script defer src="./src/ui/controls.js"></script>
 <script defer src="./src/game/snapshots.js"></script>
 <script defer src="./src/main.js"></script>

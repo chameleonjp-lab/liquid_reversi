@@ -65,6 +65,7 @@ const Match = (function () {
   }
 
   function returnToHome() {
+    if (session.gameMode === "online") OnlineRoom.reset();
     LiquidAudio.stopResultAudio();
     session.gameSessionId++;
     clearPendingTimers();
@@ -85,6 +86,7 @@ const Match = (function () {
     GameUI.updateCanvasInteractivity();
     BoardView.updateCellLabels();
     GameUI.refreshHomeSelections();
+    if (session.gameMode === "online") OnlineRoom.refresh();
   }
 
   function scheduleCpuTurn(sessionId) {
@@ -146,6 +148,7 @@ const Match = (function () {
 
     var stats = BoardRules.computeBoardStats(session.board, N);
     if (stats.remaining === 0) {
+      if (session.gameMode === "online") session.currentTurn = 1 - anim.player;
       session.gameState = STATE.RESULT_WAIT;
       GameUI.updateHud();
       GameUI.updateCanvasInteractivity();

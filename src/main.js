@@ -29,6 +29,7 @@
       console.error("[LiquidOthello] Three.js init error:", threeErr);
     }
 
+    OnlineRoom.restore();
     requestAnimationFrame(BoardView.animate);
   }
 
