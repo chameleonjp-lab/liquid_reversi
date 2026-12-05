@@ -83,12 +83,13 @@ def connected(page):
         raise
 
 
-def game(a,b,direct):
+def game(a,b,direct,listed=False):
     def check(n, host, guest):
         if n == 1:
             for page in (host,guest):
                 assert page.evaluate("wire.board.includes(1) && !wire.receipts.length")
-                page.evaluate("wire.release()")
+                if direct:
+                    page.evaluate("wire.release()")
             if direct:
                 connected(host)
                 connected(guest)
@@ -100,9 +101,10 @@ def game(a,b,direct):
                     assert sorted(wire["recv"]+wire["sent"]) == list(range(1,32)),wire
                     assert wire["sync"] == 0 and max(wire["board"]) == 1,wire
                 else:
+                    assert not wire["recv"] and not wire["sent"],wire
                     assert all(i in wire["board"] for i in range(33)),wire
             print("Verified actual direct moves:" ,31 if direct else 0, "of 32",flush=True)
-    online.play(a,b,listed=not direct,host_black=True,after_move=check)
+    online.play(a,b,listed=listed,host_black=True,after_move=check)
 
 
 def loss(a,b):
@@ -146,8 +148,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         c=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox','--enable-unsafe-swiftshader','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
         w=pw.webkit.launch()
-        a=Browser(c,hold=direct and scenario=='game')
-        b=Browser(w,relay=not direct)
+        a=Browser(c,hold=scenario=='game')
+        b=Browser(w,relay=not direct and scenario!='game')
         def check_route(*pages):
             for page in pages:
                 if direct:
@@ -156,7 +158,9 @@ if __name__ == "__main__":
                     assert page.evaluate('wire.channels.length') == 0
 
         if scenario=='game':
-            game(a,b,direct)
+            # On public sites join only the room created by this test.
+            use_list = not direct and not os.getenv("GAME_URL")
+            game(a,b,direct,listed=use_list)
         elif scenario=='loss':
             loss(a,b)
         elif scenario=='reconnect':
