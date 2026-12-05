@@ -33,6 +33,39 @@ jobs:
         with:
           path: site
 
+  room-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install test browsers and local Worker runtime
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium webkit
+          npm install --prefix "$RUNNER_TEMP/liquid-worker" wrangler@4.171.0
+      - name: Check gestures, room reuse, both transports and all three clocks
+        run: |
+          python -m http.server 5173 --bind 127.0.0.1 > "$RUNNER_TEMP/game.log" 2>&1 &
+          server=$!
+          "$RUNNER_TEMP/liquid-worker/node_modules/.bin/wrangler" dev --local --ip 127.0.0.1 --port 8787 --var ALLOWED_ORIGIN:http://127.0.0.1:5173 > "$RUNNER_TEMP/worker.log" 2>&1 &
+          worker=$!
+          trap 'kill "$server" "$worker" 2>/dev/null || true' EXIT
+          curl -fsS --retry 25 --retry-all-errors --retry-delay 1 -H 'Origin: http://127.0.0.1:5173' http://127.0.0.1:8787/rooms
+          python tests/browser/home_gestures.py
+          python tests/browser/room_edges.py
+          python tests/browser/transports.py direct game
+          python tests/browser/transports.py relay game
+          python tests/browser/transports.py relay clock
+
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build

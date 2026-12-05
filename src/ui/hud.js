@@ -91,7 +91,7 @@ const GameUI = (function () {
     document.getElementById("restartBtn").hidden = online;
     document.getElementById("playAgainBtn").hidden = online;
     document.getElementById("stayRoomBtn").hidden = !online || !OnlineRoom.canStay();
-    if (online && OnlineRoom.canStay()) document.getElementById("stayRoomBtn").disabled = false;
+    document.getElementById("stayRoomBtn").disabled = online && OnlineRoom.stayPending;
     document.getElementById("retireBtn").textContent = Language.t(online && OnlineRoom.isGuest ? "resignExit" : "retire");
     if (finished) {
       turnDot.className = "ink-dot " + (stats.blackPct >= stats.whitePct ? "black" : "white");

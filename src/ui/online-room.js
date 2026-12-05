@@ -14,6 +14,7 @@ const OnlineRoom = (() => {
 
   let directMove, receipt, recoveryTimer;
   let warningTurn, lowestAlertSecond = 11;
+  let leaving = false, leaveTimer;
   function sendControl(message) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
@@ -101,8 +102,10 @@ const OnlineRoom = (() => {
       lowestAlertSecond = 11;
     }
     const frame = el("turnWarningFrame");
-    clock.classList.remove("urgent", "critical");
-    frame.hidden = true;
+    if (turnEndsAt == null) {
+      clock.classList.remove("urgent", "critical");
+      frame.hidden = true;
+    }
     if (panel.hidden && clock.hidden) return;
     const until = performance.now() + (state.remainingMs ?? 0);
     function tick() {
@@ -179,7 +182,8 @@ const OnlineRoom = (() => {
     if (old && old.readyState < WebSocket.CLOSING) old.close();
     saveSeat(null);
     seat = latest = null;
-    pending = connected = started = false;
+    clearTimeout(leaveTimer);
+    leaving = pending = connected = started = false;
     attempts = 0;
     warningTurn = null;
     el("joinRoomBtn").disabled = false;
@@ -187,7 +191,7 @@ const OnlineRoom = (() => {
     notice(null);
   }
   function canMove() {
-    return connected && !pending && latest?.phase === "playing" &&
+    return connected && !pending && !leaving && latest?.phase === "playing" &&
       (turnEndsAt == null || performance.now() < turnEndsAt) &&
       latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
   }
@@ -245,6 +249,10 @@ const OnlineRoom = (() => {
       lastReply = performance.now();
       if (event.data === "pong") return;
       const state = JSON.parse(event.data);
+      if (leaving && state.phase === "finished") {
+        Match.returnToHome();
+        return;
+      }
       if (state.type === "signal") { peer.signal(state); return; }
       if (state.type === "receipt") {
         receipt = {state, arrived:performance.now()};
@@ -256,6 +264,7 @@ const OnlineRoom = (() => {
     };
     ws.onclose = event => {
       if (ws !== socket) return;
+      if (leaving) { Match.returnToHome(); return; }
       peer.setRoom(null);
       clearDelivery();
       clearTimeout(deadline);
@@ -361,13 +370,20 @@ const OnlineRoom = (() => {
   }
   function resign() {
     if (!seat || !["playing", "reconnecting"].includes(latest?.phase)) return;
+    if (leaving) return;
+    if (seat.role === "guest") {
+      if (!connected || socket?.readyState !== WebSocket.OPEN) { Match.returnToHome(); return; }
+      // Allow the referee to acknowledge the resignation before closing the socket.
+      leaving = true;
+      leaveTimer = setTimeout(Match.returnToHome, 2000);
+    }
     sendControl({type:"resign"});
-    if (seat.role === "guest") Match.returnToHome();
   }
   function canStay() {
     return latest?.phase === "finished" && latest.role === "host" && Boolean(latest.round);
   }
   return {bind, restore, refresh, reset, move, resign, canMove, canStay,
+    get stayPending() { return Boolean(seat?.again); },
     get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
 })();

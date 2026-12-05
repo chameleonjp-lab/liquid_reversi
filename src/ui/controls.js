@@ -7,8 +7,12 @@ const Controls = (function () {
     };
     for (const type of ["touchstart", "touchmove"])
       document.addEventListener(type, blockPinch, {passive:false, capture:true});
-    for (const type of ["gesturestart", "gesturechange"])
+    for (const type of ["gesturestart", "gesturechange", "gestureend"])
       document.addEventListener(type, event => event.preventDefault(), {passive:false});
+
+    document.addEventListener("wheel", event => {
+      if (event.ctrlKey) event.preventDefault();
+    }, {passive:false});
 
     // Global button liquid ripple + Home background interactive wave
     var isHomePointerDown = false;
