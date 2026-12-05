@@ -2,8 +2,8 @@
 
 Language.packs["th"] = {
   "native": "ไทย",
-  "docTitle": "Othellol Water — โอเทลโล่ของเหลว 3D",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — โอเทลโล่ของเหลว 3D",
+  "title": "Liquid Reversi",
   "subtitle": "โอเทลโล่ของเหลว 3D ที่หมึกดำและขาวหลอมรวมกัน",
   "secBoardSize": "ขนาดกระดาน",
   "sizeSub6": "36 ช่อง · เร็ว",
@@ -43,7 +43,7 @@ Language.packs["th"] = {
   "resume": "เล่นต่อ",
   "restart": "เริ่มใหม่",
   "retire": "ยอมแพ้",
-  "rulesTitle": "กติกา Othellol Water",
+  "rulesTitle": "กติกา Liquid Reversi",
   "rules": [
     [
       "ฝ่ายดำเริ่มก่อน ",

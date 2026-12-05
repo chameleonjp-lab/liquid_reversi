@@ -112,6 +112,11 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
+#homeScreen .game-btn:not(.liquid-pill-active, .liquid-ink-black-active, .liquid-ink-white-active, .start-btn) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .opt-btn {
   padding: 10px 6px;
   display: flex;

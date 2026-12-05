@@ -2,8 +2,8 @@
 
 Language.packs["vi"] = {
   "native": "Tiếng Việt",
-  "docTitle": "Othellol Water — Cờ Lật Chất Lỏng 3D",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — Cờ Lật Chất Lỏng 3D",
+  "title": "Liquid Reversi",
   "subtitle": "Cờ lật chất lỏng 3D hòa quyện mực đen và trắng",
   "secBoardSize": "Kích thước bàn",
   "sizeSub6": "36 ô · Nhanh",
@@ -43,7 +43,7 @@ Language.packs["vi"] = {
   "resume": "Tiếp tục",
   "restart": "Chơi lại từ đầu",
   "retire": "Đầu hàng",
-  "rulesTitle": "Luật chơi Othellol Water",
+  "rulesTitle": "Luật chơi Liquid Reversi",
   "rules": [
     [
       "Đen đi trước. ",

@@ -2,8 +2,8 @@
 
 Language.packs["it"] = {
   "native": "Italiano",
-  "docTitle": "Othellol Water — Othello Fluido 3D",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — Othello Fluido 3D",
+  "title": "Liquid Reversi",
   "subtitle": "Othello fluido 3D dove inchiostro nero e bianco si fondono",
   "secBoardSize": "Dimensione tavola",
   "sizeSub6": "36 celle · Veloce",
@@ -43,7 +43,7 @@ Language.packs["it"] = {
   "resume": "Riprendi",
   "restart": "Ricomincia",
   "retire": "Arrenditi",
-  "rulesTitle": "Regole di Othellol Water",
+  "rulesTitle": "Regole di Liquid Reversi",
   "rules": [
     [
       "Il nero inizia. ",

@@ -2,8 +2,8 @@
 
 Language.packs["en"] = {
   "native": "English",
-  "docTitle": "Othellol Water — 3D Fluid Othello",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D Fluid Othello",
+  "title": "Liquid Reversi",
   "subtitle": "3D Fluid Othello where black & white inks blend",
   "secBoardSize": "Board Size",
   "sizeSub6": "36 cells · Quick",
@@ -43,7 +43,7 @@ Language.packs["en"] = {
   "resume": "Resume Game",
   "restart": "Restart Match",
   "retire": "Surrender",
-  "rulesTitle": "Othellol Water Rules",
+  "rulesTitle": "Liquid Reversi Rules",
   "rules": [
     [
       "Black goes first. ",

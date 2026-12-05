@@ -27,7 +27,7 @@ jobs:
       - name: Collect browser files
         run: |
           mkdir site
-          cp -R index.html src styles vendor site/
+          cp -R index.html src styles vendor assets site/
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
@@ -73,7 +73,7 @@ jobs:
           from urllib.error import URLError
 
           base = os.environ["GAME_URL"].rstrip("/") + "/"
-          for name in ["index.html", "src/ui/peer-link.js", "src/ui/online-room.js"]:
+          for name in ["index.html", "assets/liquid-reversi-share.jpg", "src/ui/peer-link.js", "src/ui/online-room.js"]:
               url = base if name == "index.html" else base + name
               expected = Path(name).read_bytes()
               deadline = monotonic() + 90

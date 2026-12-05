@@ -2,8 +2,8 @@
 
 Language.packs["zh-TW"] = {
   "native": "繁體中文",
-  "docTitle": "Othellol Water — 3D流體黑白棋",
-  "title": "Othellol Water",
+  "docTitle": "Liquid Reversi — 3D流體黑白棋",
+  "title": "Liquid Reversi",
   "subtitle": "黑墨與白墨交融的3D流體黑白棋",
   "secBoardSize": "棋盤尺寸",
   "sizeSub6": "36格·輕鬆",
@@ -43,7 +43,7 @@ Language.packs["zh-TW"] = {
   "resume": "返回遊戲",
   "restart": "重新開始",
   "retire": "投降",
-  "rulesTitle": "Othellol Water 規則",
+  "rulesTitle": "Liquid Reversi 規則",
   "rules": [
     [
       "黑方先手。",

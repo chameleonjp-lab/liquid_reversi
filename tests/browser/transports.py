@@ -65,12 +65,18 @@ PROBE = r"""
 class Browser:
     def __init__(self, engine, relay=False, hold=False):
         self.engine = engine
+        self.play_starts = []
         self.script = (PROBE.replace("HOLD", json.dumps(hold))
                        .replace("RELAY", json.dumps(relay))
                        .replace("STUN", json.dumps(os.getenv("TEST_STUN_URL"))))
 
     def new_context(self, **kwargs):
         context = self.engine.new_context(**kwargs)
+        # Published-site smoke matches must not change the public play total.
+        def record_start(route):
+            self.play_starts.append(route.request.post_data_json)
+            route.fulfill(json=True)
+        context.route("https://mlpnjgezrnhdxsxolyzj.supabase.co/rest/v1/rpc/lab_record_play_start_v1", record_start)
         context.add_init_script(self.script)
         return context
 
@@ -105,6 +111,9 @@ def game(a,b,direct,listed=False):
                     assert all(i in wire["board"] for i in range(33)),wire
             print("Verified actual direct moves:" ,31 if direct else 0, "of 32",flush=True)
     online.play(a,b,listed=listed,host_black=True,after_move=check)
+    if online.HOME.startswith("https://chameleonjp-lab.github.io/"):
+        assert len(a.play_starts) == 1 and not b.play_starts
+        assert a.play_starts[0]["p_game_slug"] == "liquid_reversi"
 
 
 def loss(a,b):
