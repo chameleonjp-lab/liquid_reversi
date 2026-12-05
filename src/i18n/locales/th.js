@@ -3,7 +3,6 @@
 Language.packs["th"] = {
   "shareMe": "ฉัน",
   "shareOpponent": "คู่แข่ง",
-  "shareCpuName": "ชิซึคุ",
   "shareSide": "{color} ({player})",
   "shareWin": "{side}ชนะ!",
   "shareResult": "แชร์บน X",

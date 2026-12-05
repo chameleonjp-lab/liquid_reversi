@@ -3,7 +3,6 @@
 Language.packs["pt"] = {
   "shareMe": "Eu",
   "shareOpponent": "Adversário",
-  "shareCpuName": "Shizuku",
   "shareSide": "{color} ({player})",
   "shareWin": "{side} venceu!",
   "shareResult": "Compartilhar no X",

@@ -18,19 +18,17 @@ const ResultsShare = (function () {
     button.disabled = false;
   }
 
-  function prepare(blackRatio, winner) {
+  function prepare(blackRatio, winner, cpuLabel) {
     clear();
     const title = Language.t("title");
     const mode = document.getElementById("resultMeta").textContent;
-    const hasPlayerSide = session.gameMode === "cpu" || session.gameMode === "online";
-    const opponent = Language.t(session.gameMode === "cpu" ? "shareCpuName" : "shareOpponent");
+    const opponent = cpuLabel ?? Language.t("shareOpponent");
     const sides = ["whiteShort", "blackShort"].map((key, index) => {
       const color = Language.t(key);
-      if (!hasPlayerSide) return color;
       const player = session.humanColor === index ? Language.t("shareMe") : opponent;
       return Language.t("shareSide", {color, player});
     });
-    const outcome = hasPlayerSide && winner !== null ? Language.t("shareWin", {side:sides[winner]}) :
+    const outcome = winner !== null ? Language.t("shareWin", {side:sides[winner]}) :
       document.getElementById("resultTitle").textContent;
     const scores = [sides[1] + " " + document.getElementById("resultBlackVal").textContent,
       sides[0] + " " + document.getElementById("resultWhiteVal").textContent];

@@ -3,7 +3,6 @@
 Language.packs["ko"] = {
   "shareMe": "나",
   "shareOpponent": "상대",
-  "shareCpuName": "시즈쿠",
   "shareSide": "{color}({player})",
   "shareWin": "{side} 승리!",
   "shareResult": "X에 공유",

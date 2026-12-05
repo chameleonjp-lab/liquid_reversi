@@ -3,7 +3,6 @@
 Language.packs["zh-TW"] = {
   "shareMe": "我",
   "shareOpponent": "對手",
-  "shareCpuName": "Shizuku",
   "shareSide": "{color}（{player}）",
   "shareWin": "{side}獲勝",
   "shareResult": "分享到 X",

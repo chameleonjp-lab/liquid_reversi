@@ -3,7 +3,6 @@
 Language.packs["vi"] = {
   "shareMe": "Tôi",
   "shareOpponent": "Đối thủ",
-  "shareCpuName": "Shizuku",
   "shareSide": "{color} ({player})",
   "shareWin": "{side} thắng!",
   "shareResult": "Chia sẻ lên X",

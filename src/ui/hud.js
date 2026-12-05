@@ -57,7 +57,7 @@ const GameUI = (function () {
     var isCpu = session.gameMode === "cpu";
     var isOnline = session.gameMode === "online";
     document.getElementById("cpuDiffSection").style.display = isCpu ? "block" : "none";
-    document.getElementById("playerColorSection").style.display = isCpu ? "block" : "none";
+    document.getElementById("playerColorSection").style.display = isOnline ? "none" : "block";
     var onlineSec = document.getElementById("onlineSection");
     if (onlineSec) onlineSec.style.display = isOnline ? "block" : "none";
     var startBtnEl = document.getElementById("startGameBtn");

@@ -24,11 +24,12 @@ const Results = (function () {
     var surrSuffix = reason === "clock" ? (" · " + Language.t("turnTimeout") + " (0:00)") :
       reason === "disconnect" || reason === "abandoned" ? (" · " + Language.t("disconnectTag")) :
       session.surrenderWinner !== null ? (" · " + Language.t("surrenderedTag")) : "";
-    if (session.gameMode === "cpu") {
-      var diffText = Language.t("cpuTag", { diff: Language.getDiffName(session.cpuDifficulty) });
-      metaEl.textContent = diffText + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
-      bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : diffText) + ")";
-      wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : diffText) + ")";
+    const cpuLabel = session.gameMode === "cpu"
+      ? Language.t("cpuTag", {diff: Language.getDiffName(session.cpuDifficulty)}) : null;
+    if (cpuLabel !== null) {
+      metaEl.textContent = cpuLabel + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
+      bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : cpuLabel) + ")";
+      wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : cpuLabel) + ")";
     } else {
       metaEl.textContent = Language.t(session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
       bLabel.textContent = Language.t("blackInk");
@@ -38,7 +39,7 @@ const Results = (function () {
 
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
-    ResultsShare.prepare(stats.blackPct / 100, winner);
+    ResultsShare.prepare(stats.blackPct / 100, winner, cpuLabel);
     return winner;
   }
 

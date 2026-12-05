@@ -32,7 +32,9 @@ def check(browser):
     page.goto(HOME)
     page.locator('[data-size="6"]').tap()
     page.locator('[data-mode="pvp"]').tap()
+    page.locator('[data-color="0"]').tap()
     page.locator("#startGameBtn").tap()
+    assert page.evaluate("session.humanColor === 0 && session.currentTurn === 1")
     if not page.evaluate("session.isTopDownView"):
         page.locator("#viewToggleBtn").tap()
     page.wait_for_function("""() => {
@@ -83,7 +85,9 @@ def check(browser):
         "liquid-reversi-result.png", "image/png", 720, 884
     )
     assert payload["light"] > 4000 and payload["darkInk"] > 4000, payload
-    assert page.locator("#resultTitle").inner_text() in payload["text"]
+    result_titles = {"白の勝ち": "白（私）の勝ち", "黒の勝ち": "黒（相手）の勝ち", "引き分け": "引き分け"}
+    assert result_titles[page.locator("#resultTitle").inner_text()] in payload["text"]
+    assert "黒（相手）" in payload["text"] and "白（私）" in payload["text"]
     assert page.locator("#resultBlackVal").inner_text() in payload["text"]
     assert page.locator("#resultWhiteVal").inner_text() in payload["text"]
     canonical = page.locator('link[rel="canonical"]').get_attribute("href")
@@ -122,11 +126,11 @@ def check(browser):
 
 def check_player_labels(page, share):
     cases = [
-        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（シズク）", "白（私）"),
-        ("cpu", 1, 0.75, 0, None, "白（シズク）の勝ち", "黒（私）", "白（シズク）"),
+        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（最強 CPU）", "白（私）"),
+        ("cpu", 1, 0.75, 0, None, "白（最強 CPU）の勝ち", "黒（私）", "白（最強 CPU）"),
         ("online", 1, 0.25, 1, "clock", "黒（私）の勝ち", "黒（私）", "白（相手）"),
         ("online", 0, 0.25, 1, "clock", "黒（相手）の勝ち", "黒（相手）", "白（私）"),
-        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（シズク）"),
+        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（最強 CPU）"),
         ("online", 0, 0.25, None, "abandoned", "対局不成立", "黒（相手）", "白（私）"),
     ]
     for mode, color, ratio, winner, reason, outcome, black, white in cases:
