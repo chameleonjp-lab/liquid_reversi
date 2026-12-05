@@ -59,14 +59,14 @@ Language.packs["id"] = {
     ],
     [
       "Permainan daring dimulai saat dua pemain masuk ke ruang dengan kode empat angka yang sama. ",
-      "Permainan dimulai saat dua pemain masuk ke ruang berkode empat angka. Batas setiap giliran adalah 20 detik untuk semua ukuran papan. Jika waktu habis, kamu kalah. Bunyi peringatan terdengar tiap detik selama 10 detik terakhir. Dalam 5 detik terakhir, jam dan tepi layar berkedip merah."
+      "Batas setiap giliran adalah 20 detik untuk semua ukuran papan. Jika waktu habis, kamu kalah. Bunyi peringatan terdengar tiap detik selama 10 detik terakhir. Dalam 5 detik terakhir, jam dan tepi layar berkedip merah."
     ],
     [
       "Jika terputus, kamu punya 60 detik untuk kembali. ",
       "Jika tab tertutup, pilih “Kembali ke pertandingan sebelumnya”. Jika kamu terlambat kembali, pemain yang masih di ruangan menang."
     ],
     [
-      "Tetap di ruang atau keluar",
+      "Tetap di ruang atau keluar. ",
       "Setelah permainan berakhir, pembuat ruang dapat menunggu lawan berikutnya dengan kode yang sama. Tamu dapat menyerah dan keluar meski sedang menunggu pembuat ruang tersambung kembali."
     ]
   ],

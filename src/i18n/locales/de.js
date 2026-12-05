@@ -59,14 +59,14 @@ Language.packs["de"] = {
     ],
     [
       "Online geht es los, sobald beide im Raum mit dem vierstelligen Code sind. ",
-      "Das Spiel beginnt, sobald zwei Personen im Raum mit dem vierstelligen Code sind. Auf jedem Brett bleiben 20 Sekunden pro Zug. Wer die Zeit überschreitet, verliert. In den letzten 10 Sekunden ertönt jede Sekunde ein Ton. In den letzten 5 Sekunden blinken Uhr und Bildschirmrand rot."
+      "Auf jedem Brett bleiben 20 Sekunden pro Zug. Wer die Zeit überschreitet, verliert. In den letzten 10 Sekunden ertönt jede Sekunde ein Ton. In den letzten 5 Sekunden blinken Uhr und Bildschirmrand rot."
     ],
     [
       "Nach einem Verbindungsabbruch hast du 60 Sekunden für die Rückkehr. ",
       "Hast du den Tab geschlossen, wähle „Zur letzten Partie zurück“. Kommst du zu spät, gewinnt die Person, die im Raum geblieben ist."
     ],
     [
-      "Bleiben oder gehen",
+      "Bleiben oder gehen. ",
       "Nach der Partie kann der Gastgeber unter demselben Raumcode auf den nächsten Gegner warten. Der Gast kann aufgeben und den Raum verlassen, auch während er auf die Rückkehr des Gastgebers wartet."
     ]
   ],

@@ -59,14 +59,14 @@ Language.packs["es"] = {
     ],
     [
       "La partida en línea empieza cuando los dos entran en la sala de cuatro cifras. ",
-      "La partida empieza cuando hay dos jugadores en la sala de cuatro dígitos. Cada turno dura 20 segundos en todos los tableros. Si se acaba el tiempo, pierdes. Oirás un pitido cada segundo durante los últimos 10. En los últimos 5 segundos, el reloj y el borde de la pantalla parpadean en rojo."
+      "Cada turno dura 20 segundos en todos los tableros. Si se acaba el tiempo, pierdes. Oirás un pitido cada segundo durante los últimos 10. En los últimos 5 segundos, el reloj y el borde de la pantalla parpadean en rojo."
     ],
     [
       "Tienes 60 segundos para volver si se corta la conexión. ",
       "Si cerraste la pestaña, elige «Volver a la partida anterior». Si no vuelves a tiempo, gana quien siga en la sala."
     ],
     [
-      "Quedarse o salir",
+      "Quedarse o salir. ",
       "Al terminar, quien creó la sala puede esperar a otro jugador con el mismo código. El invitado puede rendirse y salir incluso mientras espera la reconexión del anfitrión."
     ]
   ],

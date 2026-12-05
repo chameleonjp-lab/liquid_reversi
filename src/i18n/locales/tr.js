@@ -59,14 +59,14 @@ Language.packs["tr"] = {
     ],
     [
       "Çevrimiçi maç iki oyuncu da dört haneli kodla aynı odaya girince başlar. ",
-      "Dört haneli kodla odaya iki kişi girince oyun başlar. Her tahta boyutunda hamle süresi 20 saniyedir. Süren dolarsa kaybedersin. Son 10 saniyede her saniye bir uyarı sesi duyulur. Son 5 saniyede sayaç ve ekran kenarları kırmızı yanıp söner."
+      "Her tahta boyutunda hamle süresi 20 saniyedir. Süren dolarsa kaybedersin. Son 10 saniyede her saniye bir uyarı sesi duyulur. Son 5 saniyede sayaç ve ekran kenarları kırmızı yanıp söner."
     ],
     [
       "Bağlantı kesilirse geri dönmek için 60 saniyeniz var. ",
       "Sekmeyi kapattıysanız “Önceki maça dön” seçeneğini kullanın. Zamanında dönemezseniz odada kalan oyuncu kazanır."
     ],
     [
-      "Odada kalma ve çıkma",
+      "Odada kalma ve çıkma. ",
       "Oyundan sonra odayı kuran kişi aynı kodla yeni bir rakip bekleyebilir. Katılan oyuncu, oda sahibinin yeniden bağlanmasını beklerken de pes edip çıkabilir."
     ]
   ],

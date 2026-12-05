@@ -59,14 +59,14 @@ Language.packs["it"] = {
     ],
     [
       "Online si inizia in due, in una stanza con codice a quattro cifre. ",
-      "La partita inizia quando due persone entrano nella stanza con il codice di quattro cifre. Ogni turno dura 20 secondi su qualsiasi tabellone. Chi esaurisce il tempo perde. Negli ultimi 10 secondi si sente un segnale al secondo. Negli ultimi 5 il timer e i bordi dello schermo lampeggiano in rosso."
+      "Ogni turno dura 20 secondi su qualsiasi tabellone. Chi esaurisce il tempo perde. Negli ultimi 10 secondi si sente un segnale al secondo. Negli ultimi 5 il timer e i bordi dello schermo lampeggiano in rosso."
     ],
     [
       "Hai 60 secondi per ricollegarti. ",
       "Se hai chiuso la scheda, scegli «Torna alla partita precedente». Se non torni in tempo, vince chi è rimasto nella stanza."
     ],
     [
-      "Restare o uscire",
+      "Restare o uscire. ",
       "A fine partita chi ha creato la stanza può aspettare un altro avversario con lo stesso codice. Chi è entrato può arrendersi e uscire anche mentre aspetta che il padrone della stanza si ricolleghi."
     ]
   ],

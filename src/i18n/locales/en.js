@@ -59,14 +59,14 @@ Language.packs["en"] = {
     ],
     [
       "Online play starts when two players join the same four-digit room. ",
-      "Play starts when two players join the four-digit room. Each turn lasts 20 seconds on every board. Running out of time loses the game. A beep sounds every second from 10 seconds left. The timer and screen edges flash red for the final 5 seconds."
+      "Each turn lasts 20 seconds on every board. Running out of time loses the game. A beep sounds every second from 10 seconds left. The timer and screen edges flash red for the final 5 seconds."
     ],
     [
       "You have 60 seconds to reconnect. ",
       "If you closed the tab, choose “Return to previous match” to resume. If you don’t return in time, the player still in the room wins."
     ],
     [
-      "Staying or leaving",
+      "Staying or leaving. ",
       "After the game, the host can wait for another player with the same room ID. Guests can resign and leave, even while waiting for the host to reconnect."
     ]
   ],

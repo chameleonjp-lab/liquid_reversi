@@ -59,14 +59,14 @@ Language.packs["pt"] = {
     ],
     [
       "A partida online começa quando os dois entram na sala de quatro dígitos. ",
-      "A partida começa quando duas pessoas entram na sala de quatro dígitos. Cada turno dura 20 segundos em qualquer tabuleiro. Quem deixa o tempo acabar perde. Nos últimos 10 segundos, há um bipe por segundo. Nos últimos 5, o relógio e a borda da tela piscam em vermelho."
+      "Cada turno dura 20 segundos em qualquer tabuleiro. Quem deixa o tempo acabar perde. Nos últimos 10 segundos, há um bipe por segundo. Nos últimos 5, o relógio e a borda da tela piscam em vermelho."
     ],
     [
       "Você tem 60 segundos para se reconectar. ",
       "Se fechou a aba, escolha “Voltar à partida anterior”. Se você não voltar a tempo, vence quem ficou na sala."
     ],
     [
-      "Ficar ou sair",
+      "Ficar ou sair. ",
       "Depois da partida, quem criou a sala pode esperar outra pessoa com o mesmo código. Quem entrou pode desistir e sair mesmo enquanto espera a reconexão de quem criou a sala."
     ]
   ],
