@@ -46,24 +46,24 @@ Language.packs["en"] = {
   "rulesTitle": "Othellol Water Rules",
   "rules": [
     [
-      "Drop on any empty cell: ",
-      "Place pure Black ink (100%, 1st) or White ink (0%, 2nd) on any open cell."
+      "Black goes first. ",
+      "Take turns dropping ink on any empty square. Ink mixes up, down, left and right. A little reaches the second square if both squares contain ink."
     ],
     [
-      "Adjacent Erosion & Diffusion: ",
-      "Blends 50/50 immediately with orthogonal neighbors (the new drop also blends with their average), and diffuses 14% across occupied cells 2 steps away."
+      "Trap a line of ink. ",
+      "Flank a row, column or diagonal of mostly opposing ink with your color. The ink in between shifts toward yours."
     ],
     [
-      "Liquid Surge (8-Way Sandwich): ",
-      "Flank opponent-majority cells (>50% enemy) in any of 8 directions between your drop and a friendly-majority cell (>50%) to pull the entire line 65% toward your color (exact 50% neutral cells do not trigger)."
+      "Fill the board to finish. ",
+      "The color with more ink across the board wins. Equal amounts mean a draw."
     ],
     [
-      "Victory & Surrender: ",
-      "When all cells are filled, tap to view the final board and winner (highest total ink share wins). Choosing Surrender in Pause ends the match immediately and jumps to the result screen."
+      "Online play starts when two players join the same four-digit room. ",
+      "Each turn lasts 20 seconds on 6×6, 40 on 8×8 and 60 on 10×10. If your time runs out, your opponent wins."
     ],
     [
-      "Controls & PC Shortcuts: ",
-      "Use Rules (top-left), View/% toggles (top-center), and Pause (top-right) anytime. On PC: click to drop, [V] View, [P] % labels, [R] Rules, [Esc] Pause."
+      "You have 60 seconds to reconnect. ",
+      "If you closed the tab, choose “Return to previous match” to resume. If you don’t return in time, the player still in the room wins."
     ]
   ],
   "close": "Close",

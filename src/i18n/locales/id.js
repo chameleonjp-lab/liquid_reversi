@@ -46,24 +46,24 @@ Language.packs["id"] = {
   "rulesTitle": "Aturan Othellol Water",
   "rules": [
     [
-      "Teteskan di kotak kosong: ",
-      "Letakkan tinta hitam (100%, ke-1) atau putih (0%, ke-2) di kotak kosong mana pun."
+      "Hitam jalan lebih dulu. ",
+      "Bergiliranlah meneteskan tinta di petak kosong. Tinta bercampur dengan tinta di atas, bawah, kiri, dan kanan. Jika deretan tinta berlanjut, warnanya juga sedikit meresap ke petak kedua."
     ],
     [
-      "Erosi & Difusi: ",
-      "Bercampur 50/50 langsung dengan tetangga ortogonal dan meresap 14% melewati kotak terisi hingga 2 kotak."
+      "Apit tinta lawan. ",
+      "Apit deretan petak yang lebih banyak berisi warna lawan dengan warnamu sendiri. Petak di antaranya akan lebih menyerupai warnamu, baik secara mendatar, tegak, maupun diagonal."
     ],
     [
-      "Gelombang Cairan (8 Arah): ",
-      "Jepit kotak lawan (>50%) di 8 arah antara tetesan baru dan kotak milikmu (>50%) untuk menarik garis 65% ke warnamu (50% netral tidak memicu)."
+      "Permainan selesai saat papan penuh. ",
+      "Warna dengan jumlah tinta terbanyak di seluruh papan menang. Jika jumlahnya sama, hasilnya seri."
     ],
     [
-      "Kemenangan & Menyerah: ",
-      "Saat papan penuh, ketuk untuk melihat papan akhir & pemenang (% total tertinggi menang). Memilih Menyerah di Jeda langsung mengakhiri laga dan membuka layar hasil."
+      "Permainan daring dimulai saat dua pemain masuk ke ruang dengan kode empat angka yang sama. ",
+      "Waktu per giliran adalah 20 detik untuk 6×6, 40 untuk 8×8, dan 60 untuk 10×10. Jika waktumu habis, lawan menang."
     ],
     [
-      "Kontrol & PC: ",
-      "Aturan di kiri atas, Kamera/% di tengah, Jeda di kanan atas. Di PC: klik untuk meneteskan, [V] Kamera, [P] %, [R] Aturan, [Esc] Jeda."
+      "Jika terputus, kamu punya 60 detik untuk kembali. ",
+      "Jika tab tertutup, pilih “Kembali ke pertandingan sebelumnya”. Jika kamu terlambat kembali, pemain yang masih di ruangan menang."
     ]
   ],
   "close": "Tutup",

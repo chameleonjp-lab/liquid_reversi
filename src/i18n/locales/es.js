@@ -46,24 +46,24 @@ Language.packs["es"] = {
   "rulesTitle": "Reglas de Othellol Water",
   "rules": [
     [
-      "Gotea en cualquier casilla vacía: ",
-      "Coloca tinta negra (100%, 1º) o blanca (0%, 2º) en cualquier casilla libre."
+      "Empiezan las negras. ",
+      "Por turnos, coloca una gota en cualquier casilla vacía. Se mezcla con la tinta de arriba, abajo y los lados. Si hay tinta en la segunda casilla, también le llega un poco."
     ],
     [
-      "Erosión adyacente y difusión: ",
-      "Se mezcla 50/50 al instante con vecinos ortogonales y se difunde un 14% a 2 casillas de distancia a través de celdas ocupadas."
+      "Encierra la tinta rival. ",
+      "Si encierras entre tus colores una línea donde predomina el color rival, tu color gana fuerza en esas casillas. Vale en horizontal, vertical y diagonal."
     ],
     [
-      "Oleada líquida (8 direcciones): ",
-      "Encierra casillas rivales (>50%) en cualquiera de las 8 direcciones entre tu gota y una propia (>50%) para atraer la línea un 65% hacia tu color (el 50% neutro no cuenta)."
+      "La partida termina al llenar el tablero. ",
+      "Gana el color con más tinta en total. Si hay la misma cantidad, hay empate."
     ],
     [
-      "Victoria y rendición: ",
-      "Al llenar el tablero, toca para ver el tablero final y el ganador (mayor porcentaje total). Al elegir Rendirse en Pausa, la partida termina al instante y muestra el resultado."
+      "La partida en línea empieza cuando los dos entran en la sala de cuatro cifras. ",
+      "Cada turno dura 20 segundos en 6×6, 40 en 8×8 y 60 en 10×10. Si se te acaba el tiempo, gana tu rival."
     ],
     [
-      "Controles y PC: ",
-      "Usa Reglas (arriba izq.), Vista/% (centro) y Pausa (arriba der.). En PC: clic para gotear, [V] Vista, [P] %, [R] Reglas, [Esc] Pausa."
+      "Tienes 60 segundos para volver si se corta la conexión. ",
+      "Si cerraste la pestaña, elige «Volver a la partida anterior». Si no vuelves a tiempo, gana quien siga en la sala."
     ]
   ],
   "close": "Cerrar",

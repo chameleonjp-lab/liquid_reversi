@@ -46,24 +46,24 @@ Language.packs["fr"] = {
   "rulesTitle": "Règles d'Othellol Water",
   "rules": [
     [
-      "Versez sur une case vide : ",
-      "Déposez de l'encre noire (100%, 1er) ou blanche (0%, 2e) sur n'importe quelle case libre."
+      "Les noirs commencent. ",
+      "À tour de rôle, déposez une goutte sur une case vide. Elle se mêle à l’encre des quatre cases voisines et atteint un peu la deuxième case si l’encre se prolonge dans cette direction."
     ],
     [
-      "Érosion et diffusion : ",
-      "Mélange 50/50 immédiat avec les voisins orthogonaux, puis diffusion de 14% à 2 cases à travers les cases occupées."
+      "Encadrez l’encre adverse. ",
+      "Si votre couleur encadre une suite de cases où domine la couleur adverse, ces cases prennent davantage votre teinte. Cela fonctionne en ligne, en colonne et en diagonale."
     ],
     [
-      "Vague liquide (8 directions) : ",
-      "Encadrez des cases adverses (>50%) dans 8 directions entre votre goutte et une case à vous (>50%) pour attirer la ligne à 65% vers votre couleur (50% neutre exclu)."
+      "La partie se termine quand le plateau est plein. ",
+      "La couleur qui totalise le plus d’encre gagne. À quantités égales, la partie est nulle."
     ],
     [
-      "Victoire et abandon : ",
-      "Plateau plein, touchez pour voir le plateau final et le vainqueur (plus haut % total). Choisir Abandonner dans Pause termine aussitôt la partie et affiche le résultat."
+      "En ligne, la partie commence à deux dans un salon à code de quatre chiffres. ",
+      "Chaque tour dure 20 secondes en 6×6, 40 en 8×8 et 60 en 10×10. Si votre temps est écoulé, votre adversaire gagne."
     ],
     [
-      "Commandes et PC : ",
-      "Règles en haut à gauche, Vue/% au centre, Pause en haut à droite. Sur PC : clic pour verser, [V] Vue, [P] %, [R] Règles, [Esc] Pause."
+      "Vous avez 60 secondes pour vous reconnecter. ",
+      "Si vous avez fermé l’onglet, choisissez « Revenir à la partie précédente ». Si vous ne revenez pas à temps, la personne restée dans le salon gagne."
     ]
   ],
   "close": "Fermer",

@@ -46,24 +46,24 @@ Language.packs["vi"] = {
   "rulesTitle": "Luật chơi Othellol Water",
   "rules": [
     [
-      "Nhỏ mực vào ô trống: ",
-      "Đặt mực đen (100%, đi trước) hoặc trắng (0%, đi sau) vào bất kỳ ô trống nào."
+      "Đen đi trước. ",
+      "Hai bên luân phiên nhỏ một giọt mực vào ô trống bất kỳ. Mực hòa với các ô có mực ở trên, dưới, trái và phải. Nếu ô kế tiếp cùng hướng cũng có mực, màu sẽ lan nhẹ tới đó."
     ],
     [
-      "Hòa trộn & Khuếch tán: ",
-      "Hòa trộn ngay 50/50 với các ô kề cạnh và lan 14% qua ô đã có mực tới cách 2 ô."
+      "Kẹp mực đối thủ để lan màu. ",
+      "Dùng màu của bạn kẹp hai đầu một dãy ô mà màu đối thủ chiếm nhiều hơn. Các ô ở giữa sẽ đậm màu của bạn hơn, dù theo hàng ngang, dọc hay chéo."
     ],
     [
-      "Sóng chất lỏng (8 hướng): ",
-      "Kẹp các ô đối thủ (>50%) theo 8 hướng giữa giọt mới và ô của bạn (>50%) để kéo cả hàng 65% về màu của bạn (ô trung lập 50% không tính)."
+      "Ván đấu kết thúc khi bàn đã đầy. ",
+      "Bên có tổng lượng mực nhiều hơn trên toàn bàn sẽ thắng. Hai bên hòa nếu lượng mực bằng nhau."
     ],
     [
-      "Chiến thắng & Đầu hàng: ",
-      "Khi đầy bàn, chạm để xem bàn cờ cuối và kết quả (tỷ lệ mực cao hơn thắng). Chọn Đầu hàng trong Tạm dừng sẽ kết thúc ngay và mở màn hình kết quả."
+      "Ván trực tuyến bắt đầu khi có hai người trong cùng phòng có mã bốn chữ số. ",
+      "Mỗi lượt có 20 giây trên bàn 6×6, 40 giây trên bàn 8×8 và 60 giây trên bàn 10×10. Hết giờ thì đối thủ thắng."
     ],
     [
-      "Điều khiển & PC: ",
-      "Luật ở góc trên trái, Góc nhìn/% ở giữa, Tạm dừng ở góc trên phải. Trên PC: nhấp để nhỏ mực, [V] Góc nhìn, [P] %, [R] Luật, [Esc] Tạm dừng."
+      "Bạn có 60 giây để kết nối lại. ",
+      "Nếu đã đóng thẻ, hãy chọn “Trở lại ván trước”. Nếu bạn không trở lại kịp, người còn trong phòng sẽ thắng."
     ]
   ],
   "close": "Đóng",
