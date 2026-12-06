@@ -12,7 +12,6 @@ const BoardView = (function () {
   var boardGroup;
   var pedestalMat, spillMat, fluidMat, fluidMesh;
   let cupCapture;
-  const reducedCupMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var boardDataArray = new Uint8Array(10 * 10 * 4);
   var boardDataTex;
   var dripMeshes = [];
@@ -339,6 +338,7 @@ const BoardView = (function () {
     fluidMat = new THREE.ShaderMaterial({
       uniforms: {
         uBoardTex: { value: boardDataTex },
+        uCupRatio: { value: -1 },
         uGridSize: { value: N },
         uTime: { value: 0 },
         uRipples: { value: rippleUniforms },
@@ -407,7 +407,7 @@ const BoardView = (function () {
     }
   }
 
-  function drawResultCup(time, ratio) {
+  function drawResultCup(ratio) {
     const size = 256;
     if (!cupCapture) {
       const canvas = document.createElement("canvas");
@@ -425,8 +425,8 @@ const BoardView = (function () {
         bytes:new Uint8Array(size * size * 4), frame:-1, game:-1};
     }
     const cap = cupCapture;
-    const frozen = reducedCupMotion.matches;
-    const frame = frozen ? 0 : Math.floor(time * 30);
+    const cupTime = CafeCup.motionTime();
+    const frame = Math.floor(cupTime * 30);
     // Only the board's actual fluid geometry and material enter this scene.
     // Rebind them when a rematch or a new board size rebuilds the board.
     if (cap.game !== session.gameSessionId || cap.mesh?.geometry !== fluidMesh.geometry) {
@@ -437,11 +437,6 @@ const BoardView = (function () {
       cap.view.updateProjectionMatrix();
       writeBoardPixels(cap.settled.image.data, true);
       cap.settled.needsUpdate = true;
-      const from = ratio < .5 ? [251,245,234] : [153,94,50];
-      const to = ratio < .5 ? [153,94,50] : [18,9,4];
-      const weight = ratio < .5 ? ratio * 2 : ratio * 2 - 1;
-      // A resigned/unfinished board has gaps. Fill them with its actual blend.
-      cap.stage.background.setRGB(...from.map((v, i) => (v + (to[i] - v) * weight) / 255));
       cap.game = session.gameSessionId;
       cap.frame = -1;
     }
@@ -451,12 +446,14 @@ const BoardView = (function () {
     const previousTexture = uBoardTex.value, previousTime = uTime.value;
     try {
       uBoardTex.value = cap.settled;
-      if (frozen) uTime.value = 0;
+      fluidMat.uniforms.uCupRatio.value = ratio;
+      uTime.value = cupTime;
       renderer.setRenderTarget(cap.target);
       renderer.render(cap.stage, cap.view);
       renderer.readRenderTargetPixels(cap.target, 0, 0, size, size, cap.bytes);
     } finally {
       renderer.setRenderTarget(target);
+      fluidMat.uniforms.uCupRatio.value = -1;
       uBoardTex.value = previousTexture;
       uTime.value = previousTime;
     }
@@ -466,7 +463,7 @@ const BoardView = (function () {
       cap.image.data.set(cap.bytes.subarray(row * stride, (row + 1) * stride), (size - 1 - row) * stride);
     }
     cap.ctx.putImageData(cap.image, 0, 0);
-    CafeCup.renderResult(time, ratio, cap.canvas);
+    CafeCup.renderResult(cupTime, ratio, cap.canvas);
     cap.frame = frame;
   }
 
@@ -828,7 +825,7 @@ const BoardView = (function () {
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
 
-      if (cafeResultVisible) drawResultCup(simT, st.blackPct / 100);
+      if (cafeResultVisible) drawResultCup(st.blackPct / 100);
       else renderer.render(scene, camera);
       updateCellLabels();
     }

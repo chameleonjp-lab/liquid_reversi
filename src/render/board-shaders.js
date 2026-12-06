@@ -10,6 +10,7 @@ void main() {
 
   var FLUID_FS = `varying vec2 vUv;
 uniform sampler2D uBoardTex;
+uniform float uCupRatio;
 uniform float uGridSize;
 uniform float uTime;
 uniform vec4 uRipples[8];
@@ -77,9 +78,47 @@ void evalField(vec2 gPos, out float field, out vec2 grad, out float colorMix, ou
 }
 
 void main(){
-  vec2 gPos = vec2(vUv.x * uGridSize, (1.0 - vUv.y) * uGridSize);
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  float stream = 0.0;
+  if (uCupRatio >= 0.0) {
+    // Differential rotation pulls adjoining patches into ribbons. Each ring
+    // retains its area and the rim stays anchored to the final board.
+    vec2 p = uv * 2.0 - 1.0;
+    float r = length(p);
+    float twist = (1.0 - smoothstep(0.0, 1.0, r))
+      * (1.7 * sin(uTime * 0.85 - r * 3.0) + 0.8 * sin(uTime * 1.4 + r * 5.0));
+    float cs = cos(twist), sn = sin(twist);
+    p = vec2(cs*p.x - sn*p.y, sn*p.x + cs*p.y);
+    // Fit the square board into the round surface, including its corner cells.
+    // Concentric disk-to-square map gives equal-sized cells equal area.
+    float angle = atan(p.y, p.x + 0.000001) * 1.27323954;
+    float side = floor((angle + 1.0) * 0.5);
+    float along = angle - 2.0 * side;
+    vec2 square = vec2(1.0, along);
+    if (side == 1.0) square = vec2(-along, 1.0);
+    else if (side == -1.0) square = vec2(along, -1.0);
+    else if (abs(side) == 2.0) square = vec2(-1.0, -along);
+    uv = 0.5 + 0.5 * min(r, 1.0) * square;
+    stream = sin(9.0*p.x + 4.0*sin(3.0*p.y + uTime*0.7) - uTime*1.4);
+  }
+  vec2 gPos = uv * uGridSize;
   float field; vec2 grad; float colorMix; float energy; float bounce;
   evalField(gPos, field, grad, colorMix, energy, bounce);
+
+  if (uCupRatio >= 0.0) {
+    float coverage = smoothstep(0.02, 0.40, field);
+    float blend = mix(uCupRatio, colorMix, coverage);
+    blend = clamp(blend + 0.20 * stream * (1.0 - abs(2.0*blend - 1.0)), 0.0, 1.0);
+    vec3 milk = vec3(0.985, 0.962, 0.918);
+    vec3 latte = vec3(0.600, 0.370, 0.195);
+    vec3 coffee = vec3(0.068, 0.032, 0.015);
+    vec3 drink = blend < 0.5 ? mix(milk, latte, blend*2.0) : mix(latte, coffee, blend*2.0 - 1.0);
+    float sheen = smoothstep(0.65, 1.0, stream) * 0.085;
+    // A single-colour finish still shows moving folds in its own liquid.
+    float shade = 1.0 - 0.15 * smoothstep(0.15, 1.0, -stream);
+    gl_FragColor = vec4(mix(drink * shade, vec3(1.0, 0.93, 0.82), sheen), 1.0);
+    return;
+  }
 
   // Subtle capillary wobble
   float cap = (noise(gPos * 3.8 + vec2(uTime * 0.65, -uTime * 0.5)) - 0.5) * (0.016 + energy * 0.04);
