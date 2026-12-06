@@ -3,11 +3,13 @@ Usage: python transports.py direct|relay game|fair|clock|reconnect|loss
 """
 import json
 import os
+from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright, expect
 import online
 import reconnect
 import turn_clock
+from published_limit import PublishedDailyLimit
 
 # Observe the real transports. In the switch test, hold connection setup until after move one.
 PROBE = r"""
@@ -176,8 +178,7 @@ def loss(a,b):
     print("Lost move recovered once; both used server for move 3. Rejoined with a new direct channel; closed it and played move 4 over server.",flush=True)
 
 
-if __name__ == "__main__":
-    mode,scenario = sys.argv[1:]
+def run(mode, scenario):
     assert mode in ('direct','relay')
     direct = mode == 'direct'
     with sync_playwright() as pw:
@@ -205,3 +206,16 @@ if __name__ == "__main__":
                 turn_clock.exercise(a,b,n,t,landscape=n==6,ready=check_route)
         else:
             raise ValueError(scenario)
+
+
+if __name__ == "__main__":
+    mode, scenario = sys.argv[1:]
+    try:
+        run(mode, scenario)
+    except PublishedDailyLimit as limit:
+        message = (f"Production {mode}/{scenario} could not finish. Verified the daily limit and "
+                   f"join notice. Online play is expected to resume at {limit}.")
+        print("::warning::" + message, flush=True)
+        if os.getenv("GITHUB_STEP_SUMMARY"):
+            with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+                print("- " + message, file=summary)

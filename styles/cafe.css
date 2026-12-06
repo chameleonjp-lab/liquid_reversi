@@ -47,6 +47,8 @@
   display: block;
   width: 108px;
   height: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
 }
 @media (orientation: portrait) and (max-height: 740px) {
   #cafeEmblemCanvas {
@@ -173,7 +175,9 @@
 }
 #cafeResultCup {
   display: block;
-  width: min(242px, 43dvh);
+  width: min(242px, 60vw, 43dvh);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, .62));
   height: auto;
   margin: -4px auto -10px;
 }
@@ -255,7 +259,7 @@
     align-self: center;
   }
   #cafeResultCup {
-    width: min(242px, 52dvh);
+    width: min(242px, 60vw, 52dvh);
   }
 }
 @media (prefers-reduced-motion: reduce) {

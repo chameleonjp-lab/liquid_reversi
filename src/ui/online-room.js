@@ -8,7 +8,7 @@ const OnlineRoom = (() => {
   const storageKey = "liquid-reversi-seat-v1";
   const dailyLimitKey = "liquid-reversi-daily-limit-until";
   let socket, seat, latest, timer, deadline, pending = false, connected = false;
-  let started = false, attempts = 0, listRequest = 0;
+  let started = false, attempts = 0, listRequest = 0, listController;
 
   const lastSeatKey = storageKey + "-recent";
   let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
@@ -34,7 +34,13 @@ const OnlineRoom = (() => {
     el("joinRoomBtn").disabled = Boolean(seat);
     el("createRoomBtn").disabled = active || Boolean(seat);
     el("resumeOnlineBtn").disabled = active;
-    if (active) el("randomRoomBtn").disabled = true;
+    if (active) {
+      el("randomRoomBtn").disabled = true;
+      const colors = el("onlineColorModal");
+      const choosingColor = colors.classList.contains("visible");
+      colors.classList.remove("visible");
+      if (choosingColor && !seat) el("joinRoomBtn").focus();
+    }
   }
   function noteDailyLimit(resetAt) {
     const delay = resetAt - Date.now();
@@ -217,6 +223,7 @@ const OnlineRoom = (() => {
   }
   async function refresh() {
     const id = ++listRequest;
+    listController?.abort();
     el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
     const button = el("randomRoomBtn");
     button.disabled = true;
@@ -228,7 +235,10 @@ const OnlineRoom = (() => {
     }
     el("randomIdValue").textContent = "…";
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    listController = controller;
+    // On slow connections the server's limit notice can arrive after eight seconds.
+    // A manual refresh still cancels the previous request immediately.
+    const timeout = setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch(service + "/rooms?rules=1", {cache:"no-store", signal:controller.signal});
       if (response.status === 503) {
@@ -251,6 +261,7 @@ const OnlineRoom = (() => {
       if (id === listRequest) el("randomIdValue").textContent = Language.t("networkError");
     } finally {
       clearTimeout(timeout);
+      if (listController === controller) listController = null;
     }
   }
   function reset() {
