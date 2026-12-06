@@ -1,6 +1,40 @@
 "use strict";
 
 const Results = (function () {
+  const resultModal = document.getElementById("resultModal");
+  const reviewButton = document.getElementById("cafeShowBoardBtn");
+  const reopenButton = document.getElementById("cafeReopenResultBtn");
+
+  function bindCafeReview() {
+    if (session.themeMode !== "cafe") return;
+    resultModal.addEventListener("pointerdown", event => {
+      HomeFluid.addHomeRipple(event.clientX, event.clientY, 1.35);
+    });
+    reviewButton.addEventListener("click", () => toggleBoardReview(true));
+    reopenButton.addEventListener("click", () => toggleBoardReview(false));
+    reopenButton.addEventListener("keydown", event => {
+      if (event.key === "Escape") toggleBoardReview(false);
+    });
+  }
+
+  function isReviewingBoard() {
+    return !reopenButton.hidden;
+  }
+
+  function closeBoardReview() {
+    reopenButton.hidden = true;
+  }
+
+  function toggleBoardReview(viewBoard) {
+    if (session.themeMode !== "cafe" || session.gameState !== STATE.GAMEOVER) return;
+    reopenButton.hidden = !viewBoard;
+    resultModal.classList.toggle("visible", !viewBoard);
+    BoardView.updateCameraTarget(true);
+    BoardView.updateCellLabels();
+    (viewBoard ? reopenButton : reviewButton).focus({preventScroll: true});
+    if (!viewBoard) resultModal.querySelector(".modal-box").scrollTop = 0;
+  }
+
   function refreshResultModalText() {
     var stats = BoardRules.computeBoardStats(session.board, session.boardSize);
     var fmt = BoardRules.formatPctPair(stats.blackPct);
@@ -15,7 +49,7 @@ const Results = (function () {
     } else if (winner === null) {
       titleEl.textContent = Language.t("draw");
     } else {
-      titleEl.textContent = Language.t(winner === 1 ? "blackWins" : "whiteWins");
+      titleEl.textContent = CafeTheme.text(winner === 1 ? "blackWins" : "whiteWins");
     }
 
     var metaEl = document.getElementById("resultMeta");
@@ -29,19 +63,26 @@ const Results = (function () {
       ? Language.t("cpuTag", {diff: Language.getDiffName(session.cpuDifficulty)}) : null;
     if (cpuLabel !== null) {
       metaEl.textContent = cpuLabel + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
-      bLabel.textContent = Language.t("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : cpuLabel) + ")";
-      wLabel.textContent = Language.t("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : cpuLabel) + ")";
+      bLabel.textContent = CafeTheme.text("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : cpuLabel) + ")";
+      wLabel.textContent = CafeTheme.text("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : cpuLabel) + ")";
     } else {
       metaEl.textContent = Language.t(session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
-      bLabel.textContent = Language.t("blackInk");
-      wLabel.textContent = Language.t("whiteInk");
+      bLabel.textContent = CafeTheme.text("blackInk");
+      wLabel.textContent = CafeTheme.text("whiteInk");
       if (session.gameMode === "online") (session.humanColor === 1 ? bLabel : wLabel).textContent += " (" + Language.t("you") + ")";
     }
 
     metaEl.textContent += " · " + ruleLabel;
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
-    ResultsShare.prepare(stats.blackPct / 100, winner, cpuLabel);
+    let tasting = null;
+    if (session.themeMode === "cafe") {
+      tasting = CafeNotes.at(stats, document.documentElement.lang);
+      document.getElementById("cafeNoteNumber").textContent = "TASTING NOTE No." + tasting.number;
+      document.getElementById("cafeDrinkName").textContent = tasting.name;
+      document.getElementById("cafeBaristaComment").textContent = tasting.comment;
+    }
+    ResultsShare.prepare(stats.blackPct / 100, winner, cpuLabel, tasting);
     return winner;
   }
 
@@ -72,10 +113,15 @@ const Results = (function () {
       LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
     }
 
-    document.getElementById("resultModal").classList.add("visible");
+    resultModal.classList.add("visible");
+    if (session.themeMode === "cafe") resultModal.querySelector(".modal-box").scrollTop = 0;
   }
 
   return {
+    bindCafeReview,
+    isReviewingBoard,
+    closeBoardReview,
+    toggleBoardReview,
     refreshResultModalText,
     showResultModal
   };

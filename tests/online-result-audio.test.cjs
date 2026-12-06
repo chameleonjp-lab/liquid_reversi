@@ -26,7 +26,9 @@ function onlineResult({ink = 50, color = 1, winner = null, reason = null}) {
     ResultsShare: {prepare() {}},
     document: {getElementById: () => node}
   });
-  vm.runInContext(readFileSync(require.resolve("../src/ui/results.js"), "utf8"), context);
+  for (const file of ["../src/game/cafe-theme.js", "../src/ui/results.js"]) {
+    vm.runInContext(readFileSync(require.resolve(file), "utf8"), context);
+  }
   vm.runInContext("Results.showResultModal(); Results.showResultModal();", context);
   return sounds;
 }

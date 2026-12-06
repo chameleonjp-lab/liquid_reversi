@@ -13,6 +13,7 @@ uniform sampler2D uBoardTex;
 uniform float uGridSize;
 uniform float uTime;
 uniform vec4 uRipples[8];
+uniform bool uCafe;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){
@@ -128,6 +129,13 @@ void main(){
   vec3 pureWhite = vec3(0.95, 0.96, 0.97);
   vec3 pureBlack = vec3(0.035, 0.04, 0.045);
   vec3 baseCol = mix(pureWhite, pureBlack, marble);
+  if (uCafe) {
+    vec3 milk = vec3(0.985, 0.962, 0.918);
+    vec3 caramel = vec3(0.600, 0.370, 0.195);
+    vec3 coffee = vec3(0.068, 0.032, 0.015);
+    baseCol = marble < 0.5 ? mix(milk, caramel, marble * 2.0)
+      : mix(caramel, coffee, (marble - 0.5) * 2.0);
+  }
 
   // Two-light studio softbox shading + Fresnel clearcoat
   vec3 L1 = normalize(vec3(-0.45, 0.85, 0.35));
@@ -141,9 +149,16 @@ void main(){
   float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
 
   vec3 lit = baseCol * (0.42 + diff1 * 0.52 + diff2 * 0.22);
-  lit += vec3(1.0) * (spec1 * 0.95 + spec2 * 0.32);
-  lit += mix(vec3(0.65, 0.85, 0.78), vec3(0.95), 0.5) * fresnel * 0.38;
-  lit += vec3(0.7, 0.95, 0.85) * abs(rH) * 0.65;
+  if (uCafe) {
+    float rimOnly = 1.0 - smoothstep(0.0, 0.55, edge);
+    lit = baseCol * (0.58 + diff1 * 0.25 + diff2 * 0.10);
+    lit += vec3(1.0, 0.94, 0.87) * (spec1 * 0.28 + fresnel * 0.08) * rimOnly;
+    lit += vec3(0.72, 0.38, 0.17) * abs(rH) * 0.23;
+  } else {
+    lit += vec3(1.0) * (spec1 * 0.95 + spec2 * 0.32);
+    lit += mix(vec3(0.65, 0.85, 0.78), vec3(0.95), 0.5) * fresnel * 0.38;
+    lit += vec3(0.7, 0.95, 0.85) * abs(rH) * 0.65;
+  }
 
   float aa = smoothstep(T - 0.015, T + 0.015, fVal);
   gl_FragColor = vec4(lit, aa);
@@ -174,6 +189,7 @@ void main(){
 
   var PEDESTAL_FS = `uniform float uTime;
 uniform float uBlackRatio;
+uniform bool uCafe;
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
@@ -197,6 +213,11 @@ void main(){
   float spec = pow(max(dot(N, normalize(L + V)), 0.0), 48.0);
   float fres = pow(1.0 - max(dot(N, V), 0.0), 2.5);
   vec3 finalCol = col * (0.35 + diff * 0.62) + vec3(0.92, 1.0, 0.96) * spec * 0.68 + vec3(0.15, 0.45, 0.32) * fres * 0.32;
+  if (uCafe) {
+    float grain = sin(vWorldPos.y * 99.0 + sin(vWorldPos.x * 1.6) * 3.0) * 0.007;
+    vec3 walnut = mix(vec3(0.106, 0.056, 0.030), vec3(0.206, 0.124, 0.073), ink);
+    finalCol = (walnut + grain) * (0.61 + diff * 0.39) + vec3(0.13, 0.08, 0.05) * fres * 0.14;
+  }
   gl_FragColor = vec4(finalCol, 1.0);
 }`;
 
@@ -209,6 +230,7 @@ void main(){
 
   var SPILL_FS = `uniform float uTime;
 uniform float uBlackRatio;
+uniform bool uCafe;
 varying vec2 vUv;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){
@@ -230,7 +252,12 @@ void main(){
   float ink = smoothstep(0.5 - uBlackRatio * 0.48, 0.95 - uBlackRatio * 0.48, sw);
   vec3 col = mix(vec3(0.03, 0.05, 0.045), vec3(0.84, 0.89, 0.87), 1.0 - ink);
   float rim = smoothstep(lobe - 0.18, lobe - 0.03, r);
-  col += vec3(0.55, 0.92, 0.78) * rim * 0.28;
+  if (uCafe) {
+    col = mix(vec3(0.17, 0.082, 0.033), vec3(0.69, 0.48, 0.28), 1.0 - ink);
+    col += vec3(0.28, 0.15, 0.065) * rim * 0.21;
+  } else {
+    col += vec3(0.55, 0.92, 0.78) * rim * 0.28;
+  }
   gl_FragColor = vec4(col, mask * 0.94);
 }`;
 

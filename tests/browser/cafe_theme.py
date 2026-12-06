@@ -1,0 +1,168 @@
+"""Check café navigation, a full game and a room shared with the ink theme."""
+import os
+import re
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+from online import HOME, STATE, cell, wait_board, wait_top_view
+
+
+def watch_errors(page, errors):
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text)
+            if message.type == "error" and "THREE.WebGLProgram" in message.text else None)
+
+
+def check_offline(browser):
+    with browser.new_context(viewport={"width": 375, "height": 667}, has_touch=True, is_mobile=True) as context:
+        page = context.new_page()
+        errors = []
+        watch_errors(page, errors)
+        page.add_init_script("""(() => {
+          window.cupSamples = 0;
+          const draw = CanvasRenderingContext2D.prototype.drawImage;
+          CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
+            if (this.canvas.id === 'cafeResultCup' && source.parentElement?.id === 'canvas-container') {
+              window.cupSamples++;
+            }
+            return draw.call(this, source, ...args);
+          };
+          navigator.canShare = () => false;
+        })();""")
+        page.goto(HOME)
+        cafe_link, lang = (page.locator("#" + key) for key in ("cafeThemeLink", "langBtn"))
+        expect(cafe_link).to_have_text("☕️ホッと一息")
+        assert cafe_link.bounding_box()["x"] > 220 and lang.bounding_box()["x"] < 28
+        cafe_link.tap()
+        expect(page.locator("html")).to_have_attribute("data-theme", "cafe")
+        expect(page.locator("#cafeEmblemCanvas")).to_be_visible()
+        page.go_back()
+        expect(page.locator("html")).to_have_attribute("data-theme", "ink")
+        cafe_link.tap()
+        expect(page).to_have_url(re.compile(r"[?&]theme=cafe$"))
+        page.goto(HOME)
+        expect(page.locator("html")).to_have_attribute("data-theme", "cafe")
+
+        lang.tap()
+        page.locator('[data-lang="en"]').tap()
+        expect(cafe_link).to_have_text("Back to Ink")
+        cafe_link.tap()
+        expect(cafe_link).to_have_text("☕️Coffee Bleak")
+        cafe_link.tap()
+        lang.tap()
+        page.locator('[data-lang="ja"]').tap()
+        expect(page.locator("#colorBlackTitle")).to_have_text("ブラックコーヒー")
+        expect(page.locator("#colorWhiteTitle")).to_have_text("スチームミルク")
+        title = page.locator("#homeTitle")
+        assert title.evaluate("""e => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          return range.getClientRects().length === 1;
+        }""")
+
+        page.locator('[data-mode="pvp"]').tap()
+        page.locator("#startGameBtn").tap()
+        expect(page.locator("#cafeCurrentBlend")).to_have_text("奇跡の黄金比カフェオレ")
+        expect(page.locator("#turnText")).to_contain_text("ブラックコーヒー")
+        page.locator("#viewToggleBtn").tap()
+        wait_top_view(page)
+        cells = [i for i in range(36) if i not in (14, 15, 20, 21)]
+        for move, index in enumerate(cells, start=1):
+            page.touchscreen.tap(*cell(page, *divmod(index, 6)))
+            wait_board(page, move)
+        assert page.evaluate("""() => {
+          const core = window.OthellolCore;
+          const played = core.exportState();
+          let expected = core.createInitialState(6);
+          for (const {r, c, p} of played.history) expected = core.applyMove(expected, r, c, p).nextState;
+          return expected.hash === 'f16f92e6' && played.cells.every((value, i) => value === expected.cells[i]);
+        }""")
+        page.touchscreen.tap(180, 350)
+        expect(page.locator("#cafeNoteNumber")).to_have_text("TASTING NOTE No.046")
+        expect(page.locator("#cafeDrinkName")).to_have_text("ダブルノート・オレ")
+        assert len(page.locator("#cafeBaristaComment").text_content().split("\n")) == 2
+        assert page.evaluate("""() => document.elementFromPoint(5, 5).closest('#resultModal') !== null
+          && getComputedStyle(document.getElementById('homeFluidCanvas')).display === 'block'""")
+        page.wait_for_function("cupSamples > 2")
+        # The ceramic stays visible, the liquid changes, and the board is sampled again after reopening.
+        pixel_hash = """() => {
+          const canvas = document.getElementById('cafeResultCup');
+          const sample = canvas.getContext('2d').getImageData(155, 150, 110, 70).data;
+          return sample.reduce((sum, value, i) => (sum * 31 + value + i) | 0, 0);
+        }"""
+        before = page.evaluate(pixel_hash)
+        page.wait_for_function(f"({pixel_hash})() !== {before}")
+        share = page.locator("#resultShareBtn")
+        expect(share).to_be_enabled(timeout=15000)
+        share.tap()
+        intent = parse_qs(urlparse(page.locator("#resultSharePost").get_attribute("href")).query)
+        assert intent["url"][0].endswith("?theme=cafe") and "ダブルノート・オレ" in intent["text"][0]
+        expect(page.locator("#resultShareDownload")).to_be_visible()
+
+        for width, height in [(375, 667), (402, 700), (874, 402)]:
+            page.set_viewport_size({"width": width, "height": height})
+            page.locator("#cafeShowBoardBtn").tap()
+            expect(page.locator("#resultModal")).to_be_hidden()
+            expect(page.locator("#homeFluidCanvas")).to_be_hidden()
+            expect(page.locator(".cell-label").first).to_be_visible()
+            samples = page.evaluate("cupSamples")
+            page.locator("#cafeReopenResultBtn").tap()
+            expect(page.locator("#cafeReopenResultBtn")).to_be_hidden()
+            expect(page.locator("#cafeNoteNumber")).to_be_visible()
+            page.wait_for_function("n => cupSamples > n + 2", arg=samples)
+
+        page.locator("#playAgainBtn").tap()
+        expect(page.locator("#resultModal")).to_be_hidden()
+        assert page.evaluate(STATE)["moveIndex"] == 0
+        page.locator("#pauseBtn").tap()
+        page.locator("#retireBtn").tap()
+        page.locator("#resultHomeBtn").tap()
+        expect(page.locator("#cafeEmblemCanvas")).to_be_visible()
+        assert not errors, errors
+
+
+def check_mixed_online(browser):
+    with browser.new_context(viewport={"width": 402, "height": 700}) as cafe, \
+         browser.new_context(viewport={"width": 402, "height": 700}) as ink:
+        host, guest = cafe.new_page(), ink.new_page()
+        errors = []
+        for page, theme in [(host, "cafe"), (guest, "ink")]:
+            watch_errors(page, errors)
+            page.goto(HOME + "?theme=" + theme)
+            page.locator('[data-mode="online"]').click()
+        host.locator("#createRoomBtn").click()
+        expect(host.locator("#onlinePickBlackLabel")).to_have_text("ブラックコーヒー")
+        host.locator("#onlinePickBlackBtn").click()
+        expect(host.locator("#onlineWaitRoomId")).to_be_visible(timeout=20000)
+        room_code = re.search(r"\d{4}", host.locator("#onlineWaitRoomId").inner_text()).group()
+        guest.locator("#roomIdInput").fill(room_code)
+        guest.locator("#joinRoomBtn").click()
+        for page in (host, guest):
+            expect(page.locator("#gameHud")).to_be_visible(timeout=20000)
+            page.locator("#viewToggleBtn").click()
+            wait_top_view(page)
+        assert host.evaluate(STATE) == guest.evaluate(STATE)
+        host.mouse.click(*cell(host, 0, 0))
+        for page in (host, guest):
+            wait_board(page, 1)
+        guest.mouse.click(*cell(guest, 0, 1))
+        for page in (host, guest):
+            wait_board(page, 2)
+        assert host.evaluate(STATE) == guest.evaluate(STATE)
+        expect(host.locator("#blackPctText")).to_contain_text("ブラックコーヒー")
+        expect(guest.locator("#blackPctText")).to_contain_text("黒")
+        assert not errors, errors
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        for engine in (pw.chromium, pw.webkit):
+            browser = engine.launch(executable_path=os.getenv("CHROMIUM_PATH"),
+                                    args=["--enable-unsafe-swiftshader"]) if engine.name == "chromium" else engine.launch()
+            check_offline(browser)
+            print(engine.name, "navigation, full game, live cup, review and share passed", flush=True)
+            if engine.name == "chromium":
+                check_mixed_online(browser)
+                print(engine.name, "café and ink can share a room and agree on the board hash", flush=True)
+            browser.close()

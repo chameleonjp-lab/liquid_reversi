@@ -12,6 +12,7 @@ const STATE = {
 };
 
 const session = {
+  themeMode: "ink",
   boardSize: 6,
   gameMode: "cpu",      // "cpu" | "pvp" | "online"
   cpuDifficulty: 3,     // 1 | 2 | 3 (default: 最強)
