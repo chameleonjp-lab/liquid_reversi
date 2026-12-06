@@ -12,6 +12,7 @@
     Language.restoreLanguage();
     Language.buildLanguageGrid();
     Language.applyLanguage();
+    CafeTheme.bindLabels();
     GameUI.refreshHomeSelections();
     Controls.bindEvents();
     Results.bindCafeReview();

@@ -7,7 +7,6 @@ const CafeTheme = (function () {
     blackInk: "cafeBlack", whiteInk: "cafeWhite",
     blackShort: "cafeBlack", whiteShort: "cafeWhite",
     blackWins: "cafeBlackWins", whiteWins: "cafeWhiteWins",
-    subtitle: "cafeSubtitle", playAgain: "cafeAgain",
   };
 
   function restore() {
@@ -44,6 +43,34 @@ const CafeTheme = (function () {
     document.getElementById("cafeShowBoardBtn").hidden = !cafe;
   }
 
+  function bindLabels() {
+    const root = document.documentElement;
+    const cafe = session.themeMode === "cafe";
+    const entries = {
+      cafeThemeLink: cafe ? "cafeExit" : "cafeEnter",
+      cafeShowBoardBtn: "cafeShowBoard",
+      cafeReopenResultBtn: "cafeViewResult"
+    };
+    if (cafe) {
+      Object.assign(entries, {
+        homeSub: "cafeSubtitle",
+        colorBlackTitle: "cafeBlack",
+        colorWhiteTitle: "cafeWhite",
+        onlinePickBlackLabel: "cafeBlack",
+        onlinePickWhiteLabel: "cafeWhite",
+        playAgainBtn: "cafeAgain",
+        resultHomeBtn: "cafeHome"
+      });
+    }
+    function applyLabels() {
+      for (const [id, key] of Object.entries(entries)) {
+        document.getElementById(id).textContent = Language.t(key);
+      }
+    }
+    applyLabels();
+    new MutationObserver(applyLabels).observe(root, {attributeFilter: ["lang"]});
+  }
+
   function text(key, vars) {
     return Language.t(session.themeMode === "cafe" ? labels[key] ?? key : key, vars);
   }
@@ -52,5 +79,5 @@ const CafeTheme = (function () {
     return session.themeMode === "cafe" && resultModal.classList.contains("visible");
   }
 
-  return {restore, text, resultVisible};
+  return {restore, bindLabels, text, resultVisible};
 })();

@@ -14,7 +14,7 @@ const Language = (function () {
 
   function t(key, vars) {
     var pack = I18N[currentLang] || I18N.ja;
-    var val = pack[key] ?? (key.startsWith("cafe") ? I18N.en[key] : I18N.ja[key]) ?? key;
+    var val = pack[key] !== undefined ? pack[key] : (I18N.ja[key] !== undefined ? I18N.ja[key] : key);
     if (vars && typeof val === "string") {
       for (var k in vars) {
         if (Object.prototype.hasOwnProperty.call(vars, k)) {
@@ -36,9 +36,6 @@ const Language = (function () {
     var map = {
       homeTitle: "title",
       homeSub: "subtitle",
-      cafeThemeLink: session.themeMode === "cafe" ? "cafeExit" : "cafeEnter",
-      cafeShowBoardBtn: "cafeShowBoard",
-      cafeReopenResultBtn: "cafeViewResult",
       secBoardSize: "secBoardSize",
       sizeSub6: "sizeSub6",
       sizeSub8: "sizeSub8",
@@ -92,7 +89,7 @@ const Language = (function () {
       langModalTitle: "langTitle",
       closeLangBtn: "close",
       playAgainBtn: "playAgain",
-      resultHomeBtn: session.themeMode === "cafe" ? "cafeHome" : "backHome",
+      resultHomeBtn: "backHome",
       resultShareBtn: "shareResult",
       resultShareDownload: "saveResultImage",
       resultSharePost: "openXDraft",
@@ -101,7 +98,7 @@ const Language = (function () {
     };
     for (var id in map) {
       var el = document.getElementById(id);
-      if (el) el.textContent = CafeTheme.text(map[id]);
+      if (el) el.textContent = t(map[id]);
     }
 
     var roomInputEl = document.getElementById("roomIdInput");
