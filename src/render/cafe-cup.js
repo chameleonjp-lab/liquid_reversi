@@ -15,7 +15,7 @@ const CafeCup = (() => {
   let resultSource, resultTime, resultRatio;
 
   // Compact layouts change the CSS size. Keep the bitmap at two pixels per
-  // displayed pixel, including when reduced motion holds a single frame.
+  // displayed pixel, even when the panel is changing size.
   const observesSize = typeof ResizeObserver === "function";
   function fitBitmap(canvas, cssWidth = parseFloat(getComputedStyle(canvas).width)) {
     const width = Math.round(cssWidth * 2);
@@ -50,7 +50,7 @@ const CafeCup = (() => {
     const x = (i % size) * 2 / (size - 1) - 1;
     const y = Math.floor(i / size) * 2 / (size - 1) - 1;
     const r = Math.hypot(x, y);
-    const a = Math.atan2(y, x) + r * 2.4;
+    const a = Math.atan2(y, x) + r * 5.4;
     polar[i * 3] = Math.cos(a) * r;
     polar[i * 3 + 1] = Math.sin(a) * r;
     polar[i * 3 + 2] = 1 - Math.max(0, (r - .62) / .38) * .24;
@@ -62,8 +62,9 @@ const CafeCup = (() => {
     for (let i = 0; i < size * size; i++) {
       const x = polar[i * 3], y = polar[i * 3 + 1];
       const sx = x * cos + y * sin, sy = y * cos - x * sin;
-      const warp = Math.sin(sx * 1.9 + time * .9 + Math.cos(sy * 1.7 - time * .7) * 1.3);
-      const mix = Math.max(0, Math.min(1, ratio + .36 * Math.cos(sy * 2.2 - time * .8 + warp * 1.4)));
+      const warp = Math.sin(sx * 3.6 + time * .85 + Math.cos(sy * 2.7 - time * .7) * 1.4);
+      const ribbon = Math.sin(sy * 5.8 + warp * 2.4 - time * .95);
+      const mix = Math.max(0, Math.min(1, ratio + .43 * ribbon));
       const from = mix < .5 ? milk : latte, to = mix < .5 ? latte : coffee;
       const weight = mix < .5 ? mix * 2 : mix * 2 - 1;
       const shade = polar[i * 3 + 2];
@@ -273,7 +274,7 @@ const CafeCup = (() => {
 
   function renderHome() {
     if (!observesSize && fitBitmap(home.canvas)) lastHomeFrame = -1;
-    const time = reducedMotion.matches ? 0 : HomeFluid.getHomeTimeSec();
+    const time = motionTime(HomeFluid.getHomeTimeSec());
     const frame = Math.floor(time * 30);
     if (frame === lastHomeFrame) return;
     lastHomeFrame = frame;
@@ -284,11 +285,15 @@ const CafeCup = (() => {
 
   function renderResult(time, ratio, source) {
     if (!observesSize) fitBitmap(result.canvas);
-    resultTime = reducedMotion.matches ? 0 : time;
+    resultTime = time;
     resultRatio = ratio;
     resultSource = source;
     drawCup(result, resultTime, ratio, source);
   }
 
-  return {renderHome, renderResult};
+  function motionTime(seconds) {
+    return seconds * (reducedMotion.matches ? .4 : 1);
+  }
+
+  return {renderHome, renderResult, motionTime};
 })();
