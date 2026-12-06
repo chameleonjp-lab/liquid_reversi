@@ -7,6 +7,10 @@ const Results = (function () {
 
   function bindCafeReview() {
     if (session.themeMode !== "cafe") return;
+    resultModal.setAttribute("role", "dialog");
+    resultModal.setAttribute("aria-modal", "true");
+    resultModal.setAttribute("aria-labelledby", "cafeDrinkName");
+    resultModal.querySelector(".modal-box").tabIndex = -1;
     resultModal.addEventListener("pointerdown", event => {
       HomeFluid.addHomeRipple(event.clientX, event.clientY, 1.35);
     });
@@ -25,14 +29,25 @@ const Results = (function () {
     reopenButton.hidden = true;
   }
 
+  function openResultPanel() {
+    resultModal.classList.add("visible");
+    if (session.themeMode !== "cafe") return;
+    const panel = resultModal.querySelector(".modal-box");
+    panel.scrollTop = 0;
+    panel.focus({preventScroll: true});
+  }
+
   function toggleBoardReview(viewBoard) {
     if (session.themeMode !== "cafe" || session.gameState !== STATE.GAMEOVER) return;
     reopenButton.hidden = !viewBoard;
-    resultModal.classList.toggle("visible", !viewBoard);
+    if (viewBoard) {
+      resultModal.classList.remove("visible");
+      reopenButton.focus({preventScroll: true});
+    } else {
+      openResultPanel();
+    }
     BoardView.updateCameraTarget(true);
     BoardView.updateCellLabels();
-    (viewBoard ? reopenButton : reviewButton).focus({preventScroll: true});
-    if (!viewBoard) resultModal.querySelector(".modal-box").scrollTop = 0;
   }
 
   function refreshResultModalText() {
@@ -113,8 +128,7 @@ const Results = (function () {
       LiquidAudio.playVictoryFanfare(session.boardSize, session.cpuDifficulty, session.gameMode);
     }
 
-    resultModal.classList.add("visible");
-    if (session.themeMode === "cafe") resultModal.querySelector(".modal-box").scrollTop = 0;
+    openResultPanel();
   }
 
   return {
