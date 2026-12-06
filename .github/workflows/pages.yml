@@ -36,7 +36,8 @@ jobs:
   room-tests:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # The disconnect and turn-clock tests wait for the real deadlines.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
