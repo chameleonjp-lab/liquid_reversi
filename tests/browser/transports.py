@@ -66,6 +66,7 @@ class Browser:
     def __init__(self, engine, relay=False, hold=False):
         self.engine = engine
         self.play_starts = []
+        self.other_lab_requests = []
         self.script = (PROBE.replace("HOLD", json.dumps(hold))
                        .replace("RELAY", json.dumps(relay))
                        .replace("STUN", json.dumps(os.getenv("TEST_STUN_URL"))))
@@ -73,10 +74,16 @@ class Browser:
     def new_context(self, **kwargs):
         context = self.engine.new_context(**kwargs)
         # Published-site smoke matches must not change the public play total.
-        def record_start(route):
-            self.play_starts.append(route.request.post_data_json)
-            route.fulfill(json=True)
-        context.route("https://mlpnjgezrnhdxsxolyzj.supabase.co/rest/v1/rpc/lab_record_play_start_v1", record_start)
+        def isolate_supabase(route):
+            req = route.request
+            if req.method == "POST" and req.url.endswith("/rest/v1/rpc/lab_record_play_start_v1"):
+                self.play_starts.append(req.post_data_json)
+                route.fulfill(json=True)
+            else:
+                # Abort unknown requests (including a mistakenly enabled batch RPC).
+                self.other_lab_requests.append((req.method, req.url.split("?", 1)[0]))
+                route.abort()
+        context.route("https://*.supabase.co/**", isolate_supabase)
         context.add_init_script(self.script)
         return context
 
@@ -111,10 +118,28 @@ def game(a,b,direct,listed=False,fair=False):
                     assert not wire["recv"] and not wire["sent"],wire
                     assert all(i in wire["board"] for i in range(moves+1)),wire
             print("Verified actual direct moves:" ,moves-1 if direct else 0, "of", moves,flush=True)
-    online.play(a,b,listed=listed,host_black=True,after_move=check,fair=fair)
-    if online.HOME.startswith("https://chameleonjp-lab.github.io/"):
-        assert len(a.play_starts) == 1 and not b.play_starts
+    def verify_start(host, guest):
+        if not online.HOME.startswith("https://chameleonjp-lab.github.io/"):
+            return
+        for page in (host, guest):
+            # Install the clock only after the full game/result checks. The room
+            # protocol and actual clocks above remain unmodified.
+            page.clock.install()
+            page.clock.fast_forward(61_000)
+            # Its pre-existing real timer isn't managed by the just-installed
+            # clock. Simulate reconnect to explicitly wake the same outbox.
+            page.evaluate("window.dispatchEvent(new Event('online'))")
+        prefix = "liquid-reversi:pending-start:"
+        # Wait for the intercepted v1 response to be acknowledged by the real
+        # outbox, not only for the POST to reach the Playwright route handler.
+        host.wait_for_function("prefix => !Object.keys(localStorage).some(k => k.startsWith(prefix))",
+                               arg=prefix, timeout=8_000)
+        assert guest.evaluate("prefix => !Object.keys(localStorage).some(k => k.startsWith(prefix))", prefix)
+        assert len(a.play_starts) == 1 and not b.play_starts, (len(a.play_starts), len(b.play_starts))
+        assert not a.other_lab_requests and not b.other_lab_requests, (a.other_lab_requests, b.other_lab_requests)
         assert a.play_starts[0]["p_game_slug"] == "liquid_reversi"
+
+    online.play(a,b,listed=listed,host_black=True,after_move=check,fair=fair,before_close=verify_start)
 
 
 def loss(a,b):

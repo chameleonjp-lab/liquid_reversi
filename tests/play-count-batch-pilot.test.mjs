@@ -184,3 +184,37 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   assert.deepEqual(warnings,["batch_ingress_mode_unknown"]);
 }
 console.log("PASS: off by default, v1 backlog (90 entries; 90d), false/reload, online-v1 vs local v2, durable ingress across JST midnight, close flush, module outage, two tabs/ack, non-production origin; zero network");
+
+
+{
+  const disk = new Map(), clock = {ms:time}, lock = {busy:false};
+  const a = tab({disk,clock,lock}), b = tab({disk,clock,lock});
+  a.record(id(999)); a.record(id(1000)); await drain();
+  assert.equal(a.calls.length,0,"foreground does not skip coalescing wait");
+  a.hide(); b.hide(); await drain();
+  assert.equal(a.calls.length+b.calls.length,1,"same-epoch pagehide tries one first send across tabs");
+  assert.equal(disk.has(legacy+id(999)),false,"first send acknowledged");
+  assert.equal(disk.has(legacy+id(1000)),true,"remaining start kept");
+  a.hide(); b.hide(); await drain();
+  assert.equal(a.calls.length+b.calls.length,1,"repeated hide cannot bypass reservation/cooldown");
+  clock.ms += 60001; b.visible(); await drain();
+  assert.equal(a.calls.length+b.calls.length,2,"remaining start sends on next eligible window");
+}
+{
+  const disk = new Map(), clock = {ms:time};
+  const a = tab({disk,clock,accept:false}); a.setRetry("180");
+  a.record(id(992)); a.hide(); await drain();
+  assert.equal(a.calls.length,1);
+  assert.equal(disk.has(legacy+id(992)),true,"ambiguous rejection retains start");
+  const b = tab({disk,clock}); await drain();
+  b.hide(); clock.ms += 179999; b.hide(); await drain();
+  assert.equal(b.calls.length,0,"reload/pagehide cannot skip Retry-After");
+  clock.ms += 2; b.hide(); await drain();
+  assert.equal(b.calls.length,1,"Retry-After becomes eligible");
+}
+{
+  const a = tab({online:false}); a.record(id(993)); a.hide(); await drain();
+  assert.equal(a.calls.length,0,"offline cannot force request");
+  assert.equal(a.disk.has(legacy+id(993)),true,"offline close keeps durable ID");
+}
+console.log("first-only close, cooldown, Retry-After, reload and offline closure verified");
