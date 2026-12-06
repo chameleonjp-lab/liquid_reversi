@@ -18,6 +18,8 @@ const LabPlayCount = (() => {
   const batchLocalStartsEnabled = false;
   const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const minute = 60_000;
+  const pilotModes = new Set(["cpu", "pvp"]);
+  let warnedAboutUnknownMode = false;
   const pending = new Map();
   const ingress = new Map();
   const visibleOnDisk = new Set();
@@ -46,10 +48,25 @@ const LabPlayCount = (() => {
         if (!map) continue;
         const id = key.slice(map === pending ? prefix.length : batchPrefix.length);
         const stored = localStorage.getItem(key);
-        const time = stored === null || !stored.trim() ? NaN : Number(stored);
-        if (uuidV4.test(id) && Number.isSafeInteger(time) && time >= 0) {
-          map.set(id, time);
-          observed.add(key);
+        if (!uuidV4.test(id) || stored === null || !stored.trim()) continue;
+        if (map === pending) {
+          const time = Number(stored);
+          if (Number.isSafeInteger(time) && time >= 0) {
+            map.set(id, time);
+            observed.add(key);
+          }
+        } else {
+          let play;
+          try { play = JSON.parse(stored); } catch {}
+          if (Number.isSafeInteger(play?.time) && play.time >= 0 && pilotModes.has(play.mode)) {
+            map.set(id, play);
+            observed.add(key);
+          } else if (!warnedAboutUnknownMode) {
+            // An experimental ingress record with a timestamp alone lacks
+            // its mode. Preserve it on disk without using either transport.
+            warnedAboutUnknownMode = true;
+            report("batch_ingress_mode_unknown");
+          }
         }
       }
       for (const previous of visibleOnDisk) {
@@ -66,11 +83,13 @@ const LabPlayCount = (() => {
     }
   }
 
-  function remember(id, time, batch) {
-    (batch ? ingress : pending).set(id, time);
+  function remember(id, time, mode) {
+    const batch = mode !== undefined;
+    const play = batch ? {time, mode} : time;
+    (batch ? ingress : pending).set(id, play);
     try {
       const key = (batch ? batchPrefix : prefix) + id;
-      localStorage.setItem(key, String(time));
+      localStorage.setItem(key, batch ? JSON.stringify(play) : String(time));
       visibleOnDisk.add(key);
       if (batch) localStorage.setItem(batchUsedKey, "1");
     } catch {
@@ -158,10 +177,10 @@ const LabPlayCount = (() => {
     if (batchPump || (!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return batchPump;
     batchPump = (async () => {
       const batch = await loadBatch();
-      for (const [id, time] of [...ingress]) {
+      for (const [id, {time, mode}] of [...ingress]) {
         // Idempotent append; both new and already-present IDs have safely been
         // admitted to the durable outbox when the Promise resolves.
-        await batch.record(slug, id, time);
+        await batch.record(slug, id, time, mode);
         // Preserve the journal until a fresh tab can discover the v2 outbox
         // even if activation is switched off before this transport is acked.
         const key = batchPrefix + id;
@@ -187,25 +206,36 @@ const LabPlayCount = (() => {
     if (!closing && (pending.size || ingress.size)) timer = setTimeout(pump, 10_000);
   }
 
-  function record(id) {
-    if (!enabled) return;
-    // Match.resetGame() has a no-argument record call at the sole local
-    // CPU/2P start transition. OnlineRoom provides its existing durable UUID.
-    const local = id === undefined;
-    id ??= globalThis.crypto?.randomUUID?.();
+  function queueStart(id, mode) {
     if (typeof id !== "string" || !uuidV4.test(id)) {
       report("start_identity_invalid");
       return;
     }
     const now = Date.now();
-    const batch = local && batchLocalStartsEnabled;
+    const batch = mode !== undefined;
     if (batch) hasUsedBatch = true;
-    const queue = batch ? ingress : pending;
-    remember(id, queue.get(id) ?? now, batch);
+    const startedAt = batch ? ingress.get(id)?.time ?? now : pending.get(id) ?? now;
+    remember(id, startedAt, mode);
     // V1 false can mean temporarily rejected by admission; preserve all valid
     // old IDs and don't import them as new cumulative counts.
     if (!batch && retryState.due === 0) deferLegacy({ attempts: 0, due: now + minute });
     pump();
+  }
+
+  // OnlineRoom owns this v1 UUID and its existing true-start transition.
+  function record(id) {
+    if (!enabled) return;
+    queueStart(id);
+  }
+
+  // Only Match.resetGame reaches this for an actual CPU or same-device start.
+  function recordLocal(mode) {
+    if (!enabled) return;
+    if (!pilotModes.has(mode)) {
+      report("local_start_mode_invalid");
+      return;
+    }
+    queueStart(globalThis.crypto?.randomUUID?.(), batchLocalStartsEnabled ? mode : undefined);
   }
 
   if (enabled) {
@@ -214,5 +244,5 @@ const LabPlayCount = (() => {
     document.addEventListener("visibilitychange", () => pump(document.visibilityState === "hidden"));
     pump();
   }
-  return {record};
+  return {record,recordLocal};
 })();

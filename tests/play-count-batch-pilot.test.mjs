@@ -59,10 +59,10 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       if(moduleFailure)throw new Error("module_missing");
       return {startPlayBatchInBrowser({endpoint}){
         assert.match(endpoint, /lab_record_play_start_batch_v1$/);
-        return {record:async (slug,playId,startedAt)=>{
+        return {record:async (slug,playId,startedAt,mode)=>{
           if(!ready) throw new Error("IDB temporarly unavailable");
           if(durable.has(playId))return false;
-          durable.set(playId,{slug,startedAt});
+          durable.set(playId,{slug,startedAt,mode});
           return true;
         },flush:async value=>flushes.push(value)};
       }};
@@ -71,7 +71,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   vm.runInContext(source.replace(actualImport,"fixtureImport()")
     .replace("const batchLocalStartsEnabled = false;",`const batchLocalStartsEnabled = ${active};`)
     + "\nglobalThis.counter = LabPlayCount;",context);
-  return {context,record:uuid=>context.counter.record(uuid), calls,disk,clock,durable,flushes,
+  return {context,record:uuid=>context.counter.record(uuid),recordLocal:mode=>context.counter.recordLocal(mode), calls,disk,clock,durable,flushes,
     activate:()=>{navigator.onLine=true;listeners.online?.();},
     visible:()=>documentListeners.visibilitychange?.(), hide:()=>listeners.pagehide?.(),
     setAccept:value=>accept=value, setReady:value=>ready=value,
@@ -81,7 +81,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
 // Default-off pilot never hits its v2 even for local actual matches.
 {
   const a = tab();
-  a.record(); a.record();
+  a.recordLocal("cpu"); a.recordLocal("pvp");
   await drain();
   assert.equal(a.imports,0);assert.equal(a.calls.length,0);
   assert.equal([...a.disk.keys()].filter(k=>k.startsWith(legacy)).length,2);
@@ -112,17 +112,17 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   // remain v1. New local start is kept if IDB not ready, across date/reload.
   const disk=new Map([[legacy+id(92),String(time-100)]]);
   const a=tab({disk,active:true,online:false,ready:false});await drain();
-  a.record();
+  a.recordLocal("cpu");
   a.record(id(93)); // Explicit UUID originated at online host true start.
   await drain();
   const saved=[...disk.entries()].find(([key])=>key.startsWith(journal));
-  assert.ok(saved);assert.equal(+saved[1],time);
+  assert.ok(saved);assert.deepEqual(JSON.parse(saved[1]),{time,mode:"cpu"});
   assert.equal(disk.get(used),"1");assert.equal(a.calls.length,0);
   assert.equal(a.durable.size,0);
   const b=tab({disk,active:false,online:false,clock:{ms:time+3000},durable:a.durable});
   await drain();
   assert.equal(b.durable.size,1);
-  assert.equal(b.durable.get(saved[0].slice(journal.length)).startedAt,time,"original day survives midnight");
+  assert.deepEqual(b.durable.get(saved[0].slice(journal.length)),{slug:"liquid_reversi",startedAt:time,mode:"cpu"},"original day and explicit mode survive midnight");
   assert.equal(disk.has(saved[0]),false);assert.equal(disk.has(legacy+id(92)),true);
   assert.equal(disk.has(legacy+id(93)),true,"online receipt stays v1");
   b.hide();await drain();assert.deepEqual(b.flushes,[true]);
@@ -134,7 +134,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   // Journal survives a module error; it is never converted to v1.
   const disk=new Map(),warnings=[];
   const a=tab({disk, active:true, moduleFailure:true, leaveWarnings:warnings});
-  a.record();await drain();
+  a.recordLocal("cpu");await drain();
   assert.equal([...disk.keys()].filter(x=>x.startsWith(journal)).length,1);
   assert.equal(a.calls.length,0);
   assert.ok(warnings.includes("batch_ingress_deferred"));
@@ -150,7 +150,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
 }
 {
   const a=tab({active:true,origin:"http://127.0.0.1"});
-  a.record();await drain();assert.equal(a.calls.length,0);assert.equal(a.imports,0);
+  a.recordLocal("cpu");await drain();assert.equal(a.calls.length,0);assert.equal(a.imports,0);
 }
 // Execute the pinned actual start transition with its graphics/audio stubs.
 {
@@ -165,10 +165,22 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   assert.equal(a.durable.size,1,"CPU actual startup once");
   c.match.returnToHome();await drain();
   assert.equal(a.durable.size,1,"returning to home does not count");
-  c.session.gameMode="two";
+  c.session.gameMode="pvp";
   c.match.startGame();await drain();
   assert.equal(a.durable.size,2,"same-device actual startup once");
+  assert.deepEqual([...a.durable.values()].map(x=>x.mode),["cpu","pvp"]);
   c.session.gameMode="online";c.match.resetGame({ruleMode:"standard"});await drain();
   assert.equal(a.durable.size,2,"online Match.resetGame not counted by this pilot");
+}
+{
+  // A timestamp-only ingress from the dormant earlier pilot cannot safely be
+  // attributed to either mode, and must not be sent on either transport.
+  const disk = new Map([[journal+id(55),String(time)],[used,"1"]]), warnings=[];
+  const a=tab({disk,active:false,leaveWarnings:warnings});
+  await drain();
+  a.visible();await drain();
+  assert.equal(a.durable.size,0);assert.equal(a.calls.length,0);
+  assert.equal(disk.get(journal+id(55)),String(time));
+  assert.deepEqual(warnings,["batch_ingress_mode_unknown"]);
 }
 console.log("PASS: off by default, v1 backlog (90 entries; 90d), false/reload, online-v1 vs local v2, durable ingress across JST midnight, close flush, module outage, two tabs/ack, non-production origin; zero network");
