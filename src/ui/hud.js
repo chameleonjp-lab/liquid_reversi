@@ -82,14 +82,18 @@ const GameUI = (function () {
     var stats = BoardRules.computeBoardStats(session.board, session.boardSize);
     var fmt = BoardRules.formatPctPair(stats.blackPct);
 
-    document.getElementById("blackPctText").textContent = Language.t("blackShort") + " " + fmt.bStr + "%";
-    document.getElementById("whitePctText").textContent = Language.t("whiteShort") + " " + fmt.wStr + "%";
+    document.getElementById("blackPctText").textContent = CafeTheme.text("blackShort") + " " + fmt.bStr + "%";
+    document.getElementById("whitePctText").textContent = CafeTheme.text("whiteShort") + " " + fmt.wStr + "%";
     document.getElementById("blackRatioBar").style.width = stats.blackPct.toFixed(2) + "%";
     const quietFinish = session.ruleMode === "fair" && stats.remaining === 1 &&
       [STATE.PLAYING, STATE.ANIMATING, STATE.PAUSED].includes(session.gameState);
     document.getElementById("remainingText").textContent = quietFinish ?
       Language.t("fairFinalMove") : Language.t("remaining", { n: stats.remaining });
 
+    if (session.themeMode === "cafe") {
+      document.getElementById("cafeCurrentBlend").textContent =
+        CafeNotes.at(stats, document.documentElement.lang).name;
+    }
     var turnDot = document.getElementById("turnDot");
     var turnText = document.getElementById("turnText");
     const online = session.gameMode === "online";
@@ -111,15 +115,18 @@ const GameUI = (function () {
       turnText.textContent = Language.t("gameOver");
     } else {
       turnDot.className = "ink-dot " + (session.currentTurn === 1 ? "black" : "white");
-      var inkName = session.currentTurn === 1 ? Language.t("blackInk") : Language.t("whiteInk");
+      var inkName = CafeTheme.text(session.currentTurn === 1 ? "blackInk" : "whiteInk");
       if (session.gameMode === "cpu") {
         if (session.currentTurn === session.humanColor) {
           turnText.textContent = Language.t("turnYour", { ink: inkName });
         } else {
           turnText.textContent = Language.t("turnCpu", { ink: inkName, diff: Language.getDiffName(session.cpuDifficulty) });
         }
+      } else if (online) {
+        turnText.textContent = Language.t(session.currentTurn === session.humanColor ? "yourTurn" : "theirTurn");
+        if (session.themeMode === "cafe") turnText.textContent += " · " + inkName;
       } else {
-        turnText.textContent = online ? Language.t(session.currentTurn === session.humanColor ? "yourTurn" : "theirTurn") : Language.t("turnPvp", { ink: inkName });
+        turnText.textContent = Language.t("turnPvp", {ink: inkName});
       }
     }
 

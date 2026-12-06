@@ -95,6 +95,7 @@ const HomeFluid = (function () {
         "#endif",
         "varying vec2 vUv;",
         "uniform float uTime;",
+        "uniform bool uCafe;",
         "uniform vec2 uRes;",
         "uniform vec3 uPointer;",
         "uniform vec4 uRipples[12];",
@@ -145,13 +146,18 @@ const HomeFluid = (function () {
         "  vec2 warp2 = vec2(fbm(q + 2.2*warp1 + vec2(t*0.8, 1.7)), fbm(q + 2.2*warp1 + vec2(-1.4, -t*0.7)));",
         "  float f = fbm(q + 1.9*warp2);",
         "  float ink = smoothstep(0.30, 0.70, f + rippleH * 0.72);",
-        "  vec3 colBlack = vec3(0.025, 0.055, 0.045);",
-        "  vec3 colMid = vec3(0.06, 0.24, 0.17);",
-        "  vec3 colWhite = vec3(0.84, 0.91, 0.89);",
+        "  vec3 colBlack = uCafe ? vec3(0.06, 0.032, 0.018) : vec3(0.025, 0.055, 0.045);",
+        "  vec3 colMid = uCafe ? vec3(0.30, 0.165, 0.082) : vec3(0.06, 0.24, 0.17);",
+        "  vec3 colWhite = uCafe ? vec3(0.88, 0.78, 0.65) : vec3(0.84, 0.91, 0.89);",
         "  vec3 col = mix(colBlack, colMid, smoothstep(0.15, 0.55, ink));",
         "  col = mix(col, colWhite, smoothstep(0.58, 0.92, ink));",
         "  float spec = pow(clamp(dot(normalize(vec3(warp2.x-0.5, warp2.y-0.5, 0.7) + vec3(rippleDisp*6.5, 0.0)), normalize(vec3(0.3, 0.5, 0.8))), 0.0, 1.0), 16.0);",
-        "  col += vec3(0.55, 0.96, 0.82) * spec * 0.32 + vec3(0.78, 1.0, 0.92) * abs(rippleH) * 0.68;",
+        "  if (uCafe) {",
+        "    col = col * 0.52 + vec3(0.34, 0.20, 0.09) * spec * 0.23;",
+        "    col += vec3(0.92, 0.60, 0.32) * abs(rippleH) * 0.46;",
+        "  } else {",
+        "    col += vec3(0.55, 0.96, 0.82) * spec * 0.32 + vec3(0.78, 1.0, 0.92) * abs(rippleH) * 0.68;",
+        "  }",
         "  gl_FragColor = vec4(col, 1.0);",
         "}"
       ].join("\n");
@@ -179,6 +185,7 @@ const HomeFluid = (function () {
           var loc = gl.getAttribLocation(homeProg, "aPos");
           gl.enableVertexAttribArray(loc);
           gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          gl.uniform1i(gl.getUniformLocation(homeProg, "uCafe"), Number(session.themeMode === "cafe"));
           homeUniforms.uTime = gl.getUniformLocation(homeProg, "uTime");
           homeUniforms.uRes = gl.getUniformLocation(homeProg, "uRes");
           homeUniforms.uPointer = gl.getUniformLocation(homeProg, "uPointer");
@@ -208,7 +215,7 @@ const HomeFluid = (function () {
   var homeRippleFlat = new Float32Array(HOME_MAX_RIPPLES * 4);
 
   function renderHomeFluid(dtSec) {
-    if (!session.homeActive || !homeCanvas) return;
+    if (!homeCanvas) return;
     var t = getHomeTimeSec();
     var lerpK = Math.min(1.0, (dtSec || 0.016) * 8.0);
     homePointer.x += (homePointer.tx - homePointer.x) * lerpK;
@@ -234,12 +241,13 @@ const HomeFluid = (function () {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (home2D) {
       var ctx = home2D;
+      const cafe = session.themeMode === "cafe";
+      const baseStops = cafe ? ["#170c07", "#402516", "#1d1009"] : ["#05140e", "#0d2e20", "#081b13"];
+      const rippleTint = cafe ? "245, 198, 143" : "167, 243, 208";
       var w = homeCanvas.width;
       var h = homeCanvas.height;
       var g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#05140e");
-      g.addColorStop(0.5, "#0d2e20");
-      g.addColorStop(1, "#081b13");
+      baseStops.forEach((color, i) => g.addColorStop(i / 2, color));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
@@ -248,8 +256,8 @@ const HomeFluid = (function () {
         var by = h * (0.5 + 0.36 * Math.cos(t * (0.23 + b * 0.06) + b * 2.3));
         var br = Math.min(w, h) * (0.28 + 0.06 * Math.sin(t + b));
         var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-        bg.addColorStop(0, b % 2 === 0 ? "rgba(210, 240, 230, 0.24)" : "rgba(16, 185, 129, 0.22)");
-        bg.addColorStop(1, "rgba(5, 20, 14, 0)");
+        bg.addColorStop(0, cafe ? "rgba(212, 141, 81, 0.24)" : b % 2 === 0 ? "rgba(210, 240, 230, 0.24)" : "rgba(16, 185, 129, 0.22)");
+        bg.addColorStop(1, cafe ? "rgba(40, 20, 10, 0)" : "rgba(5, 20, 14, 0)");
         ctx.fillStyle = bg;
         ctx.beginPath();
         ctx.arc(bx, by, br, 0, Math.PI * 2);
@@ -259,8 +267,8 @@ const HomeFluid = (function () {
         var px = homePointer.x * w;
         var py = (1.0 - homePointer.y) * h;
         var pg = ctx.createRadialGradient(px, py, 0, px, py, Math.min(w, h) * 0.22);
-        pg.addColorStop(0, "rgba(167, 243, 208, " + (0.35 * homePointer.energy) + ")");
-        pg.addColorStop(1, "rgba(16, 185, 129, 0)");
+        pg.addColorStop(0, "rgba(" + rippleTint + ", " + (0.35 * homePointer.energy) + ")");
+        pg.addColorStop(1, cafe ? "rgba(40, 20, 10, 0)" : "rgba(16, 185, 129, 0)");
         ctx.fillStyle = pg;
         ctx.beginPath();
         ctx.arc(px, py, Math.min(w, h) * 0.22, 0, Math.PI * 2);
@@ -273,7 +281,7 @@ const HomeFluid = (function () {
           var rad = Math.max(2, dt * Math.min(w, h) * 0.42);
           ctx.beginPath();
           ctx.arc(rp.x * w, (1 - rp.y) * h, rad, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(167, 243, 208, " + (0.55 * rp.s * Math.exp(-dt * 1.25)) + ")";
+          ctx.strokeStyle = "rgba(" + rippleTint + ", " + (0.55 * rp.s * Math.exp(-dt * 1.25)) + ")";
           ctx.lineWidth = 3.5;
           ctx.stroke();
         }

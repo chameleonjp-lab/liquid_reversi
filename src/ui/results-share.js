@@ -5,7 +5,11 @@ const ResultsShare = (function () {
   const fallback = document.getElementById("resultShareFallback");
   const download = document.getElementById("resultShareDownload");
   const post = document.getElementById("resultSharePost");
-  const gameUrl = document.querySelector('link[rel="canonical"]').href;
+  function getGameUrl() {
+    const url = new URL(document.querySelector('link[rel="canonical"]').href);
+    if (session.themeMode === "cafe") url.searchParams.set("theme", "cafe");
+    return url.href;
+  }
   let preview = null;
 
   function clear() {
@@ -18,13 +22,13 @@ const ResultsShare = (function () {
     button.disabled = false;
   }
 
-  function prepare(blackRatio, winner, cpuLabel) {
+  function prepare(blackRatio, winner, cpuLabel, tasting) {
     clear();
-    const title = Language.t("title");
+    const title = tasting?.name ?? Language.t("title");
     const mode = document.getElementById("resultMeta").textContent;
     const opponent = cpuLabel ?? Language.t("shareOpponent");
     const sides = ["whiteShort", "blackShort"].map((key, index) => {
-      const color = Language.t(key);
+      const color = CafeTheme.text(key);
       const player = session.humanColor === index ? Language.t("shareMe") : opponent;
       return Language.t("shareSide", {color, player});
     });
@@ -34,10 +38,11 @@ const ResultsShare = (function () {
       sides[0] + " " + document.getElementById("resultWhiteVal").textContent];
     const text = [title + " · " + outcome, mode, scores.join(" · ")].join("\n");
     const intent = new URL("https://x.com/intent/tweet");
+    const gameUrl = getGameUrl();
     intent.search = new URLSearchParams({text, url: gameUrl});
     post.href = intent.href;
 
-    const result = {text, file: null, imageUrl: null};
+    const result = {text, gameUrl, file: null, imageUrl: null};
     preview = result;
     button.disabled = true;
     requestAnimationFrame(() => {
@@ -54,17 +59,17 @@ const ResultsShare = (function () {
           return;
         }
 
-        ctx.fillStyle = "#06130d";
+        ctx.fillStyle = tasting ? "#1b100b" : "#06130d";
         ctx.fillRect(0, 0, width, boardTop);
         ctx.fillRect(0, boardTop + width, width, canvas.height);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#effff6";
+        ctx.fillStyle = tasting ? "#fff2dd" : "#effff6";
         ctx.font = "700 34px system-ui, sans-serif";
         ctx.fillText(title, width / 2, boardTop / 2, width - 48);
         ctx.font = "700 32px system-ui, sans-serif";
         ctx.fillText(outcome, width / 2, boardTop + width + 20, width - 48);
-        ctx.fillStyle = "#b7ebd0";
+        ctx.fillStyle = tasting ? "#efc28f" : "#b7ebd0";
         ctx.font = "600 27px system-ui, sans-serif";
         ctx.fillText(scores.join("  ·  "), width / 2, boardTop + width + 53, width - 48);
         ctx.font = "500 20px system-ui, sans-serif";
@@ -86,7 +91,7 @@ const ResultsShare = (function () {
     const result = preview;
     if (!result) return;
     if (result.file && navigator.share && navigator.canShare) {
-      const data = {text: result.text + "\n" + gameUrl, files: [result.file]};
+      const data = {text: result.text + "\n" + result.gameUrl, files: [result.file]};
       try {
         if (navigator.canShare(data)) {
           button.disabled = true;

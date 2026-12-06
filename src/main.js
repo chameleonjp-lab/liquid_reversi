@@ -8,11 +8,13 @@
     session.cellAge.fill(10.0);
     session.cellMixProgress.fill(1.0);
 
+    CafeTheme.restore();
     Language.restoreLanguage();
     Language.buildLanguageGrid();
     Language.applyLanguage();
     GameUI.refreshHomeSelections();
     Controls.bindEvents();
+    Results.bindCafeReview();
     GameUI.updateHud();
     GameUI.updateCanvasInteractivity();
 

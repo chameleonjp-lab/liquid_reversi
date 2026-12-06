@@ -63,14 +63,26 @@ const BoardView = (function () {
     cvs.height = size;
     var ctx = cvs.getContext("2d");
 
-    // Deep emerald gradient
+    const cafe = session.themeMode === "cafe";
     var grad = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.5, size * 0.72);
-    grad.addColorStop(0, "#197c4c");
-    grad.addColorStop(0.65, "#11633b");
-    grad.addColorStop(1, "#0b492b");
+    grad.addColorStop(0, cafe ? "#2e1e14" : "#197c4c");
+    grad.addColorStop(0.65, cafe ? "#261810" : "#11633b");
+    grad.addColorStop(1, cafe ? "#1d120b" : "#0b492b");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
+    if (cafe) {
+      for (let line = 0; line < 280; line++) {
+        const y = 3.7 * line;
+        ctx.strokeStyle = line % 3 ? "rgba(183,117,66,.045)" : "rgba(12,5,2,.17)";
+        ctx.lineWidth = 1 + Math.sin(line * 1.67) * .7;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(330, y + Math.sin(line * .18) * 15,
+          720, y + Math.cos(line * .21) * 22, size, y + Math.sin(line * .08) * 11);
+        ctx.stroke();
+      }
+    }
     var step = size / N;
 
     // Subtle center guide markers for every cell
@@ -80,19 +92,19 @@ const BoardView = (function () {
         var cy = (r + 0.5) * step;
         ctx.beginPath();
         ctx.arc(cx, cy, step * 0.14, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(167, 243, 208, 0.16)";
+        ctx.strokeStyle = cafe ? "rgba(240, 194, 144, 0.24)" : "rgba(167, 243, 208, 0.16)";
         ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(cx, cy, step * 0.032, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(167, 243, 208, 0.25)";
+        ctx.fillStyle = cafe ? "rgba(240, 194, 144, 0.34)" : "rgba(167, 243, 208, 0.25)";
         ctx.fill();
       }
     }
 
     // Grid lines
-    ctx.strokeStyle = "rgba(3, 24, 14, 0.72)";
+    ctx.strokeStyle = cafe ? "rgba(12, 6, 3, 0.68)" : "rgba(3, 24, 14, 0.72)";
     ctx.lineWidth = Math.max(2, Math.floor(size / 260));
     for (var i = 0; i <= N; i++) {
       var p = i * step;
@@ -103,7 +115,7 @@ const BoardView = (function () {
     // Star dots for 8x8
     if (N === 8) {
       var stars = [[2,2],[2,6],[6,2],[6,6]];
-      ctx.fillStyle = "rgba(3, 24, 14, 0.85)";
+      ctx.fillStyle = cafe ? "rgba(229, 175, 117, 0.48)" : "rgba(3, 24, 14, 0.85)";
       for (var s = 0; s < stars.length; s++) {
         ctx.beginPath();
         ctx.arc(stars[s][0] * step, stars[s][1] * step, 7, 0, Math.PI * 2);
@@ -136,10 +148,13 @@ const BoardView = (function () {
 
     var container = document.getElementById("canvas-container");
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06130d);
+    const cafe = session.themeMode === "cafe";
+    scene.background = new THREE.Color(cafe ? 0x1b100b : 0x06130d);
 
     camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({
+      antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: cafe
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
@@ -150,11 +165,11 @@ const BoardView = (function () {
     });
 
     // Lighting
-    scene.add(new THREE.AmbientLight(0xd8f3e5, 0.65));
+    scene.add(new THREE.AmbientLight(cafe ? 0xffe4cc : 0xd8f3e5, 0.65));
     var dir1 = new THREE.DirectionalLight(0xffffff, 0.95);
     dir1.position.set(-8, 16, 8);
     scene.add(dir1);
-    var dir2 = new THREE.DirectionalLight(0x88ffd0, 0.42);
+    var dir2 = new THREE.DirectionalLight(cafe ? 0xf7c89e : 0x88ffd0, 0.42);
     dir2.position.set(9, 10, -7);
     scene.add(dir2);
 
@@ -255,6 +270,7 @@ const BoardView = (function () {
     dripMeshes = [];
     dripData = [];
 
+    const cafe = session.themeMode === "cafe";
     var boardW = N;
     var pedW = boardW + 0.85;
     var pedH = 2.2;
@@ -264,7 +280,8 @@ const BoardView = (function () {
     pedestalMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uBlackRatio: { value: 0.5 }
+        uBlackRatio: { value: 0.5 },
+        uCafe: { value: cafe }
       },
       vertexShader: BoardShaders.PEDESTAL_VS,
       fragmentShader: BoardShaders.PEDESTAL_FS
@@ -279,7 +296,8 @@ const BoardView = (function () {
     spillMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uBlackRatio: { value: 0.5 }
+        uBlackRatio: { value: 0.5 },
+        uCafe: { value: cafe }
       },
       vertexShader: BoardShaders.SPILL_VS,
       fragmentShader: BoardShaders.SPILL_FS,
@@ -292,14 +310,15 @@ const BoardView = (function () {
     boardGroup.add(spillMesh);
 
     // 3. 16 Animated 3D Drips falling down the 4 sides
+    const dripColors = cafe ? [0x301408, 0xf4e3cd] : [0x121719, 0xe2e8f0];
     var dripGeo = new THREE.SphereGeometry(0.16, 12, 10);
     for (var i = 0; i < 16; i++) {
       var side = i % 4;
       var frac = ((Math.floor(i / 4) + 0.5) / 4 - 0.5) * (pedW * 0.82);
       var dMat = new THREE.MeshStandardMaterial({
-        color: i % 2 === 0 ? 0x121719 : 0xe2e8f0,
-        roughness: 0.14,
-        metalness: 0.1
+        color: dripColors[i % 2],
+        roughness: cafe ? 0.78 : 0.14,
+        metalness: cafe ? 0 : 0.1
       });
       var dm = new THREE.Mesh(dripGeo, dMat);
       boardGroup.add(dm);
@@ -333,7 +352,8 @@ const BoardView = (function () {
         uBoardTex: { value: boardDataTex },
         uGridSize: { value: N },
         uTime: { value: 0 },
-        uRipples: { value: rippleUniforms }
+        uRipples: { value: rippleUniforms },
+        uCafe: { value: cafe }
       },
       vertexShader: BoardShaders.FLUID_VS,
       fragmentShader: BoardShaders.FLUID_FS,
@@ -352,7 +372,7 @@ const BoardView = (function () {
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
-    if (session.gameState === STATE.GAMEOVER) {
+    if (session.gameState === STATE.GAMEOVER && session.themeMode === "ink") {
       camera.clearViewOffset();
       var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
       var resultSpan = session.boardSize + 1.55;
@@ -456,7 +476,8 @@ const BoardView = (function () {
   }
 
   function spawnSplash(wx, wz, player) {
-    var col = player === 1 ? 0x111518 : 0xf1f5f9;
+    const cafe = session.themeMode === "cafe";
+    var col = player === 1 ? (cafe ? 0x36180d : 0x111518) : (cafe ? 0xffe9d0 : 0xf1f5f9);
     var count = 10;
     for (var i = 0; i < SPLASH_POOL && count > 0; i++) {
       var p = splashParticles[i];
@@ -527,7 +548,7 @@ const BoardView = (function () {
   }
 
   function updateCellLabels() {
-    if (!session.showPercentages || session.gameState === STATE.HOME || session.gameState === STATE.GAMEOVER || !camera || !projVec) {
+    if (!session.showPercentages || session.gameState === STATE.HOME || (session.gameState === STATE.GAMEOVER && !Results.isReviewingBoard()) || !camera || !projVec) {
       labelsContainer.style.display = "none";
       return;
     }
@@ -647,9 +668,11 @@ const BoardView = (function () {
     var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) * 0.001));
     lastFrameTime = nowMs;
 
+    const cafeResultVisible = CafeTheme.resultVisible();
+    if (session.homeActive || cafeResultVisible) HomeFluid.renderHomeFluid(dt);
     if (session.homeActive) {
-      HomeFluid.renderHomeFluid(dt);
-      HomeEmblem.renderHomeEmblem();
+      if (session.themeMode === "cafe") CafeCup.renderHome();
+      else HomeEmblem.renderHomeEmblem();
     }
 
     if (!session.homeActive && session.gameState !== STATE.PAUSED && renderer && scene && camera) {
@@ -755,6 +778,16 @@ const BoardView = (function () {
 
       if (!session.homeActive) {
         renderer.render(scene, camera);
+        if (cafeResultVisible) {
+          // Sample the live drawing buffer around the center of the board, before the HUD is composited.
+          projVec.set(0, 0.025, 0).project(camera);
+          const canvas = renderer.domElement;
+          const x = (projVec.x * 0.5 + 0.5) * canvas.width;
+          const y = (0.5 - projVec.y * 0.5) * canvas.height;
+          const crop = Math.min(canvas.width * 0.28, canvas.height * 0.28,
+            x * 2, y * 2, (canvas.width - x) * 2, (canvas.height - y) * 2);
+          CafeCup.renderResult(simT, st.blackPct / 100, canvas, x, y, crop);
+        }
         updateCellLabels();
       }
     }
@@ -811,7 +844,9 @@ const BoardView = (function () {
   function startDrop(r, c, player, sessionId, N) {
     var wx = (c + 0.5) - N * 0.5;
     var wz = (r + 0.5) - N * 0.5;
-    dropMesh.material.color.setHex(player === 1 ? 0x0b0e11 : 0xf8fafc);
+    const cafe = session.themeMode === "cafe";
+    dropMesh.material.color.setHex(player === 1 ? (cafe ? 0x36170b : 0x0b0e11) : (cafe ? 0xffedda : 0xf8fafc));
+    dropMesh.material.roughness = cafe ? 0.72 : 0.12;
     dropMesh.position.set(wx, 4.2, wz);
     dropMesh.scale.set(1, 1, 1);
     dropMesh.visible = true;

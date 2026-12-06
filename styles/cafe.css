@@ -1,0 +1,263 @@
+#cafeThemeLink {
+  position: absolute;
+  z-index: 2;
+  top: max(8px, env(safe-area-inset-top) + 4px);
+  right: max(14px, env(safe-area-inset-right) + 12px);
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  max-width: 58%;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: rgba(62, 32, 16, .88);
+  color: #fff3df;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+#cafeThemeLink:focus-visible,
+#cafeReopenResultBtn:focus-visible {
+  outline: 2px solid #f0c48e;
+  outline-offset: 2px;
+}
+@media (min-width: 860px) {
+  #cafeThemeLink {
+    right: max(22px, env(safe-area-inset-right) + 12px);
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+}
+
+[data-theme="cafe"] {
+  --bg-dark: #1b100b;
+  --glass-bg: rgba(48, 25, 14, .86);
+  --glass-border: rgba(240, 196, 142, .30);
+  --emerald: #b87336;
+  --emerald-bright: #f0c48e;
+  --text-main: #fff4e5;
+  --text-sub: #f3cda7;
+}
+#emblemCanvas[hidden],
+#cafeEmblemCanvas[hidden] {
+  display: none;
+}
+#cafeEmblemCanvas {
+  display: block;
+  width: 108px;
+  height: auto;
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  #cafeEmblemCanvas {
+    width: clamp(80px, 100dvh - 607px, 108px);
+  }
+  [data-theme="cafe"] .sec-label {
+    margin-top: 5px;
+  }
+  [data-theme="cafe"] .home-sub {
+    margin-bottom: 4px;
+  }
+  [data-theme="cafe"] .home-links {
+    gap: 4px;
+    margin-top: 8px;
+  }
+}
+[data-theme="cafe"] #homeFluidCanvas {
+  background: var(--bg-dark);
+}
+[data-theme="cafe"] .home-title {
+  margin-inline: 0;
+  white-space: nowrap;
+  font-size: clamp(1.5rem, 5.5vw, 2.2rem);
+  background-image: linear-gradient(110deg, #fff7e8, #f0c48e, #fff3dd, #eab782, #fff7e8);
+}
+[data-theme="cafe"] :is(.home-sub, .opt-sub, .pc-shortcut-hint, .rule-list, .online-wait-sub, .online-status-note) {
+  color: var(--text-sub);
+}
+[data-theme="cafe"] .game-btn:not(.danger),
+[data-theme="cafe"] :is(#onlineSection, .room-id-input, .random-id-box, .modal-box, .hud-card) {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+}
+[data-theme="cafe"] :is(.hud-btn, .online-status-note, .turn-pill, .rem-badge, .online-room-id-pill) {
+  background: rgba(96, 52, 28, .72);
+  color: var(--text-main);
+}
+[data-theme="cafe"] .fair-room-option input {
+  accent-color: #f0c48e;
+}
+[data-theme="cafe"] :is(.start-btn, .liquid-pill-active) {
+  background: linear-gradient(120deg, #b87336, #e2a764 34%, #f0c48e 67%, #b87336) !important;
+  background-size: 240% 240% !important;
+  color: #23140c !important;
+  box-shadow: 0 7px 19px rgba(137, 75, 30, .42), inset 0 2px 4px rgba(255, 238, 211, .5) !important;
+}
+[data-theme="cafe"] .liquid-pill-active .opt-sub {
+  color: #432515 !important;
+}
+[data-theme="cafe"] .liquid-ink-black-active {
+  background-image: linear-gradient(125deg, #1f1008, #60341d, #29160c) !important;
+}
+[data-theme="cafe"] .liquid-ink-white-active {
+  background-image: linear-gradient(125deg, #fff5de, #ebd5b8, #fff2d9) !important;
+}
+[data-theme="cafe"] .ink-dot.black {
+  background: radial-gradient(circle at 35% 25%, #65381e, #251309);
+}
+[data-theme="cafe"] .ink-dot.white {
+  background: radial-gradient(circle at 35% 25%, #fff8e8, #e9caaa);
+}
+[data-theme="cafe"] .ratio-bar {
+  background: #efe8de;
+}
+[data-theme="cafe"] .ratio-fill-black {
+  background: linear-gradient(90deg, #4d2614, #a3673c);
+}
+[data-theme="cafe"] .cell-label.dark-cell {
+  background: rgba(35, 20, 12, .82);
+  color: #f7f3ee;
+}
+[data-theme="cafe"] .cell-label.light-cell {
+  background: rgba(239, 232, 222, .88);
+  color: #23140c;
+}
+[data-theme="cafe"] .liquid-pause-svg {
+  filter: sepia(.9) saturate(.8) drop-shadow(0 1px 4px #412213);
+}
+[data-theme="cafe"] .btn-liquid-ripple {
+  background: radial-gradient(circle, rgba(255, 244, 226, .58), rgba(228, 165, 100, .32) 45%, transparent 72%);
+}
+#cafeCurrentBlend:not([hidden]) {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-sub);
+}
+
+/* Keep the finished board running behind the opaque result background for the live cup. */
+[data-theme="cafe"]:has(#resultModal.visible) #homeFluidCanvas {
+  display: block;
+}
+[data-theme="cafe"] #resultModal {
+  align-items: center;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 38%, rgba(85, 44, 23, .10), rgba(22, 11, 6, .48));
+}
+[data-theme="cafe"] #resultModal .modal-box {
+  max-width: 460px;
+  max-height: 100%;
+  padding: 3px 2px 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overscroll-behavior: contain;
+}
+#cafeTasting {
+  text-align: center;
+}
+#cafeNoteNumber {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid #efbc86;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: #ffdaa9;
+}
+#cafeResultCup {
+  display: block;
+  width: min(242px, 43dvh);
+  height: auto;
+  margin: -4px auto -10px;
+}
+#cafeDrinkName {
+  margin: 2px 0 3px;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+#cafeBaristaComment {
+  margin: 0 auto 7px;
+  white-space: pre-line;
+  word-break: normal;
+  text-wrap: balance;
+  line-height: 1.5;
+  font-size: clamp(.78rem, 4vw, .95rem);
+  color: var(--text-sub);
+}
+[data-theme="cafe"] #resultModal .modal-title {
+  font-size: 16px;
+}
+[data-theme="cafe"] #resultModal .modal-sub {
+  margin-bottom: 5px;
+}
+[data-theme="cafe"] #resultModal .score-box {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--text-main);
+  padding: 4px 3px;
+}
+[data-theme="cafe"] #resultModal .score-box::before {
+  display: none;
+}
+[data-theme="cafe"] #resultModal .score-who {
+  opacity: 1;
+  color: var(--text-sub);
+}
+[data-theme="cafe"] #resultModal .modal-btn {
+  min-height: 44px;
+  padding-inline: 7px;
+}
+#cafeReopenResultBtn {
+  position: absolute;
+  z-index: 90;
+  bottom: max(12px, env(safe-area-inset-bottom) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 99px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-theme="cafe"] #resultModal .modal-box {
+    max-width: 660px;
+    max-height: 100%;
+  }
+  [data-theme="cafe"] #resultModal .modal-box:has(#cafeTasting:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+    align-content: center;
+  }
+  [data-theme="cafe"] #resultModal .modal-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  [data-theme="cafe"] #resultShareFallback {
+    grid-column: 1 / -1;
+  }
+  .short-landscape #cafeReopenResultBtn {
+    left: 20%;
+  }
+  #cafeTasting {
+    grid-row: span 4;
+    align-self: center;
+  }
+  #cafeResultCup {
+    width: min(242px, 52dvh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="cafe"] #resultModal .modal-box,
+  [data-theme="cafe"] #cafeThemeLink {
+    animation: none;
+  }
+}
