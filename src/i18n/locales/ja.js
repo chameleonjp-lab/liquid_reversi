@@ -9,8 +9,8 @@ Language.packs["ja"] = {
   "saveResultImage": "画像を保存",
   "openXDraft": "Xの投稿画面を開く",
   "native": "日本語",
-  "docTitle": "液体オセロ — Liquid Reversi",
-  "title": "液体オセロ",
+  "docTitle": "リキッドリバーシ — Liquid Reversi",
+  "title": "リキッドリバーシ",
   "subtitle": "黒インクと白インクが溶け合う3D流体オセロ",
   "secBoardSize": "盤面のマス目",
   "sizeSub6": "36マス・手軽",
@@ -57,7 +57,7 @@ Language.packs["ja"] = {
   "resume": "ゲームに戻る",
   "restart": "最初からやり直す",
   "retire": "降参",
-  "rulesTitle": "液体オセロのルール",
+  "rulesTitle": "リキッドリバーシのルール",
   "rules": [
     [
       "置き方　",

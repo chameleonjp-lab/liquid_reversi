@@ -1,4 +1,4 @@
-# 液体オセロ
+# リキッドリバーシ
 
 Liquid Reversi
 
