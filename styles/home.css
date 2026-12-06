@@ -66,6 +66,15 @@
   filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.45));
 }
 
+@media (orientation: portrait) and (max-height: 680px) {
+  .emblem-wrap {
+    margin-bottom: 1px;
+  }
+  #emblemCanvas {
+    height: clamp(32px, 5dvh, 38px);
+  }
+}
+
 .home-title {
   text-align: center;
   font-size: clamp(40.5px, 10.8vw, 51px);

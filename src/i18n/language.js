@@ -65,6 +65,7 @@ const Language = (function () {
       diffLabel1: "diff1",
       diffLabel2: "diff2",
       diffLabel3: "diff3",
+      secRules: "hudRules",
       secColor: "secColor",
       colorBlackTitle: "blackInk",
       colorWhiteTitle: "whiteInk",
@@ -99,8 +100,6 @@ const Language = (function () {
       var el = document.getElementById(id);
       if (el) el.textContent = t(map[id]);
     }
-
-    document.getElementById("homeRuleChoices").setAttribute("aria-label", t("ruleSelection"));
 
     var roomInputEl = document.getElementById("roomIdInput");
     if (roomInputEl) roomInputEl.placeholder = t("roomIdPlaceholder");
