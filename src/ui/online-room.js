@@ -50,6 +50,7 @@ const OnlineRoom = (() => {
     pending = false;
     latest = state;
     seat.code = state.code;
+    seat.requestedRule = state.board.ruleMode ?? "standard";
     seat.role = state.role || seat.role || (state.phase === "waiting" ? "host" : null);
     if (state.round && state.round !== seat.round) {
       if (seat.round && seat.role === "host") seat.pendingPlayId ??= crypto.randomUUID?.();
@@ -223,10 +224,12 @@ const OnlineRoom = (() => {
     const displayed = session.canonicalMoveLog.length;
     if (animate && board.moveIndex === displayed + 1 && session.gameState === STATE.PLAYING) {
       const move = board.history[displayed];
-      Match.executeMove(move.r, move.c, move.p, session.gameSessionId);
-      return;
+      if (move.p === session.currentTurn && session.board[move.r * board.boardSize + move.c] < 0) {
+        Match.executeMove(move.r, move.c, move.p, session.gameSessionId);
+        return;
+      }
     }
-    if (displayed !== board.moveIndex || session.currentTurn !== board.turn) {
+    if (window.OthellolCore.exportState().hash !== board.hash) {
       window.OthellolCore.syncFromNetworkState(board);
     }
     if ((latest.winner !== null || latest.reason === "abandoned") && session.gameState !== STATE.GAMEOVER) {
@@ -279,7 +282,7 @@ const OnlineRoom = (() => {
         const board = state.board;
         const expectedRule = latest ? latest.board.ruleMode ?? "standard" : seat.requestedRule;
         const sameRound = latest && state.round === latest.round;
-        if (!board?.hash || !BoardRules.validateSnapshot(board) ||
+        if (!BoardRules.validateRoomBoard(board) ||
             (expectedRule && (board.ruleMode ?? "standard") !== expectedRule) ||
             (sameRound && board.ruleMode === "fair" && (board.seed !== latest.board.seed ||
               board.handicapCell.r !== latest.board.handicapCell.r || board.handicapCell.c !== latest.board.handicapCell.c))) {
@@ -382,7 +385,7 @@ const OnlineRoom = (() => {
     resume(saved);
   }
   function resume(saved) {
-    seat = {code:saved.code, key:saved.key, pendingPlayId:saved.pendingPlayId, role:saved.role, round:saved.round, again:saved.again};
+    seat = {code:saved.code, key:saved.key, requestedRule:saved.requestedRule, pendingPlayId:saved.pendingPlayId, role:saved.role, round:saved.round, again:saved.again};
     ++listRequest;
     el("resumeOnlineBtn").hidden = true;
     el("randomRoomBtn").disabled = true;

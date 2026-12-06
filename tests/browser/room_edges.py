@@ -42,6 +42,9 @@ def edge_cases(chromium, webkit):
     guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
     host.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
     expected = guest.evaluate(STATE)
+    # The move number and turn still match. A full state must also repair the ink.
+    host.evaluate("session.board[27] = 0.3456")
+    assert host.evaluate(STATE)["hash"] != expected["hash"]
     guest.reload()
     expect(guest.locator("#gameHud")).to_be_visible(timeout=12000)
     guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")

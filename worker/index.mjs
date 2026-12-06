@@ -316,6 +316,7 @@ export default {
     const protocols = (request.headers.get("Sec-WebSocket-Protocol") || "").split(/,\s*/);
     const key = protocols[1];
     if (protocols[0] !== protocol || !/^seat-[a-f0-9]{32}$/.test(key || "")) return new Response(null, {status: 400});
+    if (fair && url.searchParams.get("rules") !== "1") return rejected();
     const create = path[1] === "create";
     if (create ? path[2] || !["6","8","10"].includes(url.searchParams.get("size")) || !["0","1"].includes(url.searchParams.get("color")) : !path[2])
       return new Response(null, {status: 400});

@@ -106,3 +106,21 @@ test("all fifteen languages supply the new labels without Japanese kana in other
     }
   }
 });
+
+test("room snapshots bind the animation history to the ink on the board", () => {
+  for (const ruleMode of ["standard", "fair"]) {
+    let board = rules.createCanonicalState(6, {ruleMode, seed:14});
+    for (const c of [0, 2, 3]) board = rules.applyCanonicalMove(board, 0, c, board.turn).nextState;
+    assert.ok(rules.validateRoomBoard(board));
+    for (const history of [undefined, [], [null, ...board.history.slice(1)],
+      [board.history[0], board.history[0], board.history[2]],
+      [{...board.history[0], p:null}, ...board.history.slice(1)],
+      [{...board.history[0], c:4}, ...board.history.slice(1)]]) {
+      assert.equal(rules.validateRoomBoard({...board, history}), false);
+    }
+    if (ruleMode === "standard") {
+      const {ruleMode: ignored, handicapCell, seed, ...legacy} = board;
+      assert.ok(rules.validateRoomBoard(legacy));
+    }
+  }
+});

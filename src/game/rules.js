@@ -290,13 +290,24 @@ const BoardRules = (function () {
     return !state.hash || state.hash === computeStateHash(cells, N, turn, moveIndex, ruleMode, seed, handicapCell);
   }
 
+  // A board hash covers the ink, but the animation also consumes the move history.
+  function validateRoomBoard(board) {
+    if (!board?.hash || !validateSnapshot(board) || !Array.isArray(board.history)) return false;
+    var fair = board.ruleMode === "fair";
+    var maxMoves = board.boardSize ** 2 - (fair ? 5 : 4);
+    if (board.history.length > maxMoves || board.history.length !== board.moveIndex) return false;
+    var replay = replayCanonicalMoves(board.boardSize, board.history, board);
+    return replay.ok && replay.state.hash === board.hash &&
+      replay.state.cells.every((ink, i) => ink === board.cells[i]);
+  }
+
   function applyCanonicalMove(state, r, c, player) {
     if (!state || !state.cells) return { ok: false, reason: "invalid_state" };
     var N = state.boardSize;
     if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= N || c < 0 || c >= N)
       return { ok: false, reason: "out_of_bounds" };
-    var p = player === 1 ? 1 : 0;
-    if (p !== state.turn) return { ok: false, reason: "wrong_turn" };
+    var p = player;
+    if ((p !== 0 && p !== 1) || p !== state.turn) return { ok: false, reason: "wrong_turn" };
     var idx = r * N + c;
     if (state.cells[idx] >= 0) return { ok: false, reason: "cell_occupied" };
 
@@ -333,6 +344,7 @@ const BoardRules = (function () {
     var st = createCanonicalState(size, options);
     for (var i = 0; i < moves.length; i++) {
       var m = moves[i];
+      if (!m) return { ok: false, failedAt: i, reason: "invalid_move" };
       var res = applyCanonicalMove(st, m.r, m.c, m.p);
       if (!res.ok) return { ok: false, failedAt: i, reason: res.reason };
       st = res.nextState;
@@ -352,6 +364,7 @@ const BoardRules = (function () {
     isFairHandicapCell,
     pickFairHandicapCell,
     validateSnapshot,
+    validateRoomBoard,
     initBoardBuffer,
     applyMoveToBuffer,
     computeBoardStats,
