@@ -21,6 +21,7 @@ const Results = (function () {
     var metaEl = document.getElementById("resultMeta");
     var bLabel = document.getElementById("resultBlackLabel");
     var wLabel = document.getElementById("resultWhiteLabel");
+    const ruleLabel = Language.t(session.ruleMode === "fair" ? "fairRule" : "standardRule");
     var surrSuffix = reason === "clock" ? (" · " + Language.t("turnTimeout") + " (0:00)") :
       reason === "disconnect" || reason === "abandoned" ? (" · " + Language.t("disconnectTag")) :
       session.surrenderWinner !== null ? (" · " + Language.t("surrenderedTag")) : "";
@@ -37,6 +38,7 @@ const Results = (function () {
       if (session.gameMode === "online") (session.humanColor === 1 ? bLabel : wLabel).textContent += " (" + Language.t("you") + ")";
     }
 
+    metaEl.textContent += " · " + ruleLabel;
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
     ResultsShare.prepare(stats.blackPct / 100, winner, cpuLabel);

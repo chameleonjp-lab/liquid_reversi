@@ -15,7 +15,11 @@ const session = {
   boardSize: 6,
   gameMode: "cpu",      // "cpu" | "pvp" | "online"
   cpuDifficulty: 3,     // 1 | 2 | 3 (default: 最強)
-  humanColor: 1,        // 1=Black(先手), 0=White(後手)
+  humanColor: 1,        // 1=Black, 0=White
+  homeRuleMode: "standard",
+  ruleMode: "standard",
+  fairMatchSeed: 0,
+  fairHandicapCell: null,
   currentTurn: 1,       // 1=Black, 0=White
   gameState: STATE.HOME,
   prePauseState: STATE.PLAYING,

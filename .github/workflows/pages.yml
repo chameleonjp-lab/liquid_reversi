@@ -65,6 +65,8 @@ jobs:
           python tests/browser/room_edges.py
           python tests/browser/transports.py direct game
           python tests/browser/transports.py relay game
+          python tests/browser/transports.py direct fair
+          python tests/browser/transports.py relay fair
           python tests/browser/transports.py relay clock
 
   publish:

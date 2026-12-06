@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/board-hud.css" />
   <link rel="stylesheet" href="./styles/buttons.css" />
-  <link rel="stylesheet" href="./styles/home.css" />
+  <link rel="stylesheet" href="./styles/home.css?v=4" />
   <link rel="stylesheet" href="./styles/dialogs.css" />
   <link rel="stylesheet" href="./styles/responsive.css" />
 </head>
@@ -75,6 +75,10 @@
       <div id="onlineSection">
         <button id="resumeOnlineBtn" type="button" class="game-btn online-create-btn" hidden>前の対局に戻る</button>
         <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
+        <label class="fair-room-option">
+          <input id="onlineFairRule" type="checkbox">
+          <span id="onlineFairRuleLabel">勝利公平ルールを適用する？</span>
+        </label>
         <div class="online-row">
           <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
           <button id="joinRoomBtn" type="button" class="game-btn online-side-btn">入室</button>
@@ -114,6 +118,12 @@
 
       <button id="startGameBtn" class="game-btn start-btn">ゲーム開始</button>
       <div class="home-links">
+        <div id="homeRuleChoices" role="group" aria-label="ルール選択">
+          <div class="opt-grid-2">
+            <button id="standardRuleBtn" class="game-btn opt-btn liquid-pill-active" type="button" data-rule="standard" aria-pressed="true">通常ルール</button>
+            <button id="fairRuleBtn" class="game-btn opt-btn" type="button" data-rule="fair" aria-pressed="false">勝率公平ルール</button>
+          </div>
+        </div>
         <button id="homeRulesBtn" class="game-btn sub-action-btn">ルールを見る</button>
         <a id="otherGamesBtn" class="game-btn sub-action-btn" href="https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle">その他のゲーム</a>
       </div>
@@ -265,6 +275,7 @@
       <h2 id="onlineWaitTitle" class="modal-title">待機中</h2>
       <p id="onlineWaitSub" class="online-wait-sub">相手の入室を待っています</p>
       <div id="onlineWaitRoomId" class="online-room-id-pill">ルームID 0000</div>
+      <p id="onlineWaitRule" class="modal-sub" hidden>勝率公平ルール</p>
       <div class="wait-liquid-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
     <div class="modal-stack">
@@ -286,39 +297,39 @@
 
 <script defer src="./vendor/three-r128/three.min.js"></script>
 <script defer src="./src/ui/error-notice.js"></script>
-<script defer src="./src/game/session.js"></script>
-<script defer src="./src/game/rules.js"></script>
-<script defer src="./src/game/cpu.js"></script>
-<script defer src="./src/i18n/language.js"></script>
-<script defer src="./src/i18n/locales/ja.js?v=2"></script>
-<script defer src="./src/i18n/locales/en.js?v=2"></script>
-<script defer src="./src/i18n/locales/es.js?v=2"></script>
-<script defer src="./src/i18n/locales/pt.js?v=2"></script>
-<script defer src="./src/i18n/locales/zh-CN.js?v=2"></script>
-<script defer src="./src/i18n/locales/fr.js?v=2"></script>
-<script defer src="./src/i18n/locales/de.js?v=2"></script>
-<script defer src="./src/i18n/locales/ko.js?v=2"></script>
-<script defer src="./src/i18n/locales/ru.js?v=2"></script>
-<script defer src="./src/i18n/locales/it.js?v=2"></script>
-<script defer src="./src/i18n/locales/zh-TW.js?v=2"></script>
-<script defer src="./src/i18n/locales/id.js?v=2"></script>
-<script defer src="./src/i18n/locales/tr.js?v=2"></script>
-<script defer src="./src/i18n/locales/vi.js?v=2"></script>
-<script defer src="./src/i18n/locales/th.js?v=2"></script>
+<script defer src="./src/game/session.js?v=4"></script>
+<script defer src="./src/game/rules.js?v=4"></script>
+<script defer src="./src/game/cpu.js?v=4"></script>
+<script defer src="./src/i18n/language.js?v=4"></script>
+<script defer src="./src/i18n/locales/ja.js?v=4"></script>
+<script defer src="./src/i18n/locales/en.js?v=4"></script>
+<script defer src="./src/i18n/locales/es.js?v=4"></script>
+<script defer src="./src/i18n/locales/pt.js?v=4"></script>
+<script defer src="./src/i18n/locales/zh-CN.js?v=4"></script>
+<script defer src="./src/i18n/locales/fr.js?v=4"></script>
+<script defer src="./src/i18n/locales/de.js?v=4"></script>
+<script defer src="./src/i18n/locales/ko.js?v=4"></script>
+<script defer src="./src/i18n/locales/ru.js?v=4"></script>
+<script defer src="./src/i18n/locales/it.js?v=4"></script>
+<script defer src="./src/i18n/locales/zh-TW.js?v=4"></script>
+<script defer src="./src/i18n/locales/id.js?v=4"></script>
+<script defer src="./src/i18n/locales/tr.js?v=4"></script>
+<script defer src="./src/i18n/locales/vi.js?v=4"></script>
+<script defer src="./src/i18n/locales/th.js?v=4"></script>
 <script defer src="./src/audio/sounds.js"></script>
 <script defer src="./src/render/home-fluid.js"></script>
 <script defer src="./src/render/home-emblem.js"></script>
 <script defer src="./src/render/board-shaders.js"></script>
 <script defer src="./src/render/board.js"></script>
-<script defer src="./src/ui/hud.js?v=2"></script>
+<script defer src="./src/ui/hud.js?v=4"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js"></script>
+<script defer src="./src/game/match.js?v=4"></script>
 <script defer src="./src/ui/results-share.js?v=3"></script>
-<script defer src="./src/ui/results.js?v=3"></script>
+<script defer src="./src/ui/results.js?v=4"></script>
 <script defer src="./src/ui/peer-link.js"></script>
-<script defer src="./src/ui/online-room.js"></script>
-<script defer src="./src/ui/controls.js"></script>
-<script defer src="./src/game/snapshots.js"></script>
+<script defer src="./src/ui/online-room.js?v=4"></script>
+<script defer src="./src/ui/controls.js?v=4"></script>
+<script defer src="./src/game/snapshots.js?v=4"></script>
 <script defer src="./src/main.js"></script>
 </body>
 </html>

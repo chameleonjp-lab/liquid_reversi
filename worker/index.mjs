@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import {newLog, compact, appendMove, restoreBoard} from "./move-log.mjs";
+import {newLog, compact, moveLimit, appendMove, restoreBoard} from "./move-log.mjs";
 import {forwardSignal} from "./peer-signals.mjs";
 import { advance, resumeSeat, startTurn, ROLES, RESULT_MS } from "./match-time.mjs";
 
@@ -15,16 +15,29 @@ export class Lobby extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fair_waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
   }
-  open(code, game, expires) {
-    this.sql.exec("INSERT OR REPLACE INTO waiting VALUES(?, ?, ?)", code, game, expires);
+  open(code, game, expires, ruleMode) {
+    const table = ruleMode === "fair" ? "fair_waiting" : "waiting";
+    this.sql.exec(`INSERT OR REPLACE INTO ${table} VALUES(?, ?, ?)`, code, game, expires);
   }
   close(code, game) {
     this.sql.exec("DELETE FROM waiting WHERE code = ? AND game = ?", code, game);
+    this.sql.exec("DELETE FROM fair_waiting WHERE code = ? AND game = ?", code, game);
   }
-  list() {
-    this.sql.exec("DELETE FROM waiting WHERE expires <= ?", Date.now());
-    return this.sql.exec("SELECT code FROM waiting ORDER BY random() LIMIT 6").toArray().map(row => row.code);
+  list(supportsFair) {
+    const now = Date.now();
+    this.sql.exec("DELETE FROM waiting WHERE expires <= ?", now);
+    if (!supportsFair) {
+      return this.sql.exec("SELECT code FROM waiting ORDER BY random() LIMIT 6").toArray().map(row => row.code);
+    }
+    this.sql.exec("DELETE FROM fair_waiting WHERE expires <= ?", now);
+    return this.sql.exec(`
+      SELECT code, ruleMode FROM (
+        SELECT code, 'standard' AS ruleMode FROM waiting
+        UNION ALL SELECT code, 'fair' AS ruleMode FROM fair_waiting
+      ) ORDER BY random() LIMIT 6
+    `).toArray();
   }
 }
 
@@ -141,13 +154,17 @@ export class GameRoom extends DurableObject {
         archived = true;
       }
     }
+    const expectedRule = url.searchParams.get("expectRule");
     let role;
     if (action === "create") {
       if (room) return new Response(null, {status: 409});
       room = { code, game: crypto.randomUUID(), host: key, guest: null,
-        hostColor: Number(url.searchParams.get("color")), board: newLog(Number(url.searchParams.get("size"))),
+        hostColor: Number(url.searchParams.get("color")),
+        board: newLog(Number(url.searchParams.get("size")), openingOptions(url.searchParams.get("rule"))),
         winner: null, phase: "waiting", expires: Date.now() + WAIT_MS };
       role = "host";
+    } else if (room?.board.ruleMode === "fair" && url.searchParams.get("rules") !== "1") {
+      return new Response(null, {status: 404});
     } else if (room && key === room.host) {
       role = "host";
       if (action === "resume" && room.phase === "finished" && url.searchParams.get("again") === room.game) {
@@ -155,11 +172,12 @@ export class GameRoom extends DurableObject {
         this.sql.exec("INSERT OR REPLACE INTO guest_results VALUES (?, ?, ?)", room.guest, room.expires, JSON.stringify(room));
         this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
         room = {code, host:key, hostColor:room.hostColor, game:crypto.randomUUID(), guest:null,
-          board:newLog(room.board.boardSize), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
+          board:newLog(room.board.boardSize, openingOptions(room.board.ruleMode)), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
       }
     } else if (room && key === room.guest) {
       role = "guest";
-    } else if (action === "join" && room?.phase === "waiting" && this.connection("host", room.game)) {
+    } else if (action === "join" && room?.phase === "waiting" &&
+               (!expectedRule || expectedRule === (room.board.ruleMode ?? "standard")) && this.connection("host", room.game)) {
       role = "guest";
       room.guest = key;
       room.phase = "playing";
@@ -185,7 +203,7 @@ export class GameRoom extends DurableObject {
     resumeSeat(room, role, Date.now());
     this.save(room);
     this.publish(room);
-    if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires);
+    if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires, room.board.ruleMode ?? "standard");
     else if (action === "join") await lobby(this.env).close(code, room.game);
     return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
   }
@@ -227,7 +245,7 @@ export class GameRoom extends DurableObject {
     } else if (!Object.keys(room.missing ?? {}).length && msg?.type === "move" &&
                msg.index === room.board.moveIndex && appendMove(room.board, msg.r, msg.c, color)) {
       receipt = Boolean(msg.link && msg.link === this.peerLink(room));
-      if (room.board.moveIndex === room.board.boardSize ** 2 - 4) room.phase = "finished";
+      if (room.board.moveIndex === moveLimit(room.board)) room.phase = "finished";
       else startTurn(room, Date.now());
     } else {
       this.publish(room, [ws]);
@@ -268,6 +286,10 @@ export class GameRoom extends DurableObject {
   }
 }
 
+function openingOptions(ruleMode) {
+  if (ruleMode === "fair") return {ruleMode, seed:crypto.getRandomValues(new Int32Array(1))[0]};
+}
+
 function rejected() {
   const pair = new WebSocketPair();
   pair[1].accept();
@@ -282,11 +304,13 @@ export default {
     const origin = request.headers.get("Origin");
     if (origin !== env.ALLOWED_ORIGIN) return new Response(null, {status: 403});
     if (url.pathname === "/rooms") {
-      return Response.json(await lobby(env).list(), {headers: {
+      return Response.json(await lobby(env).list(url.searchParams.get("rules") === "1"), {headers: {
         "Access-Control-Allow-Origin":origin, "Cache-Control":"no-store", "Vary":"Origin"
       }});
     }
-    const path = /^\/(create|join|resume)(?:\/([0-9]{4}))?$/.exec(url.pathname);
+    // A separate create URL prevents older Workers from opening a standard room for a fair request.
+    const fair = url.pathname === "/fair/create";
+    const path = /^\/(create|join|resume)(?:\/([0-9]{4}))?$/.exec(fair ? "/create" : url.pathname);
     if (!path || request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return new Response(null, {status: 404});
     const protocols = (request.headers.get("Sec-WebSocket-Protocol") || "").split(/,\s*/);
@@ -299,6 +323,8 @@ export default {
       const code = create ? String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4,"0") : path[2];
       const internal = new URL(url);
       internal.pathname = "/" + path[1] + "/" + code;
+      if (fair) internal.searchParams.set("rule", "fair");
+      else internal.searchParams.delete("rule");
       const res = await env.ROOMS.getByName(code).fetch(internal, {headers: {Upgrade:"websocket", "X-Seat":key}});
       if (res.status === 101) return res;
       if (!create || res.status !== 409) break;

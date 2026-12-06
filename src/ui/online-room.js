@@ -14,7 +14,7 @@ const OnlineRoom = (() => {
 
   let directMove, receipt, recoveryTimer;
   let warningTurn, lowestAlertSecond = 11;
-  let leaving = false, leaveTimer;
+  let leaving = false, leaveTimer, listedRoom;
   function sendControl(message) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
@@ -78,6 +78,7 @@ const OnlineRoom = (() => {
       session.gameState = STATE.ONLINE_WAIT;
       GameUI.updateCanvasInteractivity();
       el("onlineColorModal").classList.remove("visible");
+      el("onlineWaitRule").hidden = state.board.ruleMode !== "fair";
       el("onlineWaitRoomId").textContent = Language.t("onlineRoomIdLine", {id:state.code});
       el("onlineWaitModal").classList.add("visible");
     } else sync(true);
@@ -151,20 +152,31 @@ const OnlineRoom = (() => {
     }
     el("onlineWaitSub").textContent = Language.t(key || "onlineWaitSub");
   }
+  function refreshRuleLabels() {
+    const fair = el("onlineFairRule").checked;
+    el("onlinePickBlackSub").textContent = Language.t(fair ? "fairBlackOrder" : "firstMove");
+    el("onlinePickWhiteSub").textContent = Language.t(fair ? "fairWhiteOrder" : "secondMove");
+    el("randomRoomBtn").title = listedRoom ? Language.t(listedRoom.ruleMode === "fair" ? "fairRule" : "standardRule") : "";
+    el("randomIdLabel").textContent = Language.t(listedRoom?.ruleMode === "fair" ? "fairRule" : "randomIdLabel");
+  }
   async function refresh() {
     const id = ++listRequest;
     el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
     const button = el("randomRoomBtn");
     button.disabled = true;
+    listedRoom = null;
+    refreshRuleLabels();
     el("randomIdValue").textContent = "…";
     try {
-      const response = await fetch(service + "/rooms", {cache:"no-store", signal:AbortSignal.timeout(8000)});
+      const response = await fetch(service + "/rooms?rules=1", {cache:"no-store", signal:AbortSignal.timeout(8000)});
       if (!response.ok) throw Error();
-      const codes = await response.json();
+      const rooms = await response.json();
       if (id !== listRequest || seat || session.gameMode !== "online") return;
-      const code = codes.find(code => /^\d{4}$/.test(code));
-      button.disabled = !code;
-      el("randomIdValue").textContent = code || Language.t("noRooms");
+      listedRoom = rooms.map(room => typeof room === "string" ? {code:room} : room)
+        .find(room => /^\d{4}$/.test(room?.code));
+      button.disabled = !listedRoom;
+      refreshRuleLabels();
+      el("randomIdValue").textContent = listedRoom?.code || Language.t("noRooms");
     } catch {
       if (id === listRequest) el("randomIdValue").textContent = Language.t("networkError");
     }
@@ -203,7 +215,7 @@ const OnlineRoom = (() => {
       session.humanColor = latest.color;
       el("onlineColorModal").classList.remove("visible");
       el("onlineWaitModal").classList.remove("visible");
-      Match.startGame();
+      Match.startGame(latest.board);
       started = true;
     }
     const board = latest.board;
@@ -225,10 +237,12 @@ const OnlineRoom = (() => {
     GameUI.updateCanvasInteractivity();
   }
   function open(action, query = "") {
-    const address = service.replace(/^http/, "ws") + "/" + action +
-      (action === "create" ? query : "/" + seat.code);
+    const path = action === "create" && seat.requestedRule === "fair" ? "/fair/create" : "/" + action;
+    const address = service.replace(/^http/, "ws") + path + (action === "create" ? query : "/" + seat.code);
     const endpoint = new URL(address);
     endpoint.searchParams.set("presence", "1");
+    endpoint.searchParams.set("rules", "1");
+    if (action === "join" && seat.requestedRule) endpoint.searchParams.set("expectRule", seat.requestedRule);
     if (action === "resume" && seat.again) endpoint.searchParams.set("again", seat.again);
     if (window.RTCPeerConnection) endpoint.searchParams.set("peer", "1");
     const ws = new WebSocket(endpoint, ["liquid-v1", seat.key]);
@@ -261,7 +275,19 @@ const OnlineRoom = (() => {
         // The referee and the peer use independent connections. Either can arrive first.
         recoveryTimer = setTimeout(() => sendControl({type:"sync", link:latest?.link}), 500);
         applyReceipt();
-      } else acceptState(state);
+      } else {
+        const board = state.board;
+        const expectedRule = latest ? latest.board.ruleMode ?? "standard" : seat.requestedRule;
+        const sameRound = latest && state.round === latest.round;
+        if (!board?.hash || !BoardRules.validateSnapshot(board) ||
+            (expectedRule && (board.ruleMode ?? "standard") !== expectedRule) ||
+            (sameRound && board.ruleMode === "fair" && (board.seed !== latest.board.seed ||
+              board.handicapCell.r !== latest.board.handicapCell.r || board.handicapCell.c !== latest.board.handicapCell.c))) {
+          ws.close(4004, "rule mismatch");
+          return;
+        }
+        acceptState(state);
+      }
     };
     ws.onclose = event => {
       if (ws !== socket) return;
@@ -290,12 +316,12 @@ const OnlineRoom = (() => {
       timer = setTimeout(retry, Math.min(3000, 500 * 2 ** Math.min(attempts, 3)));
     };
   }
-  function begin(action, code, color) {
+  function begin(action, code, color, requestedRule) {
     if (seat) return;
     if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
     if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
     LiquidAudio.ensureAudio();
-    seat = {code, role:action === "create" ? "host" : "guest", key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    seat = {code, requestedRule, role:action === "create" ? "host" : "guest", key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};
     if (action === "create") seat.pendingPlayId = crypto.randomUUID?.();
     ++listRequest;
@@ -325,8 +351,12 @@ const OnlineRoom = (() => {
     });
     el("roomIdInput").addEventListener("keydown", e => { if (e.key === "Enter") el("joinRoomBtn").click(); });
     el("createRoomBtn").onclick = () => el("onlineColorModal").classList.add("visible");
-    el("onlinePickBlackBtn").onclick = () => begin("create", null, 1);
-    el("onlinePickWhiteBtn").onclick = () => begin("create", null, 0);
+    el("onlineFairRule").addEventListener("change", refreshRuleLabels);
+    function create(color) {
+      begin("create", null, color, el("onlineFairRule").checked ? "fair" : "standard");
+    }
+    el("onlinePickBlackBtn").onclick = () => create(1);
+    el("onlinePickWhiteBtn").onclick = () => create(0);
     el("onlineCancelColorBtn").onclick = () => el("onlineColorModal").classList.remove("visible");
     el("stayRoomBtn").onclick = () => {
       if (!canStay() || seat.again) return;
@@ -340,7 +370,9 @@ const OnlineRoom = (() => {
     };
     el("onlineWaitHomeBtn").onclick = Match.returnToHome;
     el("joinRoomBtn").onclick = () => begin("join", el("roomIdInput").value);
-    el("randomRoomBtn").onclick = () => begin("join", el("randomIdValue").textContent);
+    el("randomRoomBtn").onclick = () => {
+      if (listedRoom) begin("join", listedRoom.code, undefined, listedRoom.ruleMode ?? "standard");
+    };
     el("refreshRandomIdBtn").onclick = refresh;
   }
   function restore() {
@@ -383,7 +415,7 @@ const OnlineRoom = (() => {
   function canStay() {
     return latest?.phase === "finished" && latest.role === "host" && Boolean(latest.round);
   }
-  return {bind, restore, refresh, reset, move, resign, canMove, canStay,
+  return {bind, restore, refresh, refreshRuleLabels, reset, move, resign, canMove, canStay,
     get stayPending() { return Boolean(seat?.again); },
     get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
