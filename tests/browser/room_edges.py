@@ -1,9 +1,10 @@
 """Exercise room lifetime, duplicate joins and reloads against a running local Worker."""
 import os
 import re
+from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright, expect
 from online import HOME, STATE, cell, wait_top_view
-from published_limit import creating_room
+from published_limit import creating_room, verify_daily_limit
 
 
 def home(browser):
@@ -139,10 +140,45 @@ def cancel_during_join(chromium, webkit):
     guest.context.close()
 
 
+def limit_while_choosing_color(browser):
+    with browser.new_context(timezone_id="Asia/Tokyo", locale="ja-JP") as context:
+        page = context.new_page()
+        page.goto(HOME)
+        pending = []
+        page.route("**/rooms?rules=1", lambda route: pending.append(route))
+        page.locator('[data-mode="online"]').click()
+        page.locator("#createRoomBtn").click()
+        expect(page.locator("#onlineColorModal")).to_be_visible()
+        tomorrow = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        payload = {"resetAt": int(tomorrow.timestamp() * 1000)}
+        assert len(pending) == 1
+        pending[0].fulfill(status=503, json=payload)
+        expect(page.locator("#onlineColorModal")).to_be_hidden()
+        expect(page.locator("#joinRoomBtn")).to_be_focused()
+
+        # Use the actual game's limited UI. Only the verification request is
+        # intercepted so these PR checks never need the production allowance.
+        endpoint = "https://liquid-reversi-online.chameleonjp-lab.workers.dev/rooms?rules=1"
+        def answer(status, body):
+            return lambda route: route.fulfill(status=status, json=body,
+                headers={"Access-Control-Allow-Origin": "*"})
+        page.route(endpoint, answer(503, payload))
+        assert verify_daily_limit(page) == tomorrow.isoformat()
+        for status, body in [(500, payload), (503, {"error":"unavailable"}), (503, {"resetAt":1}), (200, [])]:
+            page.unroute(endpoint)
+            page.route(endpoint, answer(status, body))
+            try:
+                verify_daily_limit(page)
+            except AssertionError:
+                continue
+            raise AssertionError(f"An unrelated response {status} {body} was accepted as the daily limit")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         chromium = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),
             args=["--no-sandbox","--enable-unsafe-swiftshader"])
         webkit = pw.webkit.launch()
+        limit_while_choosing_color(chromium)
         cancel_during_join(chromium, webkit)
         edge_cases(chromium, webkit)

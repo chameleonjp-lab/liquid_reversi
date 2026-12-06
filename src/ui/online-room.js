@@ -36,7 +36,10 @@ const OnlineRoom = (() => {
     el("resumeOnlineBtn").disabled = active;
     if (active) {
       el("randomRoomBtn").disabled = true;
-      el("onlineColorModal").classList.remove("visible");
+      const colors = el("onlineColorModal");
+      const choosingColor = colors.classList.contains("visible");
+      colors.classList.remove("visible");
+      if (choosingColor && !seat) el("joinRoomBtn").focus();
     }
   }
   function noteDailyLimit(resetAt) {

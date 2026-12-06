@@ -2,23 +2,27 @@
 import os
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 
 
 class PublishedDailyLimit(Exception):
     pass
 
 
-def verify_daily_limit(page):
+LISTING = "https://liquid-reversi-online.chameleonjp-lab.workers.dev/rooms?rules=1"
+
+
+def verify_daily_limit(page, response=None):
     # Independent of browser storage. A disabled button, offline server, or
     # arbitrary 503 is insufficient evidence to accept the limited state.
-    response = page.evaluate("""async () => {
-      const response = await fetch('https://liquid-reversi-online.chameleonjp-lab.workers.dev/rooms?rules=1',
-                                   {cache: 'no-store'});
-      return {status: response.status, payload: await response.json()};
-    }""")
+    if response is None:
+        response = page.evaluate("""async listing => {
+          const response = await fetch(listing, {cache: 'no-store'});
+          return {status: response.status, payload: await response.json()};
+        }""", LISTING)
     assert response["status"] == 503, response
     reset = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
     stamp = int(reset.timestamp() * 1000)
@@ -57,3 +61,33 @@ def creating_room(page):
         if published and note.is_visible():
             raise PublishedDailyLimit(verify_daily_limit(page))
         raise
+
+def check_public_listing(page):
+    page.goto(os.environ["GAME_URL"])
+    with page.expect_response(lambda response: response.url == LISTING) as listing:
+        page.locator('[data-mode="online"]').click()
+    response = listing.value
+    body = response.json()
+    if response.status == 200:
+        assert isinstance(body, list), "The live room listing must be an array"
+        expect(page.locator("#createRoomBtn")).to_be_enabled()
+        return True
+    reset = verify_daily_limit(page, {"status": response.status, "payload": body})
+    message = f"The production daily limit is active until {reset}. Verified the public join notice. Live matches are deferred."
+    print("::warning::" + message, flush=True)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+            print(message, file=summary)
+    return False
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
+                                     args=["--enable-unsafe-swiftshader"])
+        with browser.new_context(locale="ja-JP", timezone_id="Asia/Tokyo") as context:
+            available = check_public_listing(context.new_page())
+        browser.close()
+    if os.getenv("GITHUB_OUTPUT"):
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+            print("available=" + str(available).lower(), file=output)

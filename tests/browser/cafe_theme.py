@@ -75,7 +75,7 @@ def check_offline(browser):
               const dir = camera.getWorldDirection(new THREE.Vector3());
               fluidPass = {onlyFluid: layers.length === 1 && !!grid, overhead: dir.y < -.99999,
                 fullBoard: (camera.right - camera.left) / camera.zoom === session.boardSize,
-                finalBoard: !!grid && session.board.every((value, i) => {
+                finalBoard: !!grid && session.board.subarray(0, session.boardSize ** 2).every((value, i) => {
                   const k = (Math.floor(i / session.boardSize) * 10 + i % session.boardSize) * 4;
                   return value < 0 ? grid[k] === 0 : grid[k] > 0 && grid[k + 1] === Math.round(value * 255);
                 })};
