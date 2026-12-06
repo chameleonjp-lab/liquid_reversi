@@ -15,13 +15,23 @@ const Controls = (function () {
     }, {passive:false});
 
     // Keep button effects on press. Mouse ripples on the home background wait for a click.
-    const mouseClickSlop = 6;
+    const mouseClickDistance = 6;
     let homeMouseDown = null;
+
+    function rememberHomeMouseDown(e) {
+      homeMouseDown = session.homeActive && e.pointerType === "mouse" && e.button === 0
+        ? { x: e.clientX, y: e.clientY }
+        : null;
+    }
+
+    function isNearHomeMouseDown(e) {
+      return homeMouseDown !== null &&
+        Math.hypot(e.clientX - homeMouseDown.x, e.clientY - homeMouseDown.y) <= mouseClickDistance;
+    }
+
     document.addEventListener("pointerdown", function (e) {
-      homeMouseDown = null;
-      if (session.homeActive && e.pointerType === "mouse" && e.button === 0) {
-        homeMouseDown = { x: e.clientX, y: e.clientY };
-      } else if (session.homeActive && e.pointerType !== "mouse") {
+      rememberHomeMouseDown(e);
+      if (session.homeActive && e.pointerType !== "mouse") {
         HomeFluid.addHomeRipple(e.clientX, e.clientY, 1.35);
       }
       var btn = e.target && e.target.closest ? e.target.closest(".game-btn") : null;
@@ -35,7 +45,10 @@ const Controls = (function () {
     });
     document.addEventListener("pointermove", function (e) {
       if (e.pointerType === "mouse") {
-        if (homeMouseDown && Math.hypot(e.clientX - homeMouseDown.x, e.clientY - homeMouseDown.y) > mouseClickSlop) {
+        // With another button held, pressing the left button arrives as a pointermove.
+        if (e.button === 0 && (e.buttons & 1)) {
+          rememberHomeMouseDown(e);
+        } else if (!isNearHomeMouseDown(e)) {
           homeMouseDown = null;
         }
       } else if (session.homeActive && e.buttons > 0) {
@@ -56,7 +69,7 @@ const Controls = (function () {
     // Use the original press to distinguish mouse clicks from taps on WebKit.
     // Run before a home button's click handler can close the home screen.
     document.addEventListener("click", function (e) {
-      if (session.homeActive && homeMouseDown && e.button === 0 && e.detail > 0) {
+      if (session.homeActive && e.button === 0 && e.detail > 0 && isNearHomeMouseDown(e)) {
         HomeFluid.addHomeRipple(e.clientX, e.clientY, 1.35);
       }
       homeMouseDown = null;

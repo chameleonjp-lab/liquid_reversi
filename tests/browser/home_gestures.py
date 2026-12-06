@@ -24,6 +24,7 @@ def check_desktop_waves(browser):
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     page.goto(HOME)
     observe_home_fluid(page)
+    page.evaluate("document.addEventListener('contextmenu', event => event.preventDefault())")
     page.mouse.move(40, 180, steps=5)
     page.mouse.down()
     assert page.evaluate("homeFluidEvents") == []
@@ -32,11 +33,31 @@ def check_desktop_waves(browser):
     page.mouse.click(160, 240, button="right")
     assert page.evaluate("homeFluidEvents") == []
 
+    if browser.browser_type.name == "chromium":
+        mouse = page.context.new_cdp_session(page)
+        try:
+            # Deliver the release across the page without an intervening move event.
+            mouse.send("Input.dispatchMouseEvent", {
+                "type": "mousePressed", "x": 40, "y": 180, "button": "left", "buttons": 1, "clickCount": 1,
+            })
+            mouse.send("Input.dispatchMouseEvent", {
+                "type": "mouseReleased", "x": 160, "y": 240, "button": "left", "buttons": 0, "clickCount": 1,
+            })
+        finally:
+            mouse.detach()
+        assert page.evaluate("homeFluidEvents") == []
+
     page.mouse.click(220, 200)
     page.mouse.move(340, 250, steps=5)
+    page.mouse.down(button="right")
+    page.mouse.down(button="left")
+    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 220, 200]]
+    page.mouse.up(button="left")
+    page.mouse.up(button="right")
+
     page.locator("#homeRulesBtn").press("Enter")
     expect(page.locator("#rulesModal")).to_be_visible()
-    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 220, 200]]
+    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 220, 200], ["addHomeRipple", 340, 250]]
     page.close()
 
 
