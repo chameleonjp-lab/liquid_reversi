@@ -57,7 +57,7 @@ const BoardView = (function () {
     ripplePtr = (ripplePtr + 1) % MAX_RIPPLES;
   }
 
-  // Procedural Green Othello Board Texture
+  // Both themes share the same green playing surface.
   function createBoardCanvasTexture(N) {
     var size = 1024;
     var cvs = document.createElement("canvas");
@@ -65,26 +65,13 @@ const BoardView = (function () {
     cvs.height = size;
     var ctx = cvs.getContext("2d");
 
-    const cafe = session.themeMode === "cafe";
     var grad = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.5, size * 0.72);
-    grad.addColorStop(0, cafe ? "#2e1e14" : "#197c4c");
-    grad.addColorStop(0.65, cafe ? "#261810" : "#11633b");
-    grad.addColorStop(1, cafe ? "#1d120b" : "#0b492b");
+    grad.addColorStop(0, "#197c4c");
+    grad.addColorStop(0.65, "#11633b");
+    grad.addColorStop(1, "#0b492b");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    if (cafe) {
-      for (let line = 0; line < 280; line++) {
-        const y = 3.7 * line;
-        ctx.strokeStyle = line % 3 ? "rgba(183,117,66,.045)" : "rgba(12,5,2,.17)";
-        ctx.lineWidth = 1 + Math.sin(line * 1.67) * .7;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.bezierCurveTo(330, y + Math.sin(line * .18) * 15,
-          720, y + Math.cos(line * .21) * 22, size, y + Math.sin(line * .08) * 11);
-        ctx.stroke();
-      }
-    }
     var step = size / N;
 
     // Subtle center guide markers for every cell
@@ -94,19 +81,19 @@ const BoardView = (function () {
         var cy = (r + 0.5) * step;
         ctx.beginPath();
         ctx.arc(cx, cy, step * 0.14, 0, Math.PI * 2);
-        ctx.strokeStyle = cafe ? "rgba(240, 194, 144, 0.24)" : "rgba(167, 243, 208, 0.16)";
+        ctx.strokeStyle = "rgba(167, 243, 208, 0.16)";
         ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(cx, cy, step * 0.032, 0, Math.PI * 2);
-        ctx.fillStyle = cafe ? "rgba(240, 194, 144, 0.34)" : "rgba(167, 243, 208, 0.25)";
+        ctx.fillStyle = "rgba(167, 243, 208, 0.25)";
         ctx.fill();
       }
     }
 
     // Grid lines
-    ctx.strokeStyle = cafe ? "rgba(12, 6, 3, 0.68)" : "rgba(3, 24, 14, 0.72)";
+    ctx.strokeStyle = "rgba(3, 24, 14, 0.72)";
     ctx.lineWidth = Math.max(2, Math.floor(size / 260));
     for (var i = 0; i <= N; i++) {
       var p = i * step;
@@ -117,7 +104,7 @@ const BoardView = (function () {
     // Star dots for 8x8
     if (N === 8) {
       var stars = [[2,2],[2,6],[6,2],[6,6]];
-      ctx.fillStyle = cafe ? "rgba(229, 175, 117, 0.48)" : "rgba(3, 24, 14, 0.85)";
+      ctx.fillStyle = "rgba(3, 24, 14, 0.85)";
       for (var s = 0; s < stars.length; s++) {
         ctx.beginPath();
         ctx.arc(stars[s][0] * step, stars[s][1] * step, 7, 0, Math.PI * 2);
@@ -167,11 +154,11 @@ const BoardView = (function () {
     });
 
     // Lighting
-    scene.add(new THREE.AmbientLight(cafe ? 0xffe4cc : 0xd8f3e5, 0.65));
+    scene.add(new THREE.AmbientLight(0xd8f3e5, 0.65));
     var dir1 = new THREE.DirectionalLight(0xffffff, 0.95);
     dir1.position.set(-8, 16, 8);
     scene.add(dir1);
-    var dir2 = new THREE.DirectionalLight(cafe ? 0xf7c89e : 0x88ffd0, 0.42);
+    var dir2 = new THREE.DirectionalLight(0x88ffd0, 0.42);
     dir2.position.set(9, 10, -7);
     scene.add(dir2);
 

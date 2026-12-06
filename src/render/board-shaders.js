@@ -201,23 +201,31 @@ float noise(vec2 p){
              mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
 }
 void main(){
-  vec2 p = vWorldPos.xz * 0.45 + vec2(0.0, vWorldPos.y * 0.65 + uTime * 0.38);
-  float n1 = noise(p);
-  float n2 = noise(p * 2.1 + vec2(n1 * 2.2, -uTime * 0.25));
-  float ink = smoothstep(0.5 - uBlackRatio * 0.48, 0.95 - uBlackRatio * 0.48, n2);
-  vec3 col = mix(vec3(0.04, 0.06, 0.055), vec3(0.86, 0.90, 0.89), 1.0 - ink);
   vec3 N = normalize(vNormal);
   vec3 L = normalize(vec3(-0.4, 0.85, 0.45));
   vec3 V = normalize(vec3(0.0, 0.7, 0.7));
   float diff = max(dot(N, L), 0.0);
   float spec = pow(max(dot(N, normalize(L + V)), 0.0), 48.0);
   float fres = pow(1.0 - max(dot(N, V), 0.0), 2.5);
-  vec3 finalCol = col * (0.35 + diff * 0.62) + vec3(0.92, 1.0, 0.96) * spec * 0.68 + vec3(0.15, 0.45, 0.32) * fres * 0.32;
   if (uCafe) {
-    float grain = sin(vWorldPos.y * 99.0 + sin(vWorldPos.x * 1.6) * 3.0) * 0.007;
-    vec3 walnut = mix(vec3(0.106, 0.056, 0.030), vec3(0.206, 0.124, 0.073), ink);
-    finalCol = (walnut + grain) * (0.61 + diff * 0.39) + vec3(0.13, 0.08, 0.05) * fres * 0.14;
+    // Warm white ceramic, with a glazed lip where it catches the light.
+    vec3 porcelain = vec3(0.98, 0.955, 0.915);
+    float height = smoothstep(-2.7, -0.04, vWorldPos.y);
+    float lipDistance = (vWorldPos.y + 0.14) * 8.0;
+    float lightDistance = (vWorldPos.x + 1.3) * 0.72;
+    float lip = exp(-lipDistance * lipDistance);
+    float reflection = exp(-lightDistance * lightDistance);
+    vec3 glaze = vec3(1.0, 0.985, 0.95) * (spec * 0.16 + fres * 0.045 + lip * 0.04 + reflection * height * 0.035);
+    gl_FragColor = vec4(porcelain * (0.71 + 0.12 * height + 0.15 * diff) + glaze, 1.0);
+    return;
   }
+
+  vec2 p = vWorldPos.xz * 0.45 + vec2(0.0, vWorldPos.y * 0.65 + uTime * 0.38);
+  float n1 = noise(p);
+  float n2 = noise(p * 2.1 + vec2(n1 * 2.2, -uTime * 0.25));
+  float ink = smoothstep(0.5 - uBlackRatio * 0.48, 0.95 - uBlackRatio * 0.48, n2);
+  vec3 col = mix(vec3(0.04, 0.06, 0.055), vec3(0.86, 0.90, 0.89), 1.0 - ink);
+  vec3 finalCol = col * (0.35 + diff * 0.62) + vec3(0.92, 1.0, 0.96) * spec * 0.68 + vec3(0.15, 0.45, 0.32) * fres * 0.32;
   gl_FragColor = vec4(finalCol, 1.0);
 }`;
 

@@ -90,6 +90,23 @@ def check_offline(browser):
         }""")
         page.locator('[data-mode="pvp"]').tap()
         page.locator("#startGameBtn").tap()
+        # Capture the opening layout through the share renderer. The board and
+        # the exposed porcelain base should both occupy a visible area.
+        colors = page.evaluate("""() => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 200;
+          const ctx = canvas.getContext('2d');
+          if (!BoardView.captureResultBoard(ctx, 200, 0, .5)) return null;
+          const data = ctx.getImageData(0, 0, 200, 200).data;
+          let green = 0, porcelain = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+            if (g > 60 && g > r * 1.8 && g > b * 1.2) green++;
+            if (r > 180 && g > 175 && b > 165 && r >= b && r - b < 25) porcelain++;
+          }
+          return {green, porcelain};
+        }""")
+        assert colors and colors["green"] > 1500 and colors["porcelain"] > 700, colors
         expect(page.locator("#cafeCurrentBlend")).to_have_text("奇跡の黄金比カフェオレ")
         expect(page.locator("#turnText")).to_contain_text("ブラックコーヒー")
         page.locator("#viewToggleBtn").tap()
