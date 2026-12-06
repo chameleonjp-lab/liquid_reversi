@@ -113,6 +113,7 @@ Language.packs["fr"] = {
   "noContest": "Partie sans résultat",
   "connecting": "Connexion…",
   "networkError": "Échec de connexion",
+  "onlineDailyLimit": "La limite quotidienne de jeu en ligne est atteinte. La reprise est prévue à {time}.",
   "roomUnavailable": "Ce salon est indisponible",
   "refreshId": "↻ Actualiser",
   "onlinePickColorTitle": "Choisissez votre encre",

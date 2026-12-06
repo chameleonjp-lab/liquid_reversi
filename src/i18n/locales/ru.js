@@ -113,6 +113,7 @@ Language.packs["ru"] = {
   "noContest": "Партия без результата",
   "connecting": "Подключение…",
   "networkError": "Ошибка соединения",
+  "onlineDailyLimit": "Достигнут суточный лимит игры по сети. Ожидаемое время возобновления: {time}.",
   "roomUnavailable": "Комната недоступна",
   "refreshId": "↻ Обновить",
   "onlinePickColorTitle": "Выберите цвет",

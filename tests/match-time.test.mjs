@@ -15,7 +15,7 @@ test("a delayed alarm freezes the time that remained when contact was lost", () 
   assert.equal(room.phase, "playing");
   assert.equal(room.turnLeft, 2000);
   assert.equal(room.missing.host, 80500);
-  resumeSeat(room, "host", 80499);
+  assert.equal(resumeSeat(room, "host", 80499), true);
   assert.equal(room.turnDue, 82499);
   assert.equal(advance(room, both, 82498), false);
   advance(room, both, 82499);
@@ -35,9 +35,9 @@ test("an expired turn takes precedence over a later or simultaneous loss", () =>
 test("neither reconnecting the present seat nor a late reconnect extends the grace period", () => {
   const room = game();
   advance(room, {...both, host:5000}, 5000);
-  resumeSeat(room, "guest", 45000);
+  assert.equal(resumeSeat(room, "guest", 45000), false);
   assert.equal(room.missing.host, 65000);
-  resumeSeat(room, "host", 65000);
+  assert.equal(resumeSeat(room, "host", 65000), true);
   assert.equal(room.reason, "disconnect");
   assert.equal(room.winner, 0);
 });

@@ -53,11 +53,14 @@ export function advance(room, contactUntil, now) {
 }
 
 export function resumeSeat(room, role, now) {
-  if (room.phase !== "playing") return;
-  if (room.missing?.[role] > now) delete room.missing[role];
-  if (settleDisconnect(room, now)) return;
+  if (room.phase !== "playing") return false;
+  const wasMissing = room.missing?.[role] > now;
+  if (wasMissing) delete room.missing[role];
+  if (settleDisconnect(room, now)) return true;
   if (room.turnLeft != null && !Object.keys(room.missing).length) {
     room.turnDue = now + room.turnLeft;
     room.turnLeft = null;
+    return true;
   }
+  return wasMissing;
 }

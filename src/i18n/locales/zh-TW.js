@@ -113,6 +113,7 @@ Language.packs["zh-TW"] = {
   "noContest": "本局無結果",
   "connecting": "連線中…",
   "networkError": "連線失敗",
+  "onlineDailyLimit": "今日的線上對戰已達使用上限。預計恢復時間：{time}。",
   "roomUnavailable": "無法加入此房間",
   "refreshId": "↻ 更新",
   "onlinePickColorTitle": "選擇己方顏色",

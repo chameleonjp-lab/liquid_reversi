@@ -113,6 +113,7 @@ Language.packs["de"] = {
   "noContest": "Partie ohne Wertung",
   "connecting": "Verbinden…",
   "networkError": "Verbindung fehlgeschlagen",
+  "onlineDailyLimit": "Das Tageslimit für Online-Partien ist erreicht. Online-Partien sind voraussichtlich ab {time} wieder möglich.",
   "roomUnavailable": "Dieser Raum ist nicht verfügbar",
   "refreshId": "↻ Neu",
   "onlinePickColorTitle": "Wähle deine Tinte",

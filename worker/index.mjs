@@ -6,20 +6,50 @@ import { advance, resumeSeat, startTurn, ROLES, RESULT_MS } from "./match-time.m
 const WAIT_MS = 15 * 60_000;
 const MATCH_MS = 2 * 60 * 60_000;
 const SILENT_MS = 18_000;
+const UTC_DAY_MS = 24 * 60 * 60_000;
 const protocol = "liquid-v1";
 const lobby = env => env.LOBBY.getByName("waiting");
 const readySockets = (ctx, tag) => ctx.getWebSockets(tag).filter(ws => ws.readyState === 1);
+const storedTables = sql => new Set(sql.exec("SELECT name FROM sqlite_schema WHERE type = 'table'").toArray().map(row => row.name));
+
+async function reportWriteLimit(env, error, startedAt) {
+  if (!error?.message?.includes("Exceeded allowed rows written in Durable Objects free tier")) throw error;
+  const resetAt = (Math.floor(startedAt / UTC_DAY_MS) + 1) * UTC_DAY_MS;
+  // A slow failure from before midnight must not block the next day's allowance.
+  if (resetAt > Date.now()) {
+    try { await lobby(env).noteWriteLimit(resetAt); } catch {}
+  }
+  return resetAt;
+}
 
 export class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS fair_waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
+    const tables = storedTables(this.sql);
+    if (!tables.has("waiting"))
+      this.sql.exec("CREATE TABLE waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
+    if (!tables.has("fair_waiting"))
+      this.sql.exec("CREATE TABLE fair_waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
+    this.nextCleanup = 0;
+    this.writeLimitUntil = 0;
+  }
+  noteWriteLimit(resetAt) {
+    this.writeLimitUntil = Math.max(this.writeLimitUntil, resetAt);
   }
   open(code, game, expires, ruleMode) {
+    const now = Date.now();
+    if (now >= this.nextCleanup) {
+      this.sql.exec("DELETE FROM waiting WHERE expires <= ?", now);
+      this.sql.exec("DELETE FROM fair_waiting WHERE expires <= ?", now);
+      this.nextCleanup = now + WAIT_MS;
+    }
     const table = ruleMode === "fair" ? "fair_waiting" : "waiting";
-    this.sql.exec(`INSERT OR REPLACE INTO ${table} VALUES(?, ?, ?)`, code, game, expires);
+    this.sql.exec(`
+      INSERT INTO ${table} VALUES(?, ?, ?) ON CONFLICT(code) DO UPDATE SET
+        game = excluded.game, expires = excluded.expires
+      WHERE game <> excluded.game OR expires <> excluded.expires
+    `, code, game, expires);
   }
   close(code, game) {
     this.sql.exec("DELETE FROM waiting WHERE code = ? AND game = ?", code, game);
@@ -27,17 +57,19 @@ export class Lobby extends DurableObject {
   }
   list(supportsFair) {
     const now = Date.now();
-    this.sql.exec("DELETE FROM waiting WHERE expires <= ?", now);
+    if (this.writeLimitUntil > now) return {resetAt:this.writeLimitUntil};
     if (!supportsFair) {
-      return this.sql.exec("SELECT code FROM waiting ORDER BY random() LIMIT 6").toArray().map(row => row.code);
+      const rooms = this.sql.exec("SELECT code FROM waiting WHERE expires > ? ORDER BY random() LIMIT 6", now)
+        .toArray().map(row => row.code);
+      return {rooms};
     }
-    this.sql.exec("DELETE FROM fair_waiting WHERE expires <= ?", now);
-    return this.sql.exec(`
+    const rooms = this.sql.exec(`
       SELECT code, ruleMode FROM (
-        SELECT code, 'standard' AS ruleMode FROM waiting
-        UNION ALL SELECT code, 'fair' AS ruleMode FROM fair_waiting
+        SELECT code, 'standard' AS ruleMode FROM waiting WHERE expires > ?
+        UNION ALL SELECT code, 'fair' AS ruleMode FROM fair_waiting WHERE expires > ?
       ) ORDER BY random() LIMIT 6
-    `).toArray();
+    `, now, now).toArray();
+    return {rooms};
   }
 }
 
@@ -46,19 +78,23 @@ export class GameRoom extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
-    this.sql.exec("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
-    this.sql.exec("CREATE TABLE IF NOT EXISTS guest_results (seat TEXT PRIMARY KEY, expires INTEGER, data TEXT NOT NULL)");
+    this.tables = storedTables(this.sql);
   }
   read() {
+    if (!this.tables.has("current")) return null;
     const row = this.sql.exec("SELECT data FROM current WHERE id = 1").toArray()[0];
     if (!row) return null;
     const room = JSON.parse(row.data);
     room.board = compact(room.board);
     return room;
   }
-  save(room) {
+  async save(room) {
+    if (!this.tables.has("current")) {
+      this.sql.exec("CREATE TABLE current (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+      this.tables.add("current");
+    }
     this.sql.exec("INSERT OR REPLACE INTO current VALUES(1, ?)", JSON.stringify(room));
-    this.schedule(room);
+    await this.schedule(room);
   }
   connection(role, game, excluding) {
     return readySockets(this.ctx, role).find(ws => ws !== excluding && ws.deserializeAttachment().game === game);
@@ -70,7 +106,7 @@ export class GameRoom extends DurableObject {
     const last = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? monitoredFrom;
     return last + SILENT_MS;
   }
-  schedule(room) {
+  async schedule(room) {
     const now = Date.now();
     let next = room.expires;
     if (room.phase === "playing") {
@@ -81,7 +117,9 @@ export class GameRoom extends DurableObject {
         if (!until) next = Math.min(next, this.contactUntil(this.connection(role, room.game), now));
       }
     }
-    this.ctx.waitUntil(this.ctx.storage.setAlarm(next));
+    // An earlier alarm can recheck the room without delaying any deadline.
+    const scheduled = await this.ctx.storage.getAlarm();
+    if (scheduled === null || next < scheduled) await this.ctx.storage.setAlarm(next);
   }
   checkPresence(room, excluding = null) {
     if (room?.phase !== "playing") return false;
@@ -142,12 +180,12 @@ export class GameRoom extends DurableObject {
       room = this.read();
     }
     if (this.checkPresence(room)) {
-      this.save(room);
+      await this.save(room);
       this.publish(room);
     }
     // A returning guest can still read their result after the host reopens the room.
     let archived = false;
-    if (action === "resume" && key !== room?.host && key !== room?.guest) {
+    if (action === "resume" && key !== room?.host && key !== room?.guest && this.tables.has("guest_results")) {
       const row = this.sql.exec("SELECT data FROM guest_results WHERE seat = ? AND expires > ?", key, Date.now()).toArray()[0];
       if (row) {
         room = JSON.parse(row.data);
@@ -156,6 +194,7 @@ export class GameRoom extends DurableObject {
     }
     const expectedRule = url.searchParams.get("expectRule");
     let role;
+    let changed = false;
     if (action === "create") {
       if (room) return new Response(null, {status: 409});
       room = { code, game: crypto.randomUUID(), host: key, guest: null,
@@ -163,16 +202,22 @@ export class GameRoom extends DurableObject {
         board: newLog(Number(url.searchParams.get("size")), openingOptions(url.searchParams.get("rule"))),
         winner: null, phase: "waiting", expires: Date.now() + WAIT_MS };
       role = "host";
+      changed = true;
     } else if (room?.board.ruleMode === "fair" && url.searchParams.get("rules") !== "1") {
       return new Response(null, {status: 404});
     } else if (room && key === room.host) {
       role = "host";
       if (action === "resume" && room.phase === "finished" && url.searchParams.get("again") === room.game) {
         this.publish(room); // Send the final full board before retiring the old guest connection.
+        if (!this.tables.has("guest_results")) {
+          this.sql.exec("CREATE TABLE guest_results (seat TEXT PRIMARY KEY, expires INTEGER, data TEXT NOT NULL)");
+          this.tables.add("guest_results");
+        }
         this.sql.exec("INSERT OR REPLACE INTO guest_results VALUES (?, ?, ?)", room.guest, room.expires, JSON.stringify(room));
         this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
         room = {code, host:key, hostColor:room.hostColor, game:crypto.randomUUID(), guest:null,
           board:newLog(room.board.boardSize, openingOptions(room.board.ruleMode)), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
+        changed = true;
       }
     } else if (room && key === room.guest) {
       role = "guest";
@@ -183,6 +228,7 @@ export class GameRoom extends DurableObject {
       room.phase = "playing";
       startTurn(room, Date.now());
       room.expires = Date.now() + MATCH_MS;
+      changed = true;
     } else {
       return new Response(null, {status: 404});
     }
@@ -200,14 +246,28 @@ export class GameRoom extends DurableObject {
       ws.close(1000, "finished");
       return new Response(null, {status:101, webSocket:pair[0], headers:{"Sec-WebSocket-Protocol":protocol}});
     }
-    resumeSeat(room, role, Date.now());
-    this.save(room);
-    this.publish(room);
-    if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires, room.board.ruleMode ?? "standard");
-    else if (action === "join") await lobby(this.env).close(code, room.game);
+    try {
+      if (resumeSeat(room, role, Date.now()) || changed) await this.save(room);
+      else await this.schedule(room);
+      this.publish(room);
+      if (room.phase === "waiting") await lobby(this.env).open(code, room.game, room.expires, room.board.ruleMode ?? "standard");
+      else if (action === "join") await lobby(this.env).close(code, room.game);
+    } catch (error) {
+      ws.close(1011, "connection lost");
+      throw error;
+    }
     return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
   }
-  webSocketMessage(ws, raw) {
+  async webSocketMessage(ws, raw) {
+    const startedAt = Date.now();
+    try {
+      await this.receive(ws, raw);
+    } catch (error) {
+      const resetAt = await reportWriteLimit(this.env, error, startedAt);
+      for (const socket of readySockets(this.ctx)) closeForWriteLimit(socket, resetAt);
+    }
+  }
+  async receive(ws, raw) {
     if (typeof raw !== "string" || raw.length > 16000) { ws.close(1008, "invalid"); return; }
     let msg;
     try { msg = JSON.parse(raw); } catch { ws.close(1008, "invalid"); return; }
@@ -217,7 +277,7 @@ export class GameRoom extends DurableObject {
     if (!room || game !== room.game || room.expires <= Date.now()) { ws.close(4004, "expired"); return; }
     if (this.connection(role, game) !== ws) return;
     if (this.checkPresence(room)) {
-      this.save(room);
+      await this.save(room);
       this.publish(room);
     }
     if (msg?.type === "signal") {
@@ -252,7 +312,7 @@ export class GameRoom extends DurableObject {
       return;
     }
     room.expires = Date.now() + (room.phase === "finished" ? RESULT_MS : MATCH_MS);
-    this.save(room);
+    await this.save(room);
     this.publish(room, readySockets(this.ctx), receipt);
   }
   async webSocketClose(ws, code, reason) {
@@ -261,7 +321,7 @@ export class GameRoom extends DurableObject {
     ws.close(code === 1005 || code === 1006 ? 1000 : code, reason);
     const room = this.read();
     if (room?.game === game && this.checkPresence(room, ws)) {
-      this.save(room);
+      await this.save(room);
       this.publish(room);
     }
     if (role === "host" && room?.game === game && room.phase === "waiting" && !readySockets(this.ctx, "host").length)
@@ -272,17 +332,25 @@ export class GameRoom extends DurableObject {
   }
   async expire(room) {
     this.sql.exec("DELETE FROM current");
-    this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
+    if (this.tables.has("guest_results"))
+      this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
     for (const ws of readySockets(this.ctx)) ws.close(4004, "expired");
     await lobby(this.env).close(room.code, room.game);
   }
   async alarm() {
-    const room = this.read();
-    if (room && room.expires <= Date.now()) await this.expire(room);
-    else if (this.checkPresence(room)) {
-      this.save(room);
-      this.publish(room);
-    } else if (room) this.schedule(room);
+    const startedAt = Date.now();
+    try {
+      const room = this.read();
+      if (room && room.expires <= Date.now()) await this.expire(room);
+      else if (this.checkPresence(room)) {
+        await this.save(room);
+        this.publish(room);
+      } else if (room) await this.schedule(room);
+    } catch (error) {
+      const resetAt = await reportWriteLimit(this.env, error, startedAt);
+      for (const socket of readySockets(this.ctx)) closeForWriteLimit(socket, resetAt);
+      throw error;
+    }
   }
 }
 
@@ -290,10 +358,19 @@ function openingOptions(ruleMode) {
   if (ruleMode === "fair") return {ruleMode, seed:crypto.getRandomValues(new Int32Array(1))[0]};
 }
 
-function rejected() {
+function closeForWriteLimit(socket, resetAt) {
+  if (socket.readyState !== 1) return;
+  try {
+    socket.send(JSON.stringify({type:"daily-limit", resetAt}));
+    socket.close(4006, String(resetAt));
+  } catch {}
+}
+
+function rejected(resetAt) {
   const pair = new WebSocketPair();
   pair[1].accept();
-  pair[1].close(4004, "unavailable");
+  if (resetAt) closeForWriteLimit(pair[1], resetAt);
+  else pair[1].close(4004, "unavailable");
   return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
 }
 
@@ -304,9 +381,22 @@ export default {
     const origin = request.headers.get("Origin");
     if (origin !== env.ALLOWED_ORIGIN) return new Response(null, {status: 403});
     if (url.pathname === "/rooms") {
-      return Response.json(await lobby(env).list(url.searchParams.get("rules") === "1"), {headers: {
+      const startedAt = Date.now();
+      const headers = {
         "Access-Control-Allow-Origin":origin, "Cache-Control":"no-store", "Vary":"Origin"
-      }});
+      };
+      let listing;
+      try {
+        listing = await lobby(env).list(url.searchParams.get("rules") === "1");
+      } catch (error) {
+        listing = {resetAt:await reportWriteLimit(env, error, startedAt)};
+      }
+      if (listing.resetAt) {
+        return Response.json({resetAt:listing.resetAt}, {status:503, headers:{
+          ...headers, "Retry-After":new Date(listing.resetAt).toUTCString()
+        }});
+      }
+      return Response.json(listing.rooms, {headers});
     }
     // A separate create URL prevents older Workers from opening a standard room for a fair request.
     const fair = url.pathname === "/fair/create";
@@ -326,7 +416,13 @@ export default {
       internal.pathname = "/" + path[1] + "/" + code;
       if (fair) internal.searchParams.set("rule", "fair");
       else internal.searchParams.delete("rule");
-      const res = await env.ROOMS.getByName(code).fetch(internal, {headers: {Upgrade:"websocket", "X-Seat":key}});
+      const startedAt = Date.now();
+      let res;
+      try {
+        res = await env.ROOMS.getByName(code).fetch(internal, {headers: {Upgrade:"websocket", "X-Seat":key}});
+      } catch (error) {
+        return rejected(await reportWriteLimit(env, error, startedAt));
+      }
       if (res.status === 101) return res;
       if (!create || res.status !== 409) break;
     }

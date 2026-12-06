@@ -113,6 +113,7 @@ Language.packs["id"] = {
   "noContest": "Pertandingan tanpa hasil",
   "connecting": "Menghubungkan…",
   "networkError": "Koneksi gagal",
+  "onlineDailyLimit": "Batas harian permainan daring telah tercapai. Permainan diperkirakan tersedia kembali pada {time}.",
   "roomUnavailable": "Ruang tidak tersedia",
   "refreshId": "↻ Perbarui",
   "onlinePickColorTitle": "Pilih Warna Tinta",
