@@ -113,6 +113,7 @@ Language.packs["th"] = {
   "noContest": "ไม่มีผลการแข่งขัน",
   "connecting": "กำลังเชื่อมต่อ…",
   "networkError": "เชื่อมต่อไม่สำเร็จ",
+  "onlineDailyLimit": "ถึงขีดจำกัดการเล่นออนไลน์ประจำวันแล้ว คาดว่าจะเปิดให้เล่นอีกครั้งเวลา {time}",
   "roomUnavailable": "ไม่สามารถเข้าห้องนี้ได้",
   "refreshId": "↻ รีเฟรช",
   "onlinePickColorTitle": "เลือกสีของคุณ",

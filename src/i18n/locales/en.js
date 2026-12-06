@@ -113,6 +113,7 @@ Language.packs["en"] = {
   "noContest": "No contest",
   "connecting": "Connecting…",
   "networkError": "Connection failed",
+  "onlineDailyLimit": "Today's online play limit has been reached. Online play is expected to resume at {time}.",
   "roomUnavailable": "This room is unavailable",
   "refreshId": "↻ Refresh",
   "onlinePickColorTitle": "Choose Your Ink",

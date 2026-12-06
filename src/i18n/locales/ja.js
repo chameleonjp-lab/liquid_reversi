@@ -113,6 +113,7 @@ Language.packs["ja"] = {
   "noContest": "対局不成立",
   "connecting": "接続しています…",
   "networkError": "通信できませんでした",
+  "onlineDailyLimit": "本日のオンライン対戦の利用上限に達しました。再開予定は{time}です。",
   "roomUnavailable": "このルームには入室できません",
   "refreshId": "↻ 更新",
   "onlinePickColorTitle": "自分の色を選択",

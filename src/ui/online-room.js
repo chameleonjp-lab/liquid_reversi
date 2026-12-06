@@ -6,6 +6,7 @@ const OnlineRoom = (() => {
     "https://liquid-reversi-online.chameleonjp-lab.workers.dev";
   const el = id => document.getElementById(id);
   const storageKey = "liquid-reversi-seat-v1";
+  const dailyLimitKey = "liquid-reversi-daily-limit-until";
   let socket, seat, latest, timer, deadline, pending = false, connected = false;
   let started = false, attempts = 0, listRequest = 0;
 
@@ -15,6 +16,50 @@ const OnlineRoom = (() => {
   let directMove, receipt, recoveryTimer;
   let warningTurn, lowestAlertSecond = 11;
   let leaving = false, leaveTimer, listedRoom;
+  let dailyLimitUntil = 0, dailyLimitTimer;
+
+  function dailyLimitActive() {
+    return dailyLimitUntil > Date.now();
+  }
+  function refreshDailyLimitNotice() {
+    const active = dailyLimitActive();
+    const note = el("onlineDailyLimitNote");
+    const dialog = el("onlineDailyLimitDialog");
+    const date = active ? new Intl.DateTimeFormat(document.documentElement.lang, {
+      year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", timeZoneName:"short",
+    }).format(dailyLimitUntil) : "";
+    note.textContent = active ? Language.t("onlineDailyLimit", {time:date}) : "";
+    el("onlineDailyLimitText").textContent = note.textContent;
+    note.classList.toggle("visible", active);
+    if (!active && dialog.open) dialog.close();
+    el("joinRoomBtn").disabled = Boolean(seat);
+    el("createRoomBtn").disabled = active || Boolean(seat);
+    el("resumeOnlineBtn").disabled = active;
+    if (active) el("randomRoomBtn").disabled = true;
+  }
+  function noteDailyLimit(resetAt) {
+    const delay = resetAt - Date.now();
+    if (!Number.isSafeInteger(resetAt) || !(delay > 0 && delay <= 24 * 60 * 60_000)) return false;
+    dailyLimitUntil = resetAt;
+    try { localStorage.setItem(dailyLimitKey, String(resetAt)); } catch {}
+    clearTimeout(dailyLimitTimer);
+    dailyLimitTimer = setTimeout(refreshDailyLimitNotice, delay);
+    refreshDailyLimitNotice();
+    return true;
+  }
+  function showDailyLimitDialog() {
+    const dialog = el("onlineDailyLimitDialog");
+    if (!dialog.open) dialog.showModal();
+  }
+  function leaveForDailyLimit(resetAt, action) {
+    if (!noteDailyLimit(resetAt)) return false;
+    // Preserve any previous recovery record before returning to the home screen.
+    seat = null;
+    Match.returnToHome();
+    if (action === "join") showDailyLimitDialog();
+    return true;
+  }
+
   function sendControl(message) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }
@@ -167,15 +212,27 @@ const OnlineRoom = (() => {
     button.disabled = true;
     listedRoom = null;
     refreshRuleLabels();
+    if (dailyLimitActive()) {
+      el("randomIdValue").textContent = "—";
+      return;
+    }
     el("randomIdValue").textContent = "…";
     try {
       const response = await fetch(service + "/rooms?rules=1", {cache:"no-store", signal:AbortSignal.timeout(8000)});
+      if (response.status === 503) {
+        const result = await response.json();
+        if (id !== listRequest || seat || session.gameMode !== "online") return;
+        if (noteDailyLimit(result.resetAt)) {
+          el("randomIdValue").textContent = "—";
+          return;
+        }
+      }
       if (!response.ok) throw Error();
       const rooms = await response.json();
       if (id !== listRequest || seat || session.gameMode !== "online") return;
       listedRoom = rooms.map(room => typeof room === "string" ? {code:room} : room)
         .find(room => /^\d{4}$/.test(room?.code));
-      button.disabled = !listedRoom;
+      button.disabled = !listedRoom || dailyLimitActive();
       refreshRuleLabels();
       el("randomIdValue").textContent = listedRoom?.code || Language.t("noRooms");
     } catch {
@@ -200,8 +257,7 @@ const OnlineRoom = (() => {
     leaving = pending = connected = started = false;
     attempts = 0;
     warningTurn = null;
-    el("joinRoomBtn").disabled = false;
-    el("createRoomBtn").disabled = false;
+    refreshDailyLimitNotice();
     notice(null);
   }
   function canMove() {
@@ -267,6 +323,7 @@ const OnlineRoom = (() => {
       lastReply = performance.now();
       if (event.data === "pong") return;
       const state = JSON.parse(event.data);
+      if (state.type === "daily-limit" && leaveForDailyLimit(state.resetAt, action)) return;
       if (leaving && state.phase === "finished") {
         Match.returnToHome();
         return;
@@ -294,6 +351,7 @@ const OnlineRoom = (() => {
     };
     ws.onclose = event => {
       if (ws !== socket) return;
+      if (event.code === 4006 && leaveForDailyLimit(Number(event.reason), action)) return;
       if (leaving) { Match.returnToHome(); return; }
       peer.setRoom(null);
       clearDelivery();
@@ -321,6 +379,10 @@ const OnlineRoom = (() => {
   }
   function begin(action, code, color, requestedRule) {
     if (seat) return;
+    if (dailyLimitActive()) {
+      if (action === "join") showDailyLimitDialog();
+      return;
+    }
     if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
     if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
     LiquidAudio.ensureAudio();
@@ -379,6 +441,8 @@ const OnlineRoom = (() => {
     el("refreshRandomIdBtn").onclick = refresh;
   }
   function restore() {
+    try { noteDailyLimit(Number(localStorage.getItem(dailyLimitKey))); } catch {}
+    if (dailyLimitActive()) return;
     let saved;
     try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
     if (!saved || !/^\d{4}$/.test(saved.code) || !/^seat-[a-f0-9]{32}$/.test(saved.key)) return;
@@ -419,6 +483,7 @@ const OnlineRoom = (() => {
     return latest?.phase === "finished" && latest.role === "host" && Boolean(latest.round);
   }
   return {bind, restore, refresh, refreshRuleLabels, reset, move, resign, canMove, canStay,
+    refreshDailyLimitNotice,
     get stayPending() { return Boolean(seat?.again); },
     get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};

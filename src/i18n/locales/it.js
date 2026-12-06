@@ -113,6 +113,7 @@ Language.packs["it"] = {
   "noContest": "Partita senza esito",
   "connecting": "Connessione…",
   "networkError": "Connessione fallita",
+  "onlineDailyLimit": "È stato raggiunto il limite giornaliero delle partite online. La ripresa è prevista alle {time}.",
   "roomUnavailable": "Stanza non disponibile",
   "refreshId": "↻ Aggiorna",
   "onlinePickColorTitle": "Scegli il tuo colore",

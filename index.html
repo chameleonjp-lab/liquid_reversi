@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./styles/board-hud.css?v=3" />
   <link rel="stylesheet" href="./styles/buttons.css" />
   <link rel="stylesheet" href="./styles/home.css?v=6" />
-  <link rel="stylesheet" href="./styles/dialogs.css?v=2" />
+  <link rel="stylesheet" href="./styles/dialogs.css?v=3" />
   <link rel="stylesheet" href="./styles/responsive.css?v=2" />
   <link rel="stylesheet" href="./styles/cafe.css" />
 </head>
@@ -72,6 +72,7 @@
       </div>
 
       <div id="onlineSection">
+        <div role="status" id="onlineDailyLimitNote" class="online-status-note"></div>
         <button id="resumeOnlineBtn" type="button" class="game-btn online-create-btn" hidden>前の対局に戻る</button>
         <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
         <label class="fair-room-option">
@@ -303,6 +304,14 @@
 </div>
 
 <!-- Error Overlay -->
+<dialog id="onlineDailyLimitDialog" class="modal-box" aria-labelledby="onlineDailyLimitTitle" aria-describedby="onlineDailyLimitText">
+  <h2 id="onlineDailyLimitTitle" class="modal-title">オンライン</h2>
+  <p id="onlineDailyLimitText" class="modal-sub"></p>
+  <form method="dialog">
+    <button id="onlineDailyLimitClose" class="game-btn modal-btn liquid-pill-active" type="submit">閉じる</button>
+  </form>
+</dialog>
+
 <div id="errorOverlay">
   <div class="error-card">
     <h3 id="errorTitle">描画エラー</h3>
@@ -320,22 +329,22 @@
 <script defer src="./src/game/cafe-theme.js"></script>
 <script defer src="./src/game/rules.js?v=4"></script>
 <script defer src="./src/game/cpu.js?v=4"></script>
-<script defer src="./src/i18n/language.js?v=5"></script>
-<script defer src="./src/i18n/locales/ja.js?v=7"></script>
-<script defer src="./src/i18n/locales/en.js?v=5"></script>
-<script defer src="./src/i18n/locales/es.js?v=5"></script>
-<script defer src="./src/i18n/locales/pt.js?v=5"></script>
-<script defer src="./src/i18n/locales/zh-CN.js?v=5"></script>
-<script defer src="./src/i18n/locales/fr.js?v=5"></script>
-<script defer src="./src/i18n/locales/de.js?v=5"></script>
-<script defer src="./src/i18n/locales/ko.js?v=5"></script>
-<script defer src="./src/i18n/locales/ru.js?v=5"></script>
-<script defer src="./src/i18n/locales/it.js?v=5"></script>
-<script defer src="./src/i18n/locales/zh-TW.js?v=5"></script>
-<script defer src="./src/i18n/locales/id.js?v=5"></script>
-<script defer src="./src/i18n/locales/tr.js?v=5"></script>
-<script defer src="./src/i18n/locales/vi.js?v=5"></script>
-<script defer src="./src/i18n/locales/th.js?v=5"></script>
+<script defer src="./src/i18n/language.js?v=6"></script>
+<script defer src="./src/i18n/locales/ja.js?v=8"></script>
+<script defer src="./src/i18n/locales/en.js?v=6"></script>
+<script defer src="./src/i18n/locales/es.js?v=6"></script>
+<script defer src="./src/i18n/locales/pt.js?v=6"></script>
+<script defer src="./src/i18n/locales/zh-CN.js?v=6"></script>
+<script defer src="./src/i18n/locales/fr.js?v=6"></script>
+<script defer src="./src/i18n/locales/de.js?v=6"></script>
+<script defer src="./src/i18n/locales/ko.js?v=6"></script>
+<script defer src="./src/i18n/locales/ru.js?v=6"></script>
+<script defer src="./src/i18n/locales/it.js?v=6"></script>
+<script defer src="./src/i18n/locales/zh-TW.js?v=6"></script>
+<script defer src="./src/i18n/locales/id.js?v=6"></script>
+<script defer src="./src/i18n/locales/tr.js?v=6"></script>
+<script defer src="./src/i18n/locales/vi.js?v=6"></script>
+<script defer src="./src/i18n/locales/th.js?v=6"></script>
 <script defer src="./src/i18n/cafe-locales.js"></script>
 <script defer src="./src/audio/sounds.js"></script>
 <script defer src="./src/render/home-fluid.js?v=2"></script>
@@ -349,7 +358,7 @@
 <script defer src="./src/ui/results-share.js?v=4"></script>
 <script defer src="./src/ui/results.js?v=5"></script>
 <script defer src="./src/ui/peer-link.js"></script>
-<script defer src="./src/ui/online-room.js?v=4"></script>
+<script defer src="./src/ui/online-room.js?v=5"></script>
 <script defer src="./src/ui/controls.js?v=5"></script>
 <script defer src="./src/game/snapshots.js?v=4"></script>
 <script defer src="./src/main.js?v=2"></script>

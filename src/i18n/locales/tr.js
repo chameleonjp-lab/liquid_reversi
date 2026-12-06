@@ -113,6 +113,7 @@ Language.packs["tr"] = {
   "noContest": "Maç sonuçsuz",
   "connecting": "Bağlanıyor…",
   "networkError": "Bağlantı başarısız",
+  "onlineDailyLimit": "Günlük çevrimiçi oyun sınırına ulaşıldı. Oyunların {time} itibarıyla yeniden açılması bekleniyor.",
   "roomUnavailable": "Bu odaya girilemiyor",
   "refreshId": "↻ Yenile",
   "onlinePickColorTitle": "Rengini Seç",

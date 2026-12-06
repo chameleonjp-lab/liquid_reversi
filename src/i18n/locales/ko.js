@@ -113,6 +113,7 @@ Language.packs["ko"] = {
   "noContest": "대국 무효",
   "connecting": "연결 중…",
   "networkError": "연결 실패",
+  "onlineDailyLimit": "오늘의 온라인 대전 이용 한도에 도달했습니다. 재개 예정: {time}.",
   "roomUnavailable": "참가할 수 없는 방입니다",
   "refreshId": "↻ 새로고침",
   "onlinePickColorTitle": "내 색상 선택",

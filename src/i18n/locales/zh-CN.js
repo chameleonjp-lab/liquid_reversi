@@ -113,6 +113,7 @@ Language.packs["zh-CN"] = {
   "noContest": "本局无结果",
   "connecting": "连接中…",
   "networkError": "连接失败",
+  "onlineDailyLimit": "今日的在线对战已达到使用上限。预计恢复时间：{time}。",
   "roomUnavailable": "无法加入此房间",
   "refreshId": "↻ 刷新",
   "onlinePickColorTitle": "选择己方颜色",

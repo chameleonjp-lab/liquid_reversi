@@ -1,5 +1,7 @@
 """Check the home layout, links, mouse waves, one-finger controls, and pinch suppression."""
 import os
+import re
+from datetime import datetime, timezone
 from playwright.sync_api import expect, sync_playwright
 from board_viewport import check as check_board_viewport
 from online import HOME, STATE, cell, wait_board
@@ -75,6 +77,99 @@ def check_touch_waves(page):
     assert page.evaluate("homeFluidEvents") == touch_events
     page.mouse.click(50, 100)
     assert page.evaluate("homeFluidEvents") == [*touch_events, ["addHomeRipple", 50, 100]]
+
+
+def check_daily_limit(browser):
+    now = datetime(2026, 12, 6, 23, 59, 30, tzinfo=timezone.utc)
+    reset = datetime(2026, 12, 7, tzinfo=timezone.utc)
+    reset_at = int(reset.timestamp() * 1000)
+    now_ms = int(now.timestamp() * 1000)
+    quota_clock = f"""(() => {{
+        let fakeNow = {now_ms};
+        Date.now = () => fakeNow;
+        const originalSetTimeout = window.setTimeout;
+        let limitReset;
+        window.setTimeout = (callback, delay, ...args) => {{
+            if (delay === {reset_at - now_ms}) {{
+                limitReset = callback;
+                return originalSetTimeout(() => {{}}, delay);
+            }}
+            return originalSetTimeout(callback, delay, ...args);
+        }};
+        window.reachLimitReset = () => {{
+            fakeNow = {reset_at};
+            limitReset();
+        }};
+    }})();"""
+    with browser.new_context(
+        viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="Asia/Tokyo"
+    ) as context:
+        page = context.new_page()
+        page.add_init_script(quota_clock)
+        requested = []
+
+        def limited_rooms(route):
+            requested.append(route.request.url)
+            route.fulfill(
+                status=503, json={"resetAt": reset_at},
+                headers={"Access-Control-Allow-Origin": "*"},
+            )
+
+        page.route(re.compile(r"/rooms\?rules=1$"), limited_rooms)
+        page.goto(HOME)
+        assert not requested
+        page.locator('[data-mode="online"]').tap()
+        note = page.locator("#onlineDailyLimitNote")
+        expect(note).to_contain_text("本日のオンライン対戦の利用上限に達しました")
+        expect(note).to_contain_text("09:00")
+        expect(page.locator("#createRoomBtn")).to_be_disabled()
+        page.locator("#joinRoomBtn").tap()
+        dialog = page.locator("#onlineDailyLimitDialog")
+        expect(dialog).to_be_visible()
+        expect(dialog).to_contain_text("09:00")
+        page.locator("#onlineDailyLimitClose").tap()
+        expect(dialog).to_be_hidden()
+        page.locator("#refreshRandomIdBtn").tap()
+        assert len(requested) == 1
+        page.reload()
+        page.locator('[data-mode="online"]').tap()
+        expect(note).to_contain_text("09:00")
+        assert len(requested) == 1
+        page.evaluate("reachLimitReset()")
+        expect(note).to_be_hidden()
+        expect(page.locator("#createRoomBtn")).to_be_enabled()
+        expect(page.locator("#joinRoomBtn")).to_be_enabled()
+        assert len(requested) == 1
+
+    with browser.new_context(
+        viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="UTC"
+    ) as context:
+        page = context.new_page()
+        page.add_init_script(quota_clock)
+        page.add_init_script("localStorage.setItem('othellol_water_lang', 'en')")
+        page.route(re.compile(r"/rooms\?rules=1$"), lambda route: route.fulfill(
+            json=[], headers={"Access-Control-Allow-Origin": "*"}
+        ))
+        page.add_init_script(f"""window.WebSocket = class {{
+            static OPEN = 1;
+            static CLOSING = 2;
+            static CLOSED = 3;
+            constructor(url) {{
+                window.attemptedRoom = new URL(url).pathname;
+                this.readyState = WebSocket.CLOSED;
+                queueMicrotask(() => this.onclose({{code:4006, reason:"{reset_at}"}}));
+            }}
+        }};""")
+        page.goto(HOME)
+        page.locator('[data-mode="online"]').tap()
+        page.locator("#roomIdInput").fill("1234")
+        page.locator("#joinRoomBtn").tap()
+        note = page.locator("#onlineDailyLimitNote")
+        expect(note).to_contain_text("Today's online play limit has been reached.")
+        expect(note).to_contain_text("UTC")
+        expect(page.locator("#onlineDailyLimitDialog")).to_be_visible()
+        expect(page.locator("#createRoomBtn")).to_be_disabled()
+        assert page.evaluate("attemptedRoom") == "/join/1234"
 
 
 def check(browser):
@@ -216,6 +311,8 @@ if __name__ == "__main__":
                         args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
             check_desktop_waves(browser)
             print(browser.browser_type.name, "home waves respond only to mouse clicks", flush=True)
+            check_daily_limit(browser)
+            print(browser.browser_type.name, "daily limit notice shows local time and clears after reset", flush=True)
             check(browser)
             print(browser.browser_type.name, "home layout, links, 2/3 fingers and a normal tap passed", flush=True)
             check_board_viewport(browser)

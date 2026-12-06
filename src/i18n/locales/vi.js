@@ -113,6 +113,7 @@ Language.packs["vi"] = {
   "noContest": "Ván đấu không có kết quả",
   "connecting": "Đang kết nối…",
   "networkError": "Kết nối thất bại",
+  "onlineDailyLimit": "Đã đạt giới hạn chơi trực tuyến trong ngày. Dự kiến có thể chơi lại lúc {time}.",
   "roomUnavailable": "Không thể vào phòng này",
   "refreshId": "↻ Làm mới",
   "onlinePickColorTitle": "Chọn màu của bạn",

@@ -61,6 +61,8 @@ const Language = (function () {
       onlineWaitTitle: "onlineWaitTitle",
       onlineWaitSub: "onlineWaitSub",
       onlineWaitHomeBtn: "backHome",
+      onlineDailyLimitTitle: "modeOnlineTitle",
+      onlineDailyLimitClose: "close",
       secDiff: "secDiff",
       diffLabel1: "diff1",
       diffLabel2: "diff2",
@@ -129,6 +131,7 @@ const Language = (function () {
 
     GameUI.refreshHomeSelections();
     OnlineRoom.refreshRuleLabels();
+    OnlineRoom.refreshDailyLimitNotice();
     GameUI.updateHud();
     var waitIdEl = document.getElementById("onlineWaitRoomId");
     if (waitIdEl) waitIdEl.textContent = t("onlineRoomIdLine", { id: session.onlineRoomId || "0000" });
