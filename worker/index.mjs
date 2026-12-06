@@ -12,10 +12,13 @@ const lobby = env => env.LOBBY.getByName("waiting");
 const readySockets = (ctx, tag) => ctx.getWebSockets(tag).filter(ws => ws.readyState === 1);
 const storedTables = sql => new Set(sql.exec("SELECT name FROM sqlite_schema WHERE type = 'table'").toArray().map(row => row.name));
 
-async function reportWriteLimit(env, error) {
+async function reportWriteLimit(env, error, startedAt) {
   if (!error?.message?.includes("Exceeded allowed rows written in Durable Objects free tier")) throw error;
-  const resetAt = (Math.floor(Date.now() / UTC_DAY_MS) + 1) * UTC_DAY_MS;
-  try { await lobby(env).noteWriteLimit(resetAt); } catch {}
+  const resetAt = (Math.floor(startedAt / UTC_DAY_MS) + 1) * UTC_DAY_MS;
+  // A slow failure from before midnight must not block the next day's allowance.
+  if (resetAt > Date.now()) {
+    try { await lobby(env).noteWriteLimit(resetAt); } catch {}
+  }
   return resetAt;
 }
 
@@ -256,10 +259,11 @@ export class GameRoom extends DurableObject {
     return new Response(null, {status: 101, webSocket: pair[0], headers: {"Sec-WebSocket-Protocol":protocol}});
   }
   async webSocketMessage(ws, raw) {
+    const startedAt = Date.now();
     try {
       await this.receive(ws, raw);
     } catch (error) {
-      const resetAt = await reportWriteLimit(this.env, error);
+      const resetAt = await reportWriteLimit(this.env, error, startedAt);
       for (const socket of readySockets(this.ctx)) closeForWriteLimit(socket, resetAt);
     }
   }
@@ -334,6 +338,7 @@ export class GameRoom extends DurableObject {
     await lobby(this.env).close(room.code, room.game);
   }
   async alarm() {
+    const startedAt = Date.now();
     try {
       const room = this.read();
       if (room && room.expires <= Date.now()) await this.expire(room);
@@ -342,7 +347,7 @@ export class GameRoom extends DurableObject {
         this.publish(room);
       } else if (room) await this.schedule(room);
     } catch (error) {
-      const resetAt = await reportWriteLimit(this.env, error);
+      const resetAt = await reportWriteLimit(this.env, error, startedAt);
       for (const socket of readySockets(this.ctx)) closeForWriteLimit(socket, resetAt);
       throw error;
     }
@@ -376,6 +381,7 @@ export default {
     const origin = request.headers.get("Origin");
     if (origin !== env.ALLOWED_ORIGIN) return new Response(null, {status: 403});
     if (url.pathname === "/rooms") {
+      const startedAt = Date.now();
       const headers = {
         "Access-Control-Allow-Origin":origin, "Cache-Control":"no-store", "Vary":"Origin"
       };
@@ -383,7 +389,7 @@ export default {
       try {
         listing = await lobby(env).list(url.searchParams.get("rules") === "1");
       } catch (error) {
-        listing = {resetAt:await reportWriteLimit(env, error)};
+        listing = {resetAt:await reportWriteLimit(env, error, startedAt)};
       }
       if (listing.resetAt) {
         return Response.json({resetAt:listing.resetAt}, {status:503, headers:{
@@ -410,11 +416,12 @@ export default {
       internal.pathname = "/" + path[1] + "/" + code;
       if (fair) internal.searchParams.set("rule", "fair");
       else internal.searchParams.delete("rule");
+      const startedAt = Date.now();
       let res;
       try {
         res = await env.ROOMS.getByName(code).fetch(internal, {headers: {Upgrade:"websocket", "X-Seat":key}});
       } catch (error) {
-        return rejected(await reportWriteLimit(env, error));
+        return rejected(await reportWriteLimit(env, error, startedAt));
       }
       if (res.status === 101) return res;
       if (!create || res.status !== 409) break;

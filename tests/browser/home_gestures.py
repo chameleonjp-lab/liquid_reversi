@@ -96,13 +96,13 @@ def check_daily_limit(browser):
             }}
             return originalSetTimeout(callback, delay, ...args);
         }};
-        window.reachLimitReset = () => {{
+        window.reachLimitReset = (runTimer = true) => {{
             fakeNow = {reset_at};
-            limitReset();
+            if (runTimer) limitReset();
         }};
     }})();"""
     with browser.new_context(
-        viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="Asia/Tokyo"
+        viewport={"width": 402, "height": 660}, has_touch=True, timezone_id="Asia/Tokyo"
     ) as context:
         page = context.new_page()
         page.add_init_script(quota_clock)
@@ -122,10 +122,12 @@ def check_daily_limit(browser):
         note = page.locator("#onlineDailyLimitNote")
         expect(note).to_contain_text("本日のオンライン対戦の利用上限に達しました")
         expect(note).to_contain_text("09:00")
+        expect(note).to_be_in_viewport(ratio=1)
         expect(page.locator("#createRoomBtn")).to_be_disabled()
         page.locator("#joinRoomBtn").tap()
         dialog = page.locator("#onlineDailyLimitDialog")
         expect(dialog).to_be_visible()
+        expect(page.locator("#onlineDailyLimitText")).to_be_in_viewport(ratio=1)
         expect(dialog).to_contain_text("09:00")
         page.locator("#onlineDailyLimitClose").tap()
         expect(dialog).to_be_hidden()
@@ -142,11 +144,17 @@ def check_daily_limit(browser):
         assert len(requested) == 1
 
     with browser.new_context(
-        viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="UTC"
+        viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="UTC",
+        user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 "
+                   "(KHTML, like Gecko) Mobile/15E148 Twitter for iPhone",
     ) as context:
         page = context.new_page()
         page.add_init_script(quota_clock)
-        page.add_init_script("localStorage.setItem('othellol_water_lang', 'en')")
+        page.add_init_script("""
+            localStorage.setItem('othellol_water_lang', 'en');
+            AbortSignal.timeout = undefined;
+            if (window.HTMLDialogElement) HTMLDialogElement.prototype.showModal = undefined;
+        """)
         page.route(re.compile(r"/rooms\?rules=1$"), lambda route: route.fulfill(
             json=[], headers={"Access-Control-Allow-Origin": "*"}
         ))
@@ -162,6 +170,7 @@ def check_daily_limit(browser):
         }};""")
         page.goto(HOME)
         page.locator('[data-mode="online"]').tap()
+        expect(page.locator("#randomIdValue")).to_have_text("None open")
         page.locator("#roomIdInput").fill("1234")
         page.locator("#joinRoomBtn").tap()
         note = page.locator("#onlineDailyLimitNote")
@@ -170,6 +179,10 @@ def check_daily_limit(browser):
         expect(page.locator("#onlineDailyLimitDialog")).to_be_visible()
         expect(page.locator("#createRoomBtn")).to_be_disabled()
         assert page.evaluate("attemptedRoom") == "/join/1234"
+        page.evaluate("reachLimitReset(false); window.dispatchEvent(new Event('pageshow'));")
+        expect(note).to_be_hidden()
+        expect(page.locator("#onlineDailyLimitDialog")).to_be_hidden()
+        expect(page.locator("#createRoomBtn")).to_be_enabled()
 
 
 def check(browser):

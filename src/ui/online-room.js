@@ -16,7 +16,7 @@ const OnlineRoom = (() => {
   let directMove, receipt, recoveryTimer;
   let warningTurn, lowestAlertSecond = 11;
   let leaving = false, leaveTimer, listedRoom;
-  let dailyLimitUntil = 0, dailyLimitTimer;
+  let dailyLimitUntil = 0, dailyLimitTimer, dailyLimitReturnFocus;
 
   function dailyLimitActive() {
     return dailyLimitUntil > Date.now();
@@ -24,14 +24,13 @@ const OnlineRoom = (() => {
   function refreshDailyLimitNotice() {
     const active = dailyLimitActive();
     const note = el("onlineDailyLimitNote");
-    const dialog = el("onlineDailyLimitDialog");
     const date = active ? new Intl.DateTimeFormat(document.documentElement.lang, {
       year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", timeZoneName:"short",
     }).format(dailyLimitUntil) : "";
     note.textContent = active ? Language.t("onlineDailyLimit", {time:date}) : "";
     el("onlineDailyLimitText").textContent = note.textContent;
     note.classList.toggle("visible", active);
-    if (!active && dialog.open) dialog.close();
+    if (!active) closeDailyLimitDialog();
     el("joinRoomBtn").disabled = Boolean(seat);
     el("createRoomBtn").disabled = active || Boolean(seat);
     el("resumeOnlineBtn").disabled = active;
@@ -49,7 +48,17 @@ const OnlineRoom = (() => {
   }
   function showDailyLimitDialog() {
     const dialog = el("onlineDailyLimitDialog");
-    if (!dialog.open) dialog.showModal();
+    if (dialog.classList.contains("visible")) return;
+    dailyLimitReturnFocus = document.activeElement;
+    dialog.classList.add("visible");
+    el("onlineDailyLimitClose").focus();
+  }
+  function closeDailyLimitDialog() {
+    const dialog = el("onlineDailyLimitDialog");
+    if (!dialog.classList.contains("visible")) return;
+    dialog.classList.remove("visible");
+    if (dailyLimitReturnFocus?.isConnected) dailyLimitReturnFocus.focus();
+    dailyLimitReturnFocus = null;
   }
   function leaveForDailyLimit(resetAt, action) {
     if (!noteDailyLimit(resetAt)) return false;
@@ -217,8 +226,10 @@ const OnlineRoom = (() => {
       return;
     }
     el("randomIdValue").textContent = "…";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch(service + "/rooms?rules=1", {cache:"no-store", signal:AbortSignal.timeout(8000)});
+      const response = await fetch(service + "/rooms?rules=1", {cache:"no-store", signal:controller.signal});
       if (response.status === 503) {
         const result = await response.json();
         if (id !== listRequest || seat || session.gameMode !== "online") return;
@@ -237,6 +248,8 @@ const OnlineRoom = (() => {
       el("randomIdValue").textContent = listedRoom?.code || Language.t("noRooms");
     } catch {
       if (id === listRequest) el("randomIdValue").textContent = Language.t("networkError");
+    } finally {
+      clearTimeout(timeout);
     }
   }
   function reset() {
@@ -397,6 +410,22 @@ const OnlineRoom = (() => {
     open(action, "?size=" + session.boardSize + "&color=" + color);
   }
   function bind() {
+    window.addEventListener("pageshow", refreshDailyLimitNotice);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshDailyLimitNotice();
+    });
+    window.addEventListener("storage", event => {
+      if (event.key === dailyLimitKey) noteDailyLimit(Number(event.newValue));
+    });
+    el("onlineDailyLimitClose").onclick = closeDailyLimitDialog;
+    const dailyLimitDialog = el("onlineDailyLimitDialog");
+    dailyLimitDialog.addEventListener("click", e => {
+      if (e.target === dailyLimitDialog) closeDailyLimitDialog();
+    });
+    dailyLimitDialog.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeDailyLimitDialog();
+      if (e.key === "Tab") e.preventDefault();
+    });
     const retryNow = () => {
       if (seat && reconnectAt && socket?.readyState === WebSocket.CLOSED) {
         clearTimeout(timer);
