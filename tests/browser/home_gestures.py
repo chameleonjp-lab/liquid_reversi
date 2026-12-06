@@ -17,6 +17,8 @@ def check(browser):
     expect(other).to_have_attribute("href", LAB)
     expect(other).to_have_text("その他のゲーム")
     lang = page.locator("#langBtn")
+    title = page.locator("#homeTitle")
+    expect(title).to_have_text("リキッドリバーシ")
     rule_group = page.get_by_role("group", name="ルール", exact=True)
     standard_choice = rule_group.get_by_role("button", name="オセロ式ルール")
     fair_choice = rule_group.get_by_role("button", name="勝率公平ルール")
@@ -24,6 +26,13 @@ def check(browser):
     expect(fair_choice).to_have_attribute("aria-pressed", "false")
     for width, height in [(375, 667), (402, 660), (402, 700), (874, 402)]:
         page.set_viewport_size({"width": width, "height": height})
+        title_lines = title.evaluate("""e => {
+            const text = document.createRange();
+            text.selectNodeContents(e);
+            return Array.from(text.getClientRects(), ({ left, right }) => [left, right]);
+        }""")
+        assert len(title_lines) == 1, (width, height, title_lines)
+        assert title_lines[0][0] >= 0 and title_lines[0][1] <= width, (width, height, title_lines)
         start, first, second = [p.bounding_box() for p in [page.locator("#startGameBtn"), rules, other]]
         heading = page.locator("#secRules").bounding_box()
         standard, fair = standard_choice.bounding_box(), fair_choice.bounding_box()
@@ -37,7 +46,8 @@ def check(browser):
         assert rules.evaluate("b => getComputedStyle(b).fontSize") == other.evaluate("b => getComputedStyle(b).fontSize")
         assert page.locator(".home-controls").evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)"
         if height > width:
-            assert page.locator(".home-scroll").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+            scroll_height, visible_height = page.locator(".home-scroll").evaluate("e => [e.scrollHeight, e.clientHeight]")
+            assert scroll_height <= visible_height + 1, (width, height, scroll_height, visible_height)
             expect(other).to_be_in_viewport(ratio=1)
             title_size = page.locator("#homeTitle").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
             assert abs(title_size - width * 0.072 * 1.5) < 0.1
