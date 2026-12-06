@@ -13,6 +13,7 @@ const CafeCup = (() => {
   const polar = new Float32Array(size * size * 3);
   let shell, liquid, lastHomeFrame = -1;
   let resultSource, resultTime, resultRatio;
+  let lastTick = performance.now(), elapsed = 0;
 
   // Compact layouts change the CSS size. Keep the bitmap at two pixels per
   // displayed pixel, even when the panel is changing size.
@@ -240,12 +241,16 @@ const CafeCup = (() => {
     ctx.clip();
     ctx.translate(cx, cy);
     ctx.save();
-    const scale = 1 + Math.sin(time * 1.4) * .015;
-    ctx.translate(Math.sin(time * .9) * r * .02, Math.cos(time * .8) * r * .02);
-    ctx.rotate(Math.sin(time * .55) * .06);
-    ctx.scale(scale, 2 - scale);
+    let span = r;
+    if (ctx === home) {
+      const scale = 1 + Math.sin(time * 1.4) * .015;
+      ctx.translate(Math.sin(time * .9) * r * .02, Math.cos(time * .8) * r * .02);
+      ctx.rotate(Math.sin(time * .55) * .06);
+      ctx.scale(scale, 2 - scale);
+      span *= 1.06;
+    }
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(source, -r * 1.06, -r * 1.06, r * 2.12, r * 2.12);
+    ctx.drawImage(source, -span, -span, span * 2, span * 2);
     ctx.restore();
 
     const shade = ctx.createRadialGradient(r * .14, r * .16, r * .4, 0, 0, r);
@@ -274,7 +279,7 @@ const CafeCup = (() => {
 
   function renderHome() {
     if (!observesSize && fitBitmap(home.canvas)) lastHomeFrame = -1;
-    const time = motionTime(HomeFluid.getHomeTimeSec());
+    const time = motionTime();
     const frame = Math.floor(time * 30);
     if (frame === lastHomeFrame) return;
     lastHomeFrame = frame;
@@ -291,8 +296,13 @@ const CafeCup = (() => {
     drawCup(result, resultTime, ratio, source);
   }
 
-  function motionTime(seconds) {
-    return seconds * (reducedMotion.matches ? .4 : 1);
+  function motionTime() {
+    const now = performance.now();
+    // A resumed tab or a change in motion preference must not jump the swirl.
+    const delta = Math.max(0, Math.min(now - lastTick, 100)) / 1000;
+    elapsed += delta * (reducedMotion.matches ? .4 : 1);
+    lastTick = now;
+    return elapsed;
   }
 
   return {renderHome, renderResult, motionTime};

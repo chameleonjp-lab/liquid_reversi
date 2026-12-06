@@ -89,7 +89,16 @@ void main(){
       * (1.7 * sin(uTime * 0.85 - r * 3.0) + 0.8 * sin(uTime * 1.4 + r * 5.0));
     float cs = cos(twist), sn = sin(twist);
     p = vec2(cs*p.x - sn*p.y, sn*p.x + cs*p.y);
-    uv = p * 0.5 + 0.5;
+    // Fit the square board into the round surface, including its corner cells.
+    // Concentric disk-to-square map gives equal-sized cells equal area.
+    float angle = atan(p.y, p.x + 0.000001) * 1.27323954;
+    float side = floor((angle + 1.0) * 0.5);
+    float along = angle - 2.0 * side;
+    vec2 square = vec2(1.0, along);
+    if (side == 1.0) square = vec2(-along, 1.0);
+    else if (side == -1.0) square = vec2(along, -1.0);
+    else if (abs(side) == 2.0) square = vec2(-1.0, -along);
+    uv = 0.5 + 0.5 * min(r, 1.0) * square;
     stream = sin(9.0*p.x + 4.0*sin(3.0*p.y + uTime*0.7) - uTime*1.4);
   }
   vec2 gPos = uv * uGridSize;
@@ -105,7 +114,9 @@ void main(){
     vec3 coffee = vec3(0.068, 0.032, 0.015);
     vec3 drink = blend < 0.5 ? mix(milk, latte, blend*2.0) : mix(latte, coffee, blend*2.0 - 1.0);
     float sheen = smoothstep(0.65, 1.0, stream) * 0.085;
-    gl_FragColor = vec4(mix(drink, vec3(1.0, 0.93, 0.82), sheen), 1.0);
+    // A single-colour finish still shows moving folds in its own liquid.
+    float shade = 1.0 - 0.15 * smoothstep(0.15, 1.0, -stream);
+    gl_FragColor = vec4(mix(drink * shade, vec3(1.0, 0.93, 0.82), sheen), 1.0);
     return;
   }
 

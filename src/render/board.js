@@ -407,7 +407,7 @@ const BoardView = (function () {
     }
   }
 
-  function drawResultCup(time, ratio) {
+  function drawResultCup(ratio) {
     const size = 256;
     if (!cupCapture) {
       const canvas = document.createElement("canvas");
@@ -425,7 +425,7 @@ const BoardView = (function () {
         bytes:new Uint8Array(size * size * 4), frame:-1, game:-1};
     }
     const cap = cupCapture;
-    const cupTime = CafeCup.motionTime(time);
+    const cupTime = CafeCup.motionTime();
     const frame = Math.floor(cupTime * 30);
     // Only the board's actual fluid geometry and material enter this scene.
     // Rebind them when a rematch or a new board size rebuilds the board.
@@ -825,7 +825,7 @@ const BoardView = (function () {
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
 
-      if (cafeResultVisible) drawResultCup(simT, st.blackPct / 100);
+      if (cafeResultVisible) drawResultCup(st.blackPct / 100);
       else renderer.render(scene, camera);
       updateCellLabels();
     }

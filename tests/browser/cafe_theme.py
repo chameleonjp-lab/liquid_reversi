@@ -15,6 +15,28 @@ def watch_errors(page, errors):
             if message.type == "error" and "THREE.WebGLProgram" in message.text else None)
 
 
+def assert_cup_moves(page, canvas_id):
+    # Sample just the inner liquid at phone resolution. Changes to steam or a
+    # single flickering pixel should not qualify as visible mixing.
+    sample = """id => {
+      const canvas = document.getElementById(id);
+      const w = canvas.width, ctx = canvas.getContext('2d');
+      const pixels = ctx.getImageData(0, 0, w, w).data;
+      const grid = [];
+      for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
+        const ix = Math.floor(w * (.30 + x * .019));
+        const iy = Math.floor(w * (.32 + y * .019));
+        grid.push(pixels[4 * (iy*w + ix)]);
+      }
+      return grid;
+    }"""
+    first = page.evaluate(sample, canvas_id)
+    page.wait_for_function("""([id, first]) => {
+      const now = (""" + sample + """)(id);
+      return now.filter((v, i) => Math.abs(v - first[i]) >= 16).length >= now.length * .15;
+    }""", arg=[canvas_id, first], timeout=7500)
+
+
 def check_offline(browser):
     with browser.new_context(viewport={"width": 375, "height": 667}, has_touch=True, is_mobile=True) as context:
         page = context.new_page()
@@ -62,14 +84,12 @@ def check_offline(browser):
           return range.getClientRects().length === 1;
         }""")
 
-        home = page.locator("#cafeEmblemCanvas")
         backing_fits = """id => {
           const c = document.getElementById(id);
           return c.width === Math.round(parseFloat(getComputedStyle(c).width) * 2) && c.height === c.width;
         }"""
         page.wait_for_function(backing_fits, arg="cafeEmblemCanvas")
-        before = home.evaluate("canvas => canvas.toDataURL()")
-        page.wait_for_function("first => document.querySelector('#cafeEmblemCanvas').toDataURL() !== first", arg=before)
+        assert_cup_moves(page, "cafeEmblemCanvas")
         page.evaluate("""() => {
           window.fluidPass = null;
           const before = THREE.Scene.prototype.onBeforeRender;
@@ -130,14 +150,7 @@ def check_offline(browser):
           && getComputedStyle(document.getElementById('homeFluidCanvas')).display === 'block'""")
         page.wait_for_function("cupSamples > 2")
         assert all(page.evaluate("fluidPass").values()), page.evaluate("fluidPass")
-        # The ceramic stays visible, the liquid changes, and the board is sampled again after reopening.
-        pixel_hash = """() => {
-          const canvas = document.getElementById('cafeResultCup');
-          const sample = canvas.getContext('2d').getImageData(155, 150, 110, 70).data;
-          return sample.reduce((sum, value, i) => (sum * 31 + value + i) | 0, 0);
-        }"""
-        before = page.evaluate(pixel_hash)
-        page.wait_for_function(f"({pixel_hash})() !== {before}")
+        assert_cup_moves(page, "cafeResultCup")
         share = page.locator("#resultShareBtn")
         expect(share).to_be_enabled(timeout=15000)
         share.tap()
@@ -173,6 +186,7 @@ def check_compact_result(browser):
         page = context.new_page()
         page.add_init_script("navigator.canShare = () => false;")
         page.goto(HOME + "?theme=cafe")
+        assert_cup_moves(page, "cafeEmblemCanvas")
         page.evaluate(FIND_BOARD)
         page.locator('[data-mode="pvp"]').click()
         page.locator("#startGameBtn").click()
@@ -180,6 +194,7 @@ def check_compact_result(browser):
         page.locator("#retireBtn").click()
         panel = page.get_by_role("dialog").locator(".modal-box")
         expect(panel).to_be_focused()
+        assert_cup_moves(page, "cafeResultCup")
         share = page.locator("#resultShareBtn")
         expect(share).to_be_enabled(timeout=15000)
         share.click()
