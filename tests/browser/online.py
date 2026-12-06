@@ -104,7 +104,7 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=
     for p in pages:
         p.mouse.click(200,350)
         expect(p.locator("#resultModal")).to_be_visible()
-        expect(p.locator("#resultMeta")).to_contain_text("勝率公平ルール" if fair else "通常ルール")
+        expect(p.locator("#resultMeta")).to_contain_text("勝率公平ルール" if fair else "オセロ式ルール")
     scores = [[p.locator("#"+key).inner_text() for key in ("resultTitle","resultBlackVal","resultWhiteVal")] for p in pages]
     assert scores[0] == scores[1]
     assert not errors, errors

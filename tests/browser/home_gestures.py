@@ -17,14 +17,21 @@ def check(browser):
     expect(other).to_have_attribute("href", LAB)
     expect(other).to_have_text("その他のゲーム")
     lang = page.locator("#langBtn")
+    rule_group = page.get_by_role("group", name="ルール", exact=True)
+    standard_choice = rule_group.get_by_role("button", name="オセロ式ルール")
+    fair_choice = rule_group.get_by_role("button", name="勝率公平ルール")
+    expect(standard_choice).to_have_attribute("aria-pressed", "true")
+    expect(fair_choice).to_have_attribute("aria-pressed", "false")
     for width, height in [(375, 667), (402, 660), (402, 700), (874, 402)]:
         page.set_viewport_size({"width": width, "height": height})
         start, first, second = [p.bounding_box() for p in [page.locator("#startGameBtn"), rules, other]]
-        standard = page.locator('[data-rule="standard"]').bounding_box()
-        fair = page.locator('[data-rule="fair"]').bounding_box()
-        assert abs(standard["y"] - (start["y"] + start["height"]) - 10) < 1
+        heading = page.locator("#secRules").bounding_box()
+        standard, fair = standard_choice.bounding_box(), fair_choice.bounding_box()
+        color = page.locator("#secColor").bounding_box()
+        assert heading["y"] + heading["height"] < standard["y"]
         assert fair["y"] == standard["y"] and fair["x"] > standard["x"]
-        assert first["y"] > standard["y"] + standard["height"]
+        assert standard["y"] + standard["height"] < color["y"]
+        assert abs(first["y"] - (start["y"] + start["height"]) - 10) < 1
         assert first["y"] + first["height"] < second["y"]
         assert abs(first["width"] - second["width"]) < 1
         assert rules.evaluate("b => getComputedStyle(b).fontSize") == other.evaluate("b => getComputedStyle(b).fontSize")
@@ -45,10 +52,19 @@ def check(browser):
     expect(page.locator("#langModal")).to_be_visible()
     page.locator('[data-lang="en"]').tap()
     expect(page.locator("#homeTitle")).to_have_text("Liquid Reversi")
+    translated_rules = page.get_by_role("group", name="Rules", exact=True)
+    expect(translated_rules.get_by_role("button", name="Reversi-style Rules")).to_be_visible()
+    expect(translated_rules.get_by_role("button", name="Fair Balance")).to_be_visible()
     lang.tap()
     page.locator('[data-lang="ja"]').tap()
     expect(other).to_have_text("その他のゲーム")
     page.set_viewport_size({"width": 402, "height": 700})
+    page.locator('[data-mode="online"]').tap()
+    expect(page.locator("#homeRuleChoices")).to_be_hidden()
+    expect(page.get_by_role("checkbox", name="勝利公平ルールを適用する？")).to_be_visible()
+    page.locator('[data-mode="cpu"]').tap()
+    expect(standard_choice).to_be_in_viewport(ratio=1)
+    expect(fair_choice).to_be_in_viewport(ratio=1)
     for count in (2, 3):
         assert page.evaluate("""n => ['touchstart','touchmove'].every(type => {
             const event = new Event(type, {bubbles:true, cancelable:true});
@@ -97,9 +113,9 @@ def check(browser):
     page.locator("#retireBtn").tap()
     page.locator("#resultHomeBtn").tap()
     page.locator('[data-mode="cpu"]').tap()
-    fair_choice = page.locator('[data-rule="fair"]')
     fair_choice.tap()
     expect(fair_choice).to_have_attribute("aria-pressed", "true")
+    expect(standard_choice).to_have_attribute("aria-pressed", "false")
     expect(page.locator("#colorBlackSub")).to_have_text("先置き・後攻")
     page.locator('[data-color="1"]').tap()
     page.locator("#startGameBtn").tap()

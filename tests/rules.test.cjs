@@ -100,7 +100,7 @@ test("all fifteen languages supply the new labels without Japanese kana in other
   for (const lang of ["ja","en","es","pt","zh-CN","fr","de","ko","ru","it","zh-TW","id","tr","vi","th"]) {
     vm.runInContext(readFileSync(path.join(directory, "locales", `${lang}.js`), "utf8"), ctx);
     const pack = vm.runInContext('Language.packs[' + JSON.stringify(lang) + ']', ctx);
-    for (const key of ["ruleSelection","standardRule","fairRule","onlineFairRule","fairBlackOrder","fairWhiteOrder","fairFinalMove","fairRuleHelp"]) {
+    for (const key of ["hudRules","standardRule","fairRule","onlineFairRule","fairBlackOrder","fairWhiteOrder","fairFinalMove","fairRuleHelp"]) {
       assert.ok(pack[key], lang + " " + key);
       if (lang !== "ja") assert.doesNotMatch(pack[key], /[\u3040-\u30ff]/);
     }
