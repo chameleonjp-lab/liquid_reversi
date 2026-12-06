@@ -31,7 +31,7 @@ Language.packs["ja"] = {
   "firstMove": "先手",
   "secondMove": "後手",
   "startGame": "ゲーム開始",
-  "standardRule": "オセロ式ルール",
+  "standardRule": "リバーシ式ルール",
   "fairRule": "勝率公平ルール",
   "onlineFairRule": "勝利公平ルールを適用する？",
   "fairBlackOrder": "先置き・後攻",
