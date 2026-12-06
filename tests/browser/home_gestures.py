@@ -1,4 +1,4 @@
-"""Check the home layout, links, one-finger controls, and pinch suppression."""
+"""Check the home layout, links, mouse waves, one-finger controls, and pinch suppression."""
 import os
 from playwright.sync_api import expect, sync_playwright
 from board_viewport import check as check_board_viewport
@@ -7,12 +7,83 @@ from online import HOME, STATE, cell, wait_board
 LAB = "https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle"
 
 
+def observe_home_fluid(page):
+    page.evaluate("""() => {
+        window.homeFluidEvents = [];
+        for (const name of ['addHomeRipple', 'updateHomePointerMove']) {
+            const original = HomeFluid[name];
+            HomeFluid[name] = (x, y, value) => {
+                homeFluidEvents.push([name, x, y]);
+                return original(x, y, value);
+            };
+        }
+    }""")
+
+
+def check_desktop_waves(browser):
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page.goto(HOME)
+    observe_home_fluid(page)
+    page.evaluate("document.addEventListener('contextmenu', event => event.preventDefault())")
+    page.mouse.move(40, 180, steps=5)
+    page.mouse.down()
+    assert page.evaluate("homeFluidEvents") == []
+    page.mouse.move(160, 240, steps=5)
+    page.mouse.up()
+    page.mouse.click(160, 240, button="right")
+    assert page.evaluate("homeFluidEvents") == []
+
+    if browser.browser_type.name == "chromium":
+        mouse = page.context.new_cdp_session(page)
+        try:
+            # Deliver the release across the page without an intervening move event.
+            mouse.send("Input.dispatchMouseEvent", {
+                "type": "mousePressed", "x": 40, "y": 180, "button": "left", "buttons": 1, "clickCount": 1,
+            })
+            mouse.send("Input.dispatchMouseEvent", {
+                "type": "mouseReleased", "x": 160, "y": 240, "button": "left", "buttons": 0, "clickCount": 1,
+            })
+        finally:
+            mouse.detach()
+        assert page.evaluate("homeFluidEvents") == []
+
+    page.mouse.click(220, 200)
+    page.mouse.move(340, 250, steps=5)
+    page.mouse.down(button="right")
+    page.mouse.down(button="left")
+    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 220, 200]]
+    page.mouse.up(button="left")
+    page.mouse.up(button="right")
+
+    page.locator("#homeRulesBtn").press("Enter")
+    expect(page.locator("#rulesModal")).to_be_visible()
+    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 220, 200], ["addHomeRipple", 340, 250]]
+    page.close()
+
+
+def check_touch_waves(page):
+    observe_home_fluid(page)
+    page.touchscreen.tap(30, 80)
+    assert page.evaluate("homeFluidEvents") == [["addHomeRipple", 30, 80]]
+    page.evaluate("""() => {
+        document.body.dispatchEvent(new PointerEvent('pointermove', {
+            bubbles: true, pointerType: 'touch', buttons: 1, clientX: 40, clientY: 90,
+        }));
+    }""")
+    touch_events = [["addHomeRipple", 30, 80], ["updateHomePointerMove", 40, 90]]
+    page.mouse.move(50, 100)
+    assert page.evaluate("homeFluidEvents") == touch_events
+    page.mouse.click(50, 100)
+    assert page.evaluate("homeFluidEvents") == [*touch_events, ["addHomeRipple", 50, 100]]
+
+
 def check(browser):
     ctx = browser.new_context(
         viewport={"width": 402, "height": 660}, is_mobile=True, has_touch=True, locale="ja-JP"
     )
     page = ctx.new_page()
     page.goto(HOME)
+    check_touch_waves(page)
     rules, other = page.locator("#homeRulesBtn"), page.locator("#otherGamesBtn")
     expect(other).to_have_attribute("href", LAB)
     expect(other).to_have_text("その他のゲーム")
@@ -20,7 +91,7 @@ def check(browser):
     title = page.locator("#homeTitle")
     expect(title).to_have_text("リキッドリバーシ")
     rule_group = page.get_by_role("group", name="ルール", exact=True)
-    standard_choice = rule_group.get_by_role("button", name="オセロ式ルール")
+    standard_choice = rule_group.get_by_role("button", name="リバーシ式ルール")
     fair_choice = rule_group.get_by_role("button", name="勝率公平ルール")
     expect(standard_choice).to_have_attribute("aria-pressed", "true")
     expect(fair_choice).to_have_attribute("aria-pressed", "false")
@@ -121,7 +192,10 @@ def check(browser):
     page.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
     page.locator("#pauseBtn").tap()
     page.locator("#retireBtn").tap()
+    expect(page.locator("#resultMeta")).to_contain_text("リバーシ式ルール")
+    expect(page.locator("#resultShareBtn")).to_be_enabled(timeout=15000)
     page.locator("#resultHomeBtn").tap()
+    expect(page.locator("#homeScreen")).to_be_visible()
     page.locator('[data-mode="cpu"]').tap()
     fair_choice.tap()
     expect(fair_choice).to_have_attribute("aria-pressed", "true")
@@ -140,6 +214,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         for browser in (pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
                         args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
+            check_desktop_waves(browser)
+            print(browser.browser_type.name, "home waves respond only to mouse clicks", flush=True)
             check(browser)
             print(browser.browser_type.name, "home layout, links, 2/3 fingers and a normal tap passed", flush=True)
             check_board_viewport(browser)

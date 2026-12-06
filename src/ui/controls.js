@@ -14,11 +14,24 @@ const Controls = (function () {
       if (event.ctrlKey) event.preventDefault();
     }, {passive:false});
 
-    // Global button liquid ripple + Home background interactive wave
-    var isHomePointerDown = false;
+    // Keep button effects on press. Mouse ripples on the home background wait for a click.
+    const mouseClickDistance = 6;
+    let homeMouseDown = null;
+
+    function rememberHomeMouseDown(e) {
+      homeMouseDown = session.homeActive && e.pointerType === "mouse" && e.button === 0
+        ? { x: e.clientX, y: e.clientY }
+        : null;
+    }
+
+    function isNearHomeMouseDown(e) {
+      return homeMouseDown !== null &&
+        Math.hypot(e.clientX - homeMouseDown.x, e.clientY - homeMouseDown.y) <= mouseClickDistance;
+    }
+
     document.addEventListener("pointerdown", function (e) {
-      isHomePointerDown = true;
-      if (session.homeActive) {
+      rememberHomeMouseDown(e);
+      if (session.homeActive && e.pointerType !== "mouse") {
         HomeFluid.addHomeRipple(e.clientX, e.clientY, 1.35);
       }
       var btn = e.target && e.target.closest ? e.target.closest(".game-btn") : null;
@@ -31,15 +44,19 @@ const Controls = (function () {
       }
     });
     document.addEventListener("pointermove", function (e) {
-      if (session.homeActive) {
-        HomeFluid.updateHomePointerMove(e.clientX, e.clientY, isHomePointerDown || e.buttons > 0);
+      if (e.pointerType === "mouse") {
+        // With another button held, pressing the left button arrives as a pointermove.
+        if (e.button === 0 && (e.buttons & 1)) {
+          rememberHomeMouseDown(e);
+        } else if (!isNearHomeMouseDown(e)) {
+          homeMouseDown = null;
+        }
+      } else if (session.homeActive && e.buttons > 0) {
+        HomeFluid.updateHomePointerMove(e.clientX, e.clientY, true);
       }
     }, { passive: true });
-    document.addEventListener("pointerup", function () {
-      isHomePointerDown = false;
-    }, { passive: true });
     document.addEventListener("pointercancel", function () {
-      isHomePointerDown = false;
+      homeMouseDown = null;
     }, { passive: true });
 
     document.addEventListener("touchmove", function (e) {
@@ -48,6 +65,15 @@ const Controls = (function () {
         HomeFluid.updateHomePointerMove(t0.clientX, t0.clientY, true);
       }
     }, { passive: true });
+
+    // Use the original press to distinguish mouse clicks from taps on WebKit.
+    // Run before a home button's click handler can close the home screen.
+    document.addEventListener("click", function (e) {
+      if (session.homeActive && e.button === 0 && e.detail > 0 && isNearHomeMouseDown(e)) {
+        HomeFluid.addHomeRipple(e.clientX, e.clientY, 1.35);
+      }
+      homeMouseDown = null;
+    }, { capture: true });
 
     document.addEventListener("click", function (e) {
       if (e.detail !== 0) return; // Only keyboard activation (Enter/Space); pointer taps already played on pointerdown
