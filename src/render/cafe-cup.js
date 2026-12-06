@@ -12,6 +12,33 @@ const CafeCup = (() => {
   const pixels = surface.createImageData(size, size);
   const polar = new Float32Array(size * size * 3);
   let shell, liquid, lastHomeFrame = -1;
+  let resultSource, resultTime, resultRatio;
+
+  // Compact layouts change the CSS size. Keep the bitmap at two pixels per
+  // displayed pixel, including when reduced motion holds a single frame.
+  function resizeCup(canvas) {
+    const width = Math.round(canvas.getBoundingClientRect().width * 2);
+    if (!width || (width === canvas.width && width === canvas.height)) return;
+    canvas.width = canvas.height = width;
+    if (canvas === home.canvas) {
+      lastHomeFrame = -1;
+      renderHome();
+    } else if (resultSource) {
+      drawCup(result, resultTime, resultRatio, resultSource);
+    }
+  }
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) resizeCup(entry.target);
+    });
+    observer.observe(home.canvas);
+    observer.observe(result.canvas);
+  } else {
+    window.addEventListener("resize", () => {
+      resizeCup(home.canvas);
+      resizeCup(result.canvas);
+    });
+  }
 
   // Store the stationary polar coordinates once. Only the liquid moves.
   for (let i = 0; i < size * size; i++) {
@@ -250,7 +277,10 @@ const CafeCup = (() => {
   }
 
   function renderResult(time, ratio, source) {
-    drawCup(result, reducedMotion.matches ? 0 : time, ratio, source);
+    resultTime = reducedMotion.matches ? 0 : time;
+    resultRatio = ratio;
+    resultSource = source;
+    drawCup(result, resultTime, ratio, source);
   }
 
   return {renderHome, renderResult};

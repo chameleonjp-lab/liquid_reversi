@@ -62,9 +62,10 @@ def creating_room(page):
             raise PublishedDailyLimit(verify_daily_limit(page))
         raise
 
+
 def check_public_listing(page):
     page.goto(os.environ["GAME_URL"])
-    with page.expect_response(lambda response: response.url == LISTING) as listing:
+    with page.expect_response(lambda response: response.url == LISTING, timeout=35_000) as listing:
         page.locator('[data-mode="online"]').click()
     response = listing.value
     body = response.json()

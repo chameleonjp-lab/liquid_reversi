@@ -144,6 +144,7 @@ def limit_while_choosing_color(browser):
     with browser.new_context(timezone_id="Asia/Tokyo", locale="ja-JP") as context:
         page = context.new_page()
         page.goto(HOME)
+        page.clock.install()
         pending = []
         page.route("**/rooms?rules=1", lambda route: pending.append(route))
         page.locator('[data-mode="online"]').click()
@@ -152,6 +153,7 @@ def limit_while_choosing_color(browser):
         tomorrow = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
         payload = {"resetAt": int(tomorrow.timestamp() * 1000)}
         assert len(pending) == 1
+        page.clock.fast_forward(9_000)
         pending[0].fulfill(status=503, json=payload)
         expect(page.locator("#onlineColorModal")).to_be_hidden()
         expect(page.locator("#joinRoomBtn")).to_be_focused()

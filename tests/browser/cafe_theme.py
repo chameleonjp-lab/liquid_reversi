@@ -63,6 +63,11 @@ def check_offline(browser):
         }""")
 
         home = page.locator("#cafeEmblemCanvas")
+        backing_fits = """id => {
+          const c = document.getElementById(id);
+          return c.width === Math.round(c.getBoundingClientRect().width * 2) && c.height === c.width;
+        }"""
+        page.wait_for_function(backing_fits, arg="cafeEmblemCanvas")
         before = home.evaluate("canvas => canvas.toDataURL()")
         page.wait_for_function("first => document.querySelector('#cafeEmblemCanvas').toDataURL() !== first", arg=before)
         page.evaluate("""() => {
@@ -134,6 +139,7 @@ def check_offline(browser):
             expect(page.locator("#cafeReopenResultBtn")).to_be_hidden()
             expect(page.locator("#cafeNoteNumber")).to_be_visible()
             page.wait_for_function("n => cupSamples > n + 2", arg=samples)
+            page.wait_for_function(backing_fits, arg="cafeResultCup")
 
         page.locator("#playAgainBtn").tap()
         expect(page.locator("#resultModal")).to_be_hidden()
