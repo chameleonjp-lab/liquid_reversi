@@ -102,6 +102,8 @@
 }
 :lang(ja) .home-title {
   margin-inline: -18px;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
 }
 @media (max-width: 374px) {
   :lang(ja) .home-title {
