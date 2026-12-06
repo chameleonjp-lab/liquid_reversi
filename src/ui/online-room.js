@@ -71,6 +71,7 @@ const OnlineRoom = (() => {
     if (state.phase === "waiting") {
       LiquidAudio.stopResultAudio();
       ResultsShare.clear();
+      if (session.themeMode === "cafe") Results.closeBoardReview();
       el("resultModal").classList.remove("visible");
       el("gameHud").classList.remove("visible", "hud-hidden-result");
       el("resultWaitBanner").classList.remove("visible");

@@ -215,12 +215,13 @@
   min-height: 44px;
   padding-inline: 7px;
 }
+[data-theme="cafe"] #gameHud.hud-hidden-result {
+  display: none;
+}
 #cafeReopenResultBtn {
-  position: absolute;
-  z-index: 90;
-  bottom: max(12px, env(safe-area-inset-bottom) + 8px);
-  left: 50%;
-  translate: -50% 0;
+  flex: none;
+  align-self: center;
+  margin-bottom: 12px;
   min-height: 44px;
   padding: 8px 18px;
   border-radius: 99px;
@@ -234,7 +235,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 16px;
-    align-content: center;
+    align-content: start;
   }
   [data-theme="cafe"] #resultModal .modal-stack {
     display: grid;
@@ -245,7 +246,9 @@
     grid-column: 1 / -1;
   }
   .short-landscape #cafeReopenResultBtn {
-    left: 20%;
+    grid-area: 3 / 1;
+    justify-self: center;
+    align-self: end;
   }
   #cafeTasting {
     grid-row: span 4;

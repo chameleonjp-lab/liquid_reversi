@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
+from board_viewport import FIND_BOARD
 from online import HOME, STATE, cell, wait_board, wait_top_view
 
 
@@ -122,6 +123,70 @@ def check_offline(browser):
         assert not errors, errors
 
 
+def check_compact_result(browser):
+    with browser.new_context(viewport={"width": 402, "height": 700}, reduced_motion="reduce") as context:
+        page = context.new_page()
+        page.add_init_script("navigator.canShare = () => false;")
+        page.goto(HOME + "?theme=cafe")
+        page.evaluate(FIND_BOARD)
+        page.locator('[data-mode="pvp"]').click()
+        page.locator("#startGameBtn").click()
+        page.locator("#pauseBtn").click()
+        page.locator("#retireBtn").click()
+        panel = page.get_by_role("dialog").locator(".modal-box")
+        expect(panel).to_be_focused()
+        share = page.locator("#resultShareBtn")
+        expect(share).to_be_enabled(timeout=15000)
+        share.click()
+        fallback = page.locator("#resultShareFallback")
+        expect(fallback).to_be_visible()
+
+        page.set_viewport_size({"width": 670, "height": 240})
+        expect(page.locator("#gameViewport")).to_have_css("height", "240px")
+        assert panel.evaluate("""panel => {
+          panel.scrollTop = 0;
+          const box = panel.getBoundingClientRect();
+          const first = [document.getElementById('cafeNoteNumber'), document.getElementById('resultTitle')];
+          return panel.scrollHeight > panel.clientHeight &&
+            first.every(el => el.getBoundingClientRect().top >= box.top);
+        }""")
+        assert fallback.evaluate("""element => {
+          const panel = element.closest('.modal-box');
+          panel.scrollTop = panel.scrollHeight;
+          return element.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom + 1;
+        }""")
+
+        # Check a short portrait and a landscape that puts the button beside the board.
+        for width, height in [(375, 340), (844, 310)]:
+            page.set_viewport_size({"width": width, "height": height})
+            expect(page.locator("#gameViewport")).to_have_css("height", f"{height}px")
+            page.locator("#cafeShowBoardBtn").click()
+            reopen = page.locator("#cafeReopenResultBtn")
+            expect(reopen).to_be_focused()
+            expect(page.locator("#gameHud")).to_be_hidden()
+            page.wait_for_function("""() => {
+              const button = document.getElementById('cafeReopenResultBtn').getBoundingClientRect();
+              const area = document.getElementById('boardArea').getBoundingClientRect();
+              const corners = [-3, 3].flatMap(x => [-3, 3].map(z => boardPoint(x, z)));
+              const xs = corners.map(([x]) => x);
+              const ys = corners.map(([, y]) => y);
+              const left = Math.min(...xs), right = Math.max(...xs);
+              const top = Math.min(...ys), bottom = Math.max(...ys);
+              return area.left <= left && right <= area.right && area.top <= top && bottom <= area.bottom &&
+                (right <= button.left || button.right <= left || bottom <= button.top || button.bottom <= top);
+            }""")
+            page.keyboard.press("Shift+Tab")
+            assert page.evaluate("!document.activeElement.closest('#gameHud')")
+            reopen.click()
+            expect(panel).to_be_focused()
+            assert panel.evaluate("el => el.scrollTop") == 0
+
+        expect(page.locator("#playAgainBtn")).to_be_visible()
+        page.locator("#playAgainBtn").click()
+        expect(page.locator("#gameHud")).to_be_visible()
+        expect(page.locator("#cafeReopenResultBtn")).to_be_hidden()
+
+
 def check_mixed_online(browser):
     with browser.new_context(viewport={"width": 402, "height": 700}) as cafe, \
          browser.new_context(viewport={"width": 402, "height": 700}) as ink:
@@ -152,6 +217,18 @@ def check_mixed_online(browser):
         assert host.evaluate(STATE) == guest.evaluate(STATE)
         expect(host.locator("#blackPctText")).to_contain_text("ブラックコーヒー")
         expect(guest.locator("#blackPctText")).to_contain_text("黒")
+
+        host.locator("#pauseBtn").click()
+        host.locator("#retireBtn").click()
+        expect(host.locator("#stayRoomBtn")).to_be_enabled(timeout=20000)
+        expect(host.locator("#stayRoomBtn")).to_be_visible()
+        assert host.evaluate("""() => {
+          document.getElementById('stayRoomBtn').click();
+          document.getElementById('cafeShowBoardBtn').click();
+          return !document.getElementById('cafeReopenResultBtn').hidden;
+        }""")
+        expect(host.locator("#onlineWaitRoomId")).to_contain_text(room_code)
+        expect(host.locator("#cafeReopenResultBtn")).to_have_attribute("hidden", "")
         assert not errors, errors
 
 
@@ -161,8 +238,9 @@ if __name__ == "__main__":
             browser = engine.launch(executable_path=os.getenv("CHROMIUM_PATH"),
                                     args=["--enable-unsafe-swiftshader"]) if engine.name == "chromium" else engine.launch()
             check_offline(browser)
-            print(engine.name, "navigation, full game, live cup, review and share passed", flush=True)
+            check_compact_result(browser)
+            print(engine.name, "full game, compact results, keyboard focus, live cup and share passed", flush=True)
             if engine.name == "chromium":
                 check_mixed_online(browser)
-                print(engine.name, "café and ink can share a room and agree on the board hash", flush=True)
+                print(engine.name, "mixed themes sync and board review clears on return to the room", flush=True)
             browser.close()
