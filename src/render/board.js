@@ -10,7 +10,9 @@ const BoardView = (function () {
   let viewportWidth = 1;
   let viewportHeight = 1;
   var boardGroup;
-  var pedestalMat, spillMat, fluidMat;
+  var pedestalMat, spillMat, fluidMat, fluidMesh;
+  let cupCapture;
+  const reducedCupMotion = matchMedia("(prefers-reduced-motion: reduce)");
   var boardDataArray = new Uint8Array(10 * 10 * 4);
   var boardDataTex;
   var dripMeshes = [];
@@ -153,7 +155,7 @@ const BoardView = (function () {
 
     camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
     renderer = new THREE.WebGLRenderer({
-      antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: cafe
+      antialias: true, powerPreference: "high-performance"
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.innerHTML = "";
@@ -360,7 +362,7 @@ const BoardView = (function () {
       transparent: true,
       depthWrite: false
     });
-    var fluidMesh = new THREE.Mesh(fluidGeo, fluidMat);
+    fluidMesh = new THREE.Mesh(fluidGeo, fluidMat);
     fluidMesh.rotation.x = -Math.PI * 0.5;
     fluidMesh.position.set(0, 0.025, 0);
     boardGroup.add(fluidMesh);
@@ -416,6 +418,69 @@ const BoardView = (function () {
       position.set(0, distance * 0.88, distance * 0.56);
       lookAt.set(0, -0.35, 0.15);
     }
+  }
+
+  function drawResultCup(time, ratio) {
+    const size = 256;
+    if (!cupCapture) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const view = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50);
+      view.position.set(0, 15, 0);
+      view.up.set(0, 0, -1);
+      view.lookAt(0, 0, 0);
+      const stage = new THREE.Scene();
+      stage.background = new THREE.Color();
+      const settled = new THREE.DataTexture(new Uint8Array(boardDataArray.length), 10, 10);
+      cupCapture = {stage, view, settled, canvas, ctx, image:ctx.createImageData(size, size),
+        target:new THREE.WebGLRenderTarget(size, size, {depthBuffer:false}),
+        bytes:new Uint8Array(size * size * 4), frame:-1, game:-1};
+    }
+    const cap = cupCapture;
+    const frozen = reducedCupMotion.matches;
+    const frame = frozen ? 0 : Math.floor(time * 30);
+    // Only the board's actual fluid geometry and material enter this scene.
+    // Rebind them when a rematch or a new board size rebuilds the board.
+    if (cap.game !== session.gameSessionId || cap.mesh?.geometry !== fluidMesh.geometry) {
+      if (cap.mesh) cap.stage.remove(cap.mesh);
+      cap.mesh = fluidMesh.clone();
+      cap.stage.add(cap.mesh);
+      cap.view.zoom = 2 / session.boardSize;
+      cap.view.updateProjectionMatrix();
+      writeBoardPixels(cap.settled.image.data, true);
+      cap.settled.needsUpdate = true;
+      const from = ratio < .5 ? [251,245,234] : [153,94,50];
+      const to = ratio < .5 ? [153,94,50] : [18,9,4];
+      const weight = ratio < .5 ? ratio * 2 : ratio * 2 - 1;
+      // A resigned/unfinished board has gaps. Fill them with its actual blend.
+      cap.stage.background.setRGB(...from.map((v, i) => (v + (to[i] - v) * weight) / 255));
+      cap.game = session.gameSessionId;
+      cap.frame = -1;
+    }
+    if (frame === cap.frame) return;
+    const target = renderer.getRenderTarget();
+    const {uBoardTex, uTime} = fluidMat.uniforms;
+    const previousTexture = uBoardTex.value, previousTime = uTime.value;
+    try {
+      uBoardTex.value = cap.settled;
+      if (frozen) uTime.value = 0;
+      renderer.setRenderTarget(cap.target);
+      renderer.render(cap.stage, cap.view);
+      renderer.readRenderTargetPixels(cap.target, 0, 0, size, size, cap.bytes);
+    } finally {
+      renderer.setRenderTarget(target);
+      uBoardTex.value = previousTexture;
+      uTime.value = previousTime;
+    }
+    // WebGL's bottom row is the last row on the cup canvas.
+    const stride = size * 4;
+    for (let row = 0; row < size; row++) {
+      cap.image.data.set(cap.bytes.subarray(row * stride, (row + 1) * stride), (size - 1 - row) * stride);
+    }
+    cap.ctx.putImageData(cap.image, 0, 0);
+    CafeCup.renderResult(time, ratio, cap.canvas);
+    cap.frame = frame;
   }
 
   function captureResultBoard(context, width, top, blackRatio) {
@@ -776,20 +841,9 @@ const BoardView = (function () {
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
 
-      if (!session.homeActive) {
-        renderer.render(scene, camera);
-        if (cafeResultVisible) {
-          // Sample the live drawing buffer around the center of the board, before the HUD is composited.
-          projVec.set(0, 0.025, 0).project(camera);
-          const canvas = renderer.domElement;
-          const x = (projVec.x * 0.5 + 0.5) * canvas.width;
-          const y = (0.5 - projVec.y * 0.5) * canvas.height;
-          const crop = Math.min(canvas.width * 0.28, canvas.height * 0.28,
-            x * 2, y * 2, (canvas.width - x) * 2, (canvas.height - y) * 2);
-          CafeCup.renderResult(simT, st.blackPct / 100, canvas, x, y, crop);
-        }
-        updateCellLabels();
-      }
+      if (cafeResultVisible) drawResultCup(simT, st.blackPct / 100);
+      else renderer.render(scene, camera);
+      updateCellLabels();
     }
   }
 

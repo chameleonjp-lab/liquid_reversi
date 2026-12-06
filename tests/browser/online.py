@@ -4,6 +4,7 @@ Requires Python Playwright, Chromium and WebKit. CHROMIUM_PATH can select system
 import os
 import re
 from playwright.sync_api import sync_playwright, expect
+from published_limit import creating_room
 
 HOME = os.getenv("GAME_URL", "http://127.0.0.1:5173")
 STATE = "() => window.OthellolCore.exportState()"
@@ -51,11 +52,13 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=
         p.locator('[data-mode="online"]').click()
     if fair:
         host.locator("#onlineFairRule").check()
-    host.locator("#createRoomBtn").click()
+    with creating_room(host):
+        host.locator("#createRoomBtn").click()
     if fair:
         expect(host.locator("#onlinePickWhiteSub")).to_have_text("先攻（1手目）")
-    host.locator("#onlinePickBlackBtn" if host_black else "#onlinePickWhiteBtn").click()
-    expect(host.locator("#onlineWaitModal")).to_be_visible(timeout=20000)
+    with creating_room(host):
+        host.locator("#onlinePickBlackBtn" if host_black else "#onlinePickWhiteBtn").click()
+        expect(host.locator("#onlineWaitModal")).to_be_visible(timeout=20000)
     code = re.search(r'\d{4}', host.locator("#onlineWaitRoomId").inner_text()).group()
     if fair:
         expect(host.locator("#onlineWaitRule")).to_be_visible()

@@ -34,7 +34,10 @@ const OnlineRoom = (() => {
     el("joinRoomBtn").disabled = Boolean(seat);
     el("createRoomBtn").disabled = active || Boolean(seat);
     el("resumeOnlineBtn").disabled = active;
-    if (active) el("randomRoomBtn").disabled = true;
+    if (active) {
+      el("randomRoomBtn").disabled = true;
+      el("onlineColorModal").classList.remove("visible");
+    }
   }
   function noteDailyLimit(resetAt) {
     const delay = resetAt - Date.now();

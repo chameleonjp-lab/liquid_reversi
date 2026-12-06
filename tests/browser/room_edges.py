@@ -3,6 +3,7 @@ import os
 import re
 from playwright.sync_api import sync_playwright, expect
 from online import HOME, STATE, cell, wait_top_view
+from published_limit import creating_room
 
 
 def home(browser):
@@ -15,9 +16,10 @@ def home(browser):
 
 def create(page, size=6):
     page.locator(f'[data-size="{size}"]').click()
-    page.locator("#createRoomBtn").click()
-    page.locator("#onlinePickWhiteBtn").click()
-    expect(page.locator("#onlineWaitModal")).to_be_visible(timeout=10000)
+    with creating_room(page):
+        page.locator("#createRoomBtn").click()
+        page.locator("#onlinePickWhiteBtn").click()
+        expect(page.locator("#onlineWaitModal")).to_be_visible(timeout=10000)
     return re.search(r'\d{4}', page.locator("#onlineWaitRoomId").inner_text()).group()
 
 

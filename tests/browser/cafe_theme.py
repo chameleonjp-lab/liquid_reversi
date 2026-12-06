@@ -24,7 +24,7 @@ def check_offline(browser):
           window.cupSamples = 0;
           const draw = CanvasRenderingContext2D.prototype.drawImage;
           CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
-            if (this.canvas.id === 'cafeResultCup' && source.parentElement?.id === 'canvas-container') {
+            if (this.canvas.id === 'cafeResultCup' && !source.isConnected && source.width === 256 && source.height === 256) {
               window.cupSamples++;
             }
             return draw.call(this, source, ...args);
@@ -62,6 +62,27 @@ def check_offline(browser):
           return range.getClientRects().length === 1;
         }""")
 
+        home = page.locator("#cafeEmblemCanvas")
+        before = home.evaluate("canvas => canvas.toDataURL()")
+        page.wait_for_function("first => document.querySelector('#cafeEmblemCanvas').toDataURL() !== first", arg=before)
+        page.evaluate("""() => {
+          window.fluidPass = null;
+          const before = THREE.Scene.prototype.onBeforeRender;
+          THREE.Scene.prototype.onBeforeRender = function(renderer, scene, camera, ...args) {
+            if (camera.isOrthographicCamera && renderer.getRenderTarget()?.width === 256) {
+              const layers = this.children;
+              const grid = layers[0]?.material.uniforms?.uBoardTex?.value.image.data;
+              const dir = camera.getWorldDirection(new THREE.Vector3());
+              fluidPass = {onlyFluid: layers.length === 1 && !!grid, overhead: dir.y < -.99999,
+                fullBoard: (camera.right - camera.left) / camera.zoom === session.boardSize,
+                finalBoard: !!grid && session.board.every((value, i) => {
+                  const k = (Math.floor(i / session.boardSize) * 10 + i % session.boardSize) * 4;
+                  return value < 0 ? grid[k] === 0 : grid[k] > 0 && grid[k + 1] === Math.round(value * 255);
+                })};
+            }
+            before.call(this, renderer, scene, camera, ...args);
+          };
+        }""")
         page.locator('[data-mode="pvp"]').tap()
         page.locator("#startGameBtn").tap()
         expect(page.locator("#cafeCurrentBlend")).to_have_text("奇跡の黄金比カフェオレ")
@@ -86,6 +107,7 @@ def check_offline(browser):
         assert page.evaluate("""() => document.elementFromPoint(5, 5).closest('#resultModal') !== null
           && getComputedStyle(document.getElementById('homeFluidCanvas')).display === 'block'""")
         page.wait_for_function("cupSamples > 2")
+        assert all(page.evaluate("fluidPass").values()), page.evaluate("fluidPass")
         # The ceramic stays visible, the liquid changes, and the board is sampled again after reopening.
         pixel_hash = """() => {
           const canvas = document.getElementById('cafeResultCup');
@@ -101,7 +123,7 @@ def check_offline(browser):
         assert intent["url"][0].endswith("?theme=cafe") and "ダブルノート・オレ" in intent["text"][0]
         expect(page.locator("#resultShareDownload")).to_be_visible()
 
-        for width, height in [(375, 667), (402, 700), (874, 402)]:
+        for width, height in [(375, 667), (402, 700), (874, 402), (402, 570), (700, 320)]:
             page.set_viewport_size({"width": width, "height": height})
             page.locator("#cafeShowBoardBtn").tap()
             expect(page.locator("#resultModal")).to_be_hidden()
