@@ -69,7 +69,7 @@ const Match = (function () {
     BoardView.updateCameraTarget(true);
     GameUI.updateCanvasInteractivity();
 
-    if (session.gameMode !== "online") LabPlayCount.record();
+    if (session.gameMode === "cpu" || session.gameMode === "pvp") LabPlayCount.recordLocal(session.gameMode);
     if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) {
       scheduleCpuTurn(session.gameSessionId);
     }

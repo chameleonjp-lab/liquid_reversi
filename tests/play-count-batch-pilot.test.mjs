@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile(new URL("../src/game/play-count.js", import.meta.url), "utf8");
+assert.match(source, /const batchLocalStartsEnabled = false;/);
+const actualImport = 'import("/chameleonjp_lab/play-start-batch.mjs")';
+assert.equal(source.split(actualImport).length, 2);
+const legacy = "liquid-reversi:pending-start:";
+const journal = "liquid-reversi:batch-start:v2:";
+const used = "liquid-reversi:batch-start-used:v2";
+const retry = "liquid-reversi:pending-start-retry:v2";
+const id = n => "00000000-1111-4000-8000-" + String(n).padStart(12, "0");
+const time = Date.parse("2026-12-06T14:59:59.000Z");
+let idSerial = 10000;
+const drain = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
+
+function tab({ disk = new Map(), active = false, online = true, ready = true, accept = true,
+  durable = new Map(), clock = {ms:time}, leaveWarnings = [], moduleFailure = false,
+  lock = {busy:false}, origin = "https://chameleonjp-lab.github.io" } = {}) {
+  const listeners = {}, documentListeners = {}, timers = new Map(), calls = [], flushes = [];
+  let timer = 0, imports = 0, retryAfter = "";
+  class FakeDate extends Date {static now(){return clock.ms;}}
+  const window = {addEventListener:(k,cb)=>listeners[k]=cb,dispatchEvent:event=>leaveWarnings.push(event.detail.code)};
+  const state = {H:0,P:1,PAUSED:2,GAMEOVER:3,ANIMATING:4};
+  state.HOME=state.H; state.PLAYING=state.P;
+  const classList = {remove(){},add(){}};
+  const element = {classList};
+  const navigator = {onLine:online,locks:{request:async (_name,_opts,cb)=>{
+    if(lock.busy)return cb(null);
+    lock.busy=true;
+    try{return await cb({});}finally{lock.busy=false;}
+  }}};
+  const context = vm.createContext({
+    window, document:{visibilityState:"visible",getElementById:()=>element,addEventListener:(k,cb)=>documentListeners[k]=cb},
+    STATE:state, LiquidAudio:{ensureAudio(){},stopResultAudio(){}}, HomeFluid:{setVisible(){},resizeHomeFluid(){}},
+    ErrorNotice:{showError(){}}, ResultsShare:{clear(){}},
+    BoardRules:{initBoardBuffer(){}},
+    GameUI:{updateHud(){},updateCanvasInteractivity(){},refreshHomeSelections(){}},
+    BoardView:{threeReady:true,initThreeScene(){return false;},rebuildBoardMeshes(){},clearDrop(){},resetRipples(){},
+      syncDataTexture(){},updateCameraTarget(){},updateCellLabels(){}},
+    session:{gameMode:"cpu",cpuTimerId:null,gameSessionId:0,boardSize:6,homeRuleMode:"standard",humanColor:1,
+      board:new Int8Array(36),displayBoard:new Int8Array(36),prevBoard:new Int8Array(36),cellAge:new Float32Array(36),
+      cellEnergy:new Float32Array(36),cellBounce:new Float32Array(36),cellMixProgress:new Float32Array(36)},
+    navigator, location:{origin},
+    crypto:{randomUUID:()=>id(++idSerial)}, Date:FakeDate, AbortSignal,
+    Math: Object.assign(Object.create(Math),{random:()=>0}),
+    CustomEvent:class{constructor(_name,options){this.detail=options.detail;}},
+    localStorage:{get length(){return disk.size;},key:i=>[...disk.keys()][i]??null,
+      getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)},
+    setTimeout:(fn,delta)=>{timers.set(++timer,{fn,delta});return timer;},clearTimeout:n=>timers.delete(n),
+    fetch:async (endpoint,options)=>{
+      assert.match(endpoint, /lab_record_play_start_v1$/);
+      calls.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>accept,headers:{get:()=>retryAfter}}
+    },
+    fixtureImport:async()=>{
+      imports++;
+      if(moduleFailure)throw new Error("module_missing");
+      return {startPlayBatchInBrowser({endpoint}){
+        assert.match(endpoint, /lab_record_play_start_batch_v1$/);
+        return {record:async (slug,playId,startedAt,mode)=>{
+          if(!ready) throw new Error("IDB temporarly unavailable");
+          if(durable.has(playId))return false;
+          durable.set(playId,{slug,startedAt,mode});
+          return true;
+        },flush:async value=>flushes.push(value)};
+      }};
+    }
+  });
+  vm.runInContext(source.replace(actualImport,"fixtureImport()")
+    .replace("const batchLocalStartsEnabled = false;",`const batchLocalStartsEnabled = ${active};`)
+    + "\nglobalThis.counter = LabPlayCount;",context);
+  return {context,record:uuid=>context.counter.record(uuid),recordLocal:mode=>context.counter.recordLocal(mode), calls,disk,clock,durable,flushes,
+    activate:()=>{navigator.onLine=true;listeners.online?.();},
+    visible:()=>documentListeners.visibilitychange?.(), hide:()=>listeners.pagehide?.(),
+    setAccept:value=>accept=value, setReady:value=>ready=value,
+    setRetry:value=>retryAfter=value,get imports(){return imports;}};
+}
+
+// Default-off pilot never hits its v2 even for local actual matches.
+{
+  const a = tab();
+  a.recordLocal("cpu"); a.recordLocal("pvp");
+  await drain();
+  assert.equal(a.imports,0);assert.equal(a.calls.length,0);
+  assert.equal([...a.disk.keys()].filter(k=>k.startsWith(legacy)).length,2);
+  a.clock.ms += 60000; a.visible();
+  await drain();
+  assert.equal(a.calls.length,1);
+  assert.equal([...a.disk.keys()].filter(k=>k.startsWith(legacy)).length,1);
+  a.visible(); await drain();
+  assert.equal(a.calls.length,1,"visibility cannot bypass throttle");
+}
+{
+  // Retain a valid backlog older than seven days and larger than the old cap.
+  const disk=new Map();
+  for(let i=1;i<=90;i++)disk.set(legacy+id(i),String(time-90*86400000+i));
+  const a=tab({disk,accept:false});await drain();
+  assert.equal(a.calls.length,1);
+  assert.equal(a.calls[0].p_play_id,id(1));
+  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,90);
+  assert.equal(JSON.parse(disk.get(retry)).attempts,1);
+  const b=tab({disk,clock:a.clock});await drain();
+  assert.equal(b.calls.length,0,"reload preserves throttle");
+  b.clock.ms += 60000; b.visible();await drain();
+  assert.equal(b.calls.length,1);assert.equal(b.calls[0].p_play_id,id(1));
+  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,89);
+}
+{
+  // Separate transport ownership for the same installation; old queued UUIDs
+  // remain v1. New local start is kept if IDB not ready, across date/reload.
+  const disk=new Map([[legacy+id(92),String(time-100)]]);
+  const a=tab({disk,active:true,online:false,ready:false});await drain();
+  a.recordLocal("cpu");
+  a.record(id(93)); // Explicit UUID originated at online host true start.
+  await drain();
+  const saved=[...disk.entries()].find(([key])=>key.startsWith(journal));
+  assert.ok(saved);assert.deepEqual(JSON.parse(saved[1]),{time,mode:"cpu"});
+  assert.equal(disk.get(used),"1");assert.equal(a.calls.length,0);
+  assert.equal(a.durable.size,0);
+  const b=tab({disk,active:false,online:false,clock:{ms:time+3000},durable:a.durable});
+  await drain();
+  assert.equal(b.durable.size,1);
+  assert.deepEqual(b.durable.get(saved[0].slice(journal.length)),{slug:"liquid_reversi",startedAt:time,mode:"cpu"},"original day and explicit mode survive midnight");
+  assert.equal(disk.has(saved[0]),false);assert.equal(disk.has(legacy+id(92)),true);
+  assert.equal(disk.has(legacy+id(93)),true,"online receipt stays v1");
+  b.hide();await drain();assert.deepEqual(b.flushes,[true]);
+  b.activate();await drain();assert.equal(b.calls.length,0,"earlier v1 deferral remains");
+  b.clock.ms += 60000;b.visible();await drain();
+  assert.equal(b.calls[0].p_play_id,id(92));
+}
+{
+  // Journal survives a module error; it is never converted to v1.
+  const disk=new Map(),warnings=[];
+  const a=tab({disk, active:true, moduleFailure:true, leaveWarnings:warnings});
+  a.recordLocal("cpu");await drain();
+  assert.equal([...disk.keys()].filter(x=>x.startsWith(journal)).length,1);
+  assert.equal(a.calls.length,0);
+  assert.ok(warnings.includes("batch_ingress_deferred"));
+}
+{
+  // Pending-old and fresh adapters in two tabs observe the same persisted ack.
+  const disk=new Map([[legacy+id(91),String(time-200)]]);
+  const lock={busy:false};const a=tab({disk,lock});const b=tab({disk,lock});await drain();
+  assert.equal(a.calls.length+b.calls.length,1);
+  assert.equal(disk.has(legacy+id(91)),false);
+  a.clock.ms+=60000;b.clock.ms+=60000;a.visible();b.visible();await drain();
+  assert.equal(a.calls.length+b.calls.length,1);
+}
+{
+  const a=tab({active:true,origin:"http://127.0.0.1"});
+  a.recordLocal("cpu");await drain();assert.equal(a.calls.length,0);assert.equal(a.imports,0);
+}
+// Execute the pinned actual start transition with its graphics/audio stubs.
+{
+  const matchSource=await readFile(new URL("../src/game/match.js",import.meta.url),"utf8");
+  const a=tab({active:true,online:false}); const c=a.context;
+  vm.runInContext(matchSource + "\nglobalThis.match=Match;",c);
+  c.BoardView.threeReady=false;
+  c.match.startGame();await drain();
+  assert.equal(a.durable.size,0,"failed renderer init never counts");
+  c.BoardView.threeReady=true;
+  c.match.startGame();await drain();
+  assert.equal(a.durable.size,1,"CPU actual startup once");
+  c.match.returnToHome();await drain();
+  assert.equal(a.durable.size,1,"returning to home does not count");
+  c.session.gameMode="pvp";
+  c.match.startGame();await drain();
+  assert.equal(a.durable.size,2,"same-device actual startup once");
+  assert.deepEqual([...a.durable.values()].map(x=>x.mode),["cpu","pvp"]);
+  c.session.gameMode="online";c.match.resetGame({ruleMode:"standard"});await drain();
+  assert.equal(a.durable.size,2,"online Match.resetGame not counted by this pilot");
+}
+{
+  // A timestamp-only ingress from the dormant earlier pilot cannot safely be
+  // attributed to either mode, and must not be sent on either transport.
+  const disk = new Map([[journal+id(55),String(time)],[used,"1"]]), warnings=[];
+  const a=tab({disk,active:false,leaveWarnings:warnings});
+  await drain();
+  a.visible();await drain();
+  assert.equal(a.durable.size,0);assert.equal(a.calls.length,0);
+  assert.equal(disk.get(journal+id(55)),String(time));
+  assert.deepEqual(warnings,["batch_ingress_mode_unknown"]);
+}
+console.log("PASS: off by default, v1 backlog (90 entries; 90d), false/reload, online-v1 vs local v2, durable ingress across JST midnight, close flush, module outage, two tabs/ack, non-production origin; zero network");

@@ -1,25 +1,126 @@
 "use strict";
 
-// The lab counts one distinct UUID per match, including retries from another tab.
+// Counts an actual Liquid Reversi match start without changing game/ranking state.
+// Do not enable this after a DB rollback; first switch this flag off, keep the
+// batch receiver and previously journaled matches available until they drain.
 const LabPlayCount = (() => {
   const slug = "liquid_reversi";
   const prefix = "liquid-reversi:pending-start:";
+  const batchPrefix = "liquid-reversi:batch-start:v2:";
+  const batchUsedKey = "liquid-reversi:batch-start-used:v2";
+  const legacyRetryKey = "liquid-reversi:pending-start-retry:v2";
+  const legacyLock = "liquid-reversi:pending-start-lock:v2";
   const endpoint = "https://mlpnjgezrnhdxsxolyzj.supabase.co/rest/v1/rpc/lab_record_play_start_v1";
+  const batchEndpoint = endpoint.replace(/_v1$/, "_batch_v1");
   const apiKey = "sb_publishable_drzcy0v97knU6FgjqSgBHw_0A9XPdFM";
   const enabled = location.origin === "https://chameleonjp-lab.github.io";
+  // Separate activation PR only after receiver, readers and isolated pilot pass.
+  const batchLocalStartsEnabled = false;
+  const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const minute = 60_000;
+  const pilotModes = new Set(["cpu", "pvp"]);
+  let warnedAboutUnknownMode = false;
   const pending = new Map();
-  const inFlight = new Set();
-  const week = 7 * 24 * 60 * 60 * 1000;
-  let retryTimer;
+  const ingress = new Map();
+  const visibleOnDisk = new Set();
+  let retryState = { attempts: 0, due: 0 };
+  let timer;
+  let inFlight = false;
+  let batchPromise;
+  let batchPump;
+  let batchRetryAt = 0;
+  let batchRetryCount = 0;
+  let hasUsedBatch = batchLocalStartsEnabled;
 
-  function forget(id) {
-    pending.delete(id);
-    try { localStorage.removeItem(prefix + id); } catch {}
+  function report(code) {
+    // Make inadequate storage or deployment observable without blocking play.
+    window.dispatchEvent(new CustomEvent("lab-play-count-warning", { detail: { code, slug } }));
   }
 
-  async function send(id) {
-    if (inFlight.has(id)) return;
-    inFlight.add(id);
+  function recover() {
+    try {
+      if (localStorage.getItem(batchUsedKey) === "1") hasUsedBatch = true;
+      const observed = new Set();
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key === null) continue;
+        const map = key.startsWith(prefix) ? pending : key.startsWith(batchPrefix) ? ingress : null;
+        if (!map) continue;
+        const id = key.slice(map === pending ? prefix.length : batchPrefix.length);
+        const stored = localStorage.getItem(key);
+        if (!uuidV4.test(id) || stored === null || !stored.trim()) continue;
+        if (map === pending) {
+          const time = Number(stored);
+          if (Number.isSafeInteger(time) && time >= 0) {
+            map.set(id, time);
+            observed.add(key);
+          }
+        } else {
+          let play;
+          try { play = JSON.parse(stored); } catch {}
+          if (Number.isSafeInteger(play?.time) && play.time >= 0 && pilotModes.has(play.mode)) {
+            map.set(id, play);
+            observed.add(key);
+          } else if (!warnedAboutUnknownMode) {
+            // An experimental ingress record with a timestamp alone lacks
+            // its mode. Preserve it on disk without using either transport.
+            warnedAboutUnknownMode = true;
+            report("batch_ingress_mode_unknown");
+          }
+        }
+      }
+      for (const previous of visibleOnDisk) {
+        if (observed.has(previous)) continue;
+        const batch = previous.startsWith(batchPrefix);
+        (batch ? ingress : pending).delete(previous.slice(batch ? batchPrefix.length : prefix.length));
+      }
+      visibleOnDisk.clear();
+      for (const key of observed) visibleOnDisk.add(key);
+      const s = JSON.parse(localStorage.getItem(legacyRetryKey) || "null");
+      if (Number.isSafeInteger(s?.attempts) && Number.isSafeInteger(s?.due) && s.due > retryState.due) retryState = s;
+    } catch {
+      report("storage_read_failed");
+    }
+  }
+
+  function remember(id, time, mode) {
+    const batch = mode !== undefined;
+    const play = batch ? {time, mode} : time;
+    (batch ? ingress : pending).set(id, play);
+    try {
+      const key = (batch ? batchPrefix : prefix) + id;
+      localStorage.setItem(key, batch ? JSON.stringify(play) : String(time));
+      visibleOnDisk.add(key);
+      if (batch) localStorage.setItem(batchUsedKey, "1");
+    } catch {
+      report("storage_write_failed");
+    }
+  }
+
+  function forget(id, batch) {
+    (batch ? ingress : pending).delete(id);
+    const key = (batch ? batchPrefix : prefix) + id;
+    try { localStorage.removeItem(key); visibleOnDisk.delete(key); } catch {}
+  }
+
+  function deferLegacy(next) {
+    retryState = next;
+    try { localStorage.setItem(legacyRetryKey, JSON.stringify(next)); } catch {}
+  }
+
+  async function sendOneLegacy() {
+    // Other tabs may already have acknowledged the stored entry. The native
+    // v1 endpoint also deduplicates requests that race or lose their response.
+    recover();
+    const now = Date.now();
+    if (navigator.onLine === false || now < retryState.due) return;
+    const next = [...pending].sort((a, b) => a[1] - b[1])[0];
+    if (!next) return;
+    const [id] = next;
+    let acknowledged = false;
+    let retrySeconds = 0;
+    const reserved = { attempts: retryState.attempts, due: now + minute };
+    deferLegacy(reserved);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -28,47 +129,120 @@ const LabPlayCount = (() => {
         credentials: "omit",
         redirect: "error",
         keepalive: true,
-        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(8000) : undefined
+        signal: globalThis.AbortSignal?.timeout?.(8000)
       });
-      if (response.ok && await response.json() === true) forget(id);
+      if (response.ok && await response.json() === true) acknowledged = true;
+      const header = response.headers?.get("retry-after") ?? "";
+      if (/^\d+$/.test(header)) retrySeconds = Number(header);
+      else if (header) retrySeconds = Math.max(0, (Date.parse(header) - Date.now()) / 1000) || 0;
     } catch {
-      // Keep the same match ID until the lab can accept it.
-    } finally {
-      inFlight.delete(id);
+      // Network/timeout and the v1 boolean false are both ambiguous; keep it.
+    }
+    if (acknowledged) {
+      forget(id, false);
+      deferLegacy({ attempts: 0, due: Math.max(reserved.due, Date.now() + minute) });
+    } else {
+      const attempts = Math.min(8, reserved.attempts + 1);
+      const backoff = Math.min(15 * minute, minute * 2 ** (attempts - 1));
+      const wait = Math.max(backoff + Math.floor(Math.random() * 10_000), Math.min(3600, retrySeconds) * 1000);
+      deferLegacy({ attempts, due: Date.now() + wait });
     }
   }
 
-  function flush() {
-    clearTimeout(retryTimer);
+  async function drainLegacy() {
+    if (inFlight || !pending.size || navigator.onLine === false || Date.now() < retryState.due) return;
+    inFlight = true;
     try {
-      for (const key of Object.keys(localStorage)) {
-        if (key.startsWith(prefix)) pending.set(key.slice(prefix.length), Number(localStorage.getItem(key)));
+      if (navigator.locks?.request) {
+        await navigator.locks.request(legacyLock, { ifAvailable: true }, lock => lock ? sendOneLegacy() : undefined);
+      } else {
+        // Older browsers may issue two identical v1 attempts; never count twice.
+        await sendOneLegacy();
       }
-    } catch {}
-    const oldest = [...pending].sort((a, b) => a[1] - b[1]);
-    for (const [i, [id, time]] of oldest.entries()) {
-      if (!Number.isFinite(time) || Date.now() - time > week || i < oldest.length - 60) forget(id);
+    } finally {
+      inFlight = false;
     }
-    for (const id of [...pending.keys()].slice(0, 6)) void send(id);
-    if (pending.size) retryTimer = setTimeout(flush, 30000);
   }
 
+  function loadBatch() {
+    if (!batchPromise) {
+      batchPromise = import("/chameleonjp_lab/play-start-batch.mjs")
+        .then(m => m.startPlayBatchInBrowser({window, endpoint: batchEndpoint, publishableKey: apiKey, report: ({code}) => report(code)}))
+        .catch(err => { batchPromise = undefined; throw err; });
+    }
+    return batchPromise;
+  }
+
+  async function drainIngress(closing = false) {
+    if (batchPump || (!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return batchPump;
+    batchPump = (async () => {
+      const batch = await loadBatch();
+      for (const [id, {time, mode}] of [...ingress]) {
+        // Idempotent append; both new and already-present IDs have safely been
+        // admitted to the durable outbox when the Promise resolves.
+        await batch.record(slug, id, time, mode);
+        // Preserve the journal until a fresh tab can discover the v2 outbox
+        // even if activation is switched off before this transport is acked.
+        const key = batchPrefix + id;
+        if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
+        forget(id, true);
+      }
+      if (closing) await batch.flush(true);
+      batchRetryCount = 0;
+      batchRetryAt = 0;
+    })().catch(() => {
+      batchRetryCount = Math.min(8, batchRetryCount + 1);
+      batchRetryAt = Date.now() + Math.min(15 * minute, 15_000 * 2 ** batchRetryCount);
+      report("batch_ingress_deferred");
+    }).finally(() => { batchPump = undefined; });
+    return batchPump;
+  }
+
+  function pump(closing = false) {
+    clearTimeout(timer);
+    recover();
+    void drainLegacy().catch(() => report("legacy_send_deferred"));
+    void drainIngress(closing);
+    if (!closing && (pending.size || ingress.size)) timer = setTimeout(pump, 10_000);
+  }
+
+  function queueStart(id, mode) {
+    if (typeof id !== "string" || !uuidV4.test(id)) {
+      report("start_identity_invalid");
+      return;
+    }
+    const now = Date.now();
+    const batch = mode !== undefined;
+    if (batch) hasUsedBatch = true;
+    const startedAt = batch ? ingress.get(id)?.time ?? now : pending.get(id) ?? now;
+    remember(id, startedAt, mode);
+    // V1 false can mean temporarily rejected by admission; preserve all valid
+    // old IDs and don't import them as new cumulative counts.
+    if (!batch && retryState.due === 0) deferLegacy({ attempts: 0, due: now + minute });
+    pump();
+  }
+
+  // OnlineRoom owns this v1 UUID and its existing true-start transition.
   function record(id) {
     if (!enabled) return;
-    id ??= globalThis.crypto?.randomUUID?.();
-    if (!id) return;
-    const now = Date.now();
-    try { localStorage.setItem(prefix + id, String(now)); } catch {}
-    pending.set(id, now);
-    flush();
+    queueStart(id);
+  }
+
+  // Only Match.resetGame reaches this for an actual CPU or same-device start.
+  function recordLocal(mode) {
+    if (!enabled) return;
+    if (!pilotModes.has(mode)) {
+      report("local_start_mode_invalid");
+      return;
+    }
+    queueStart(globalThis.crypto?.randomUUID?.(), batchLocalStartsEnabled ? mode : undefined);
   }
 
   if (enabled) {
-    window.addEventListener("online", flush);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") flush();
-    });
-    flush();
+    window.addEventListener("online", () => pump());
+    window.addEventListener("pagehide", () => pump(true));
+    document.addEventListener("visibilitychange", () => pump(document.visibilityState === "hidden"));
+    pump();
   }
-  return {record};
+  return {record,recordLocal};
 })();
