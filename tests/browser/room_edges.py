@@ -2,7 +2,7 @@
 import os
 import re
 from playwright.sync_api import sync_playwright, expect
-from online import HOME, STATE
+from online import HOME, STATE, cell, wait_top_view
 
 
 def home(browser):
@@ -38,7 +38,9 @@ def edge_cases(chromium, webkit):
     late = home(chromium)
     join(late, code)
     expect(late.locator("#onlineStatusNote")).to_have_text("このルームには入室できません")
-    guest.mouse.click(201, 360-78)
+    guest.locator("#viewToggleBtn").click()
+    wait_top_view(guest)
+    guest.mouse.click(*cell(guest, 0, 3))
     guest.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
     host.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
     expected = guest.evaluate(STATE)
