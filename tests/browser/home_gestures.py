@@ -2,7 +2,7 @@
 import os
 from playwright.sync_api import expect, sync_playwright
 from board_viewport import check as check_board_viewport
-from online import HOME, STATE, cell
+from online import HOME, STATE, cell, wait_board
 
 LAB = "https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle"
 
@@ -17,15 +17,19 @@ def check(browser):
     expect(other).to_have_attribute("href", LAB)
     expect(other).to_have_text("その他のゲーム")
     lang = page.locator("#langBtn")
-    for width, height in [(402, 660), (402, 700), (874, 402)]:
+    for width, height in [(375, 667), (402, 660), (402, 700), (874, 402)]:
         page.set_viewport_size({"width": width, "height": height})
         start, first, second = [p.bounding_box() for p in [page.locator("#startGameBtn"), rules, other]]
-        assert abs(first["y"] - (start["y"] + start["height"]) - 10) < 1
+        standard = page.locator('[data-rule="standard"]').bounding_box()
+        fair = page.locator('[data-rule="fair"]').bounding_box()
+        assert abs(standard["y"] - (start["y"] + start["height"]) - 10) < 1
+        assert fair["y"] == standard["y"] and fair["x"] > standard["x"]
+        assert first["y"] > standard["y"] + standard["height"]
         assert first["y"] + first["height"] < second["y"]
         assert abs(first["width"] - second["width"]) < 1
         assert rules.evaluate("b => getComputedStyle(b).fontSize") == other.evaluate("b => getComputedStyle(b).fontSize")
         assert page.locator(".home-controls").evaluate("e => getComputedStyle(e).backgroundColor") == "rgba(0, 0, 0, 0)"
-        if width == 402:
+        if height > width:
             assert page.locator(".home-scroll").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
             expect(other).to_be_in_viewport(ratio=1)
             title_size = page.locator("#homeTitle").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")
@@ -89,6 +93,20 @@ def check(browser):
     assert page.evaluate(STATE)["moveIndex"] == 0
     page.touchscreen.tap(*point)
     page.wait_for_function("window.OthellolCore.exportState().moveIndex === 1")
+    page.locator("#pauseBtn").tap()
+    page.locator("#retireBtn").tap()
+    page.locator("#resultHomeBtn").tap()
+    page.locator('[data-mode="cpu"]').tap()
+    fair_choice = page.locator('[data-rule="fair"]')
+    fair_choice.tap()
+    expect(fair_choice).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#colorBlackSub")).to_have_text("先置き・後攻")
+    page.locator('[data-color="1"]').tap()
+    page.locator("#startGameBtn").tap()
+    wait_board(page, 1)
+    opening = page.evaluate(STATE)
+    assert opening["ruleMode"] == "fair" and opening["history"][0]["p"] == 0
+    assert opening["turn"] == 1
     ctx.close()
 
 

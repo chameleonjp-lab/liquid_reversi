@@ -40,7 +40,7 @@ def wait_top_view(page):
     }""", timeout=25000)
 
 
-def play(host_browser, guest_browser, listed, host_black, after_move=None):
+def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=False):
     contexts = [b.new_context(viewport={"width":402, "height":700}, locale="ja-JP")
                 for b in (host_browser, guest_browser)]
     host, guest = pages = [c.new_page() for c in contexts]
@@ -49,13 +49,21 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None):
         p.on("pageerror", lambda err: errors.append(str(err)))
         p.goto(HOME)
         p.locator('[data-mode="online"]').click()
+    if fair:
+        host.locator("#onlineFairRule").check()
     host.locator("#createRoomBtn").click()
+    if fair:
+        expect(host.locator("#onlinePickWhiteSub")).to_have_text("先攻（1手目）")
     host.locator("#onlinePickBlackBtn" if host_black else "#onlinePickWhiteBtn").click()
     expect(host.locator("#onlineWaitModal")).to_be_visible(timeout=20000)
     code = re.search(r'\d{4}', host.locator("#onlineWaitRoomId").inner_text()).group()
+    if fair:
+        expect(host.locator("#onlineWaitRule")).to_be_visible()
     if listed:
         guest.locator("#refreshRandomIdBtn").click()
         expect(guest.locator("#randomIdValue")).to_have_text(code)
+        if fair:
+            expect(guest.locator("#randomIdLabel")).to_have_text("勝率公平ルール")
         guest.locator("#randomRoomBtn").click()
     else:
         guest.locator("#roomIdInput").fill(code)
@@ -68,13 +76,20 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None):
     for p in pages:
         wait_top_view(p)
     black, white = (host, guest) if host_black else (guest, host)
-    indices = [i for i in range(36) if i not in (14,15,20,21)]
+    opening = host.evaluate(STATE)
+    assert opening == guest.evaluate(STATE)
+    assert opening["ruleMode"] == ("fair" if fair else "standard")
+    first, second = (white, black) if fair else (black, white)
+    indices = [i for i, cell_q in enumerate(opening["cells"]) if cell_q < 0]
+    assert len(indices) == (31 if fair else 32)
     for n, i in enumerate(indices):
-        active, other = (black, white) if n%2 == 0 else (white, black)
+        active, other = (first, second) if n % 2 == 0 else (second, first)
         for p in pages:
             wait_board(p,n)
         expect(active.locator("#turnText")).to_have_text("あなたの番です")
         expect(other.locator("#turnText")).to_have_text("相手の番です")
+        if fair and n == len(indices) - 1:
+            expect(active.locator("#remainingText")).to_have_text("最終手（静かな着水）")
         if n == 0:
             other.mouse.click(*cell(other, *divmod(i,6)))
             assert other.evaluate(STATE)["moveIndex"] == 0
@@ -84,10 +99,12 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None):
         assert host.evaluate(STATE) == guest.evaluate(STATE)
         if after_move:
             after_move(n + 1, host, guest)
-    assert host.evaluate(STATE)["hash"] == "f16f92e6"
+    if not fair:
+        assert host.evaluate(STATE)["hash"] == "f16f92e6"
     for p in pages:
         p.mouse.click(200,350)
         expect(p.locator("#resultModal")).to_be_visible()
+        expect(p.locator("#resultMeta")).to_contain_text("勝率公平ルール" if fair else "通常ルール")
     scores = [[p.locator("#"+key).inner_text() for key in ("resultTitle","resultBlackVal","resultWhiteVal")] for p in pages]
     assert scores[0] == scores[1]
     assert not errors, errors

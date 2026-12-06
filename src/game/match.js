@@ -8,7 +8,7 @@ const Match = (function () {
     }
   }
 
-  function startGame() {
+  function startGame(onlineBoard) {
     LiquidAudio.ensureAudio();
     if (!BoardView.threeReady) {
       try {
@@ -28,10 +28,10 @@ const Match = (function () {
     document.getElementById("resultModal").classList.remove("visible");
 
     BoardView.rebuildBoardMeshes(session.boardSize);
-    resetGame();
+    resetGame(onlineBoard);
   }
 
-  function resetGame() {
+  function resetGame(onlineBoard) {
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
     session.gameSessionId++;
@@ -39,7 +39,16 @@ const Match = (function () {
     BoardView.clearDrop();
 
     session.canonicalMoveLog = [];
-    BoardRules.initBoardBuffer(session.board, session.boardSize);
+    var isOnline = session.gameMode === "online";
+    session.ruleMode = isOnline ? onlineBoard?.ruleMode ?? "standard" : session.homeRuleMode;
+    session.fairMatchSeed = 0;
+    session.fairHandicapCell = null;
+    if (session.ruleMode === "fair") {
+      session.fairMatchSeed = isOnline ? onlineBoard.seed : crypto.getRandomValues(new Int32Array(1))[0];
+      session.fairHandicapCell = isOnline ? onlineBoard.handicapCell :
+        BoardRules.pickFairHandicapCell(session.boardSize, session.fairMatchSeed);
+    }
+    BoardRules.initBoardBuffer(session.board, session.boardSize, session.fairHandicapCell);
     session.displayBoard.set(session.board);
     session.prevBoard.set(session.board);
     session.cellAge.fill(10.0);
@@ -49,7 +58,7 @@ const Match = (function () {
     BoardView.resetRipples();
 
     session.surrenderWinner = null;
-    session.currentTurn = 1; // Black always moves first
+    session.currentTurn = session.ruleMode === "fair" ? 0 : 1;
     session.gameState = STATE.PLAYING;
     document.getElementById("gameHud").classList.remove("hud-hidden-result");
     document.getElementById("pauseModal").classList.remove("visible");
@@ -98,7 +107,7 @@ const Match = (function () {
       session.cpuTimerId = null;
       if (sessionId !== session.gameSessionId || session.gameState !== STATE.PLAYING) return;
       if (session.gameMode !== "cpu" || session.currentTurn === session.humanColor) return;
-      var move = CpuOpponent.computeBestCpuMove(session.board, session.boardSize, session.currentTurn, session.cpuDifficulty);
+      var move = CpuOpponent.computeBestCpuMove(session.board, session.boardSize, session.currentTurn, session.cpuDifficulty, session.ruleMode);
       if (move) {
         executeMove(move.r, move.c, session.currentTurn, sessionId);
       }
@@ -125,7 +134,7 @@ const Match = (function () {
     var idx = r * N + c;
 
     var total = N * N;
-    var surgeCount = BoardRules.applyMoveToBuffer(session.board, session.moveWorkBuf, N, r, c, anim.player);
+    var surgeCount = BoardRules.applyMoveToBuffer(session.board, session.moveWorkBuf, N, r, c, anim.player, session.ruleMode);
 
     // Trigger fluid physics animations ONLY on cells whose logical board value actually changed
     session.cellAge[idx] = 0.0;
@@ -151,7 +160,7 @@ const Match = (function () {
 
     var stats = BoardRules.computeBoardStats(session.board, N);
     if (stats.remaining === 0) {
-      if (session.gameMode === "online") session.currentTurn = 1 - anim.player;
+      if (session.gameMode === "online" || session.ruleMode === "fair") session.currentTurn = 1 - anim.player;
       session.gameState = STATE.RESULT_WAIT;
       GameUI.updateHud();
       GameUI.updateCanvasInteractivity();

@@ -37,18 +37,46 @@ const BoardRules = (function () {
     return (q & 1) === 1 ? q + 1 : q;
   }
 
-  function initQBuffer(qBuf, N) {
+  function isFairHandicapCell(N, cell) {
+    if (!cell || !Number.isInteger(cell.r) || !Number.isInteger(cell.c)) return false;
+    var {r, c} = cell;
+    if (r < 0 || c < 0 || r >= N || c >= N) return false;
+    var m = N >> 1;
+    var corner = (r === 0 || r === N - 1) && (c === 0 || c === N - 1);
+    var center = r >= m - 2 && r <= m + 1 && c >= m - 2 && c <= m + 1;
+    return !corner && !center;
+  }
+
+  function pickFairHandicapCell(N, seed) {
+    var candidates = [];
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var cell = {r, c};
+        if (isFairHandicapCell(N, cell)) candidates.push(cell);
+      }
+    }
+    return candidates[Math.abs(seed | 0) % candidates.length];
+  }
+
+  function initQBuffer(qBuf, N, handicapCell) {
     qBuf.fill(-1);
     var m = N >> 1;
     qBuf[(m - 1) * N + (m - 1)] = 0;
     qBuf[(m - 1) * N + m] = Q_SCALE;
     qBuf[m * N + (m - 1)] = Q_SCALE;
     qBuf[m * N + m] = 0;
+    if (handicapCell) qBuf[handicapCell.r * N + handicapCell.c] = Q_SCALE;
   }
 
-  function applyMoveToQBuffer(srcQ, dstQ, N, r, c, player) {
+  function applyMoveToQBuffer(srcQ, dstQ, N, r, c, player, ruleMode) {
     var total = N * N;
-    for (var i = 0; i < total; i++) dstQ[i] = srcQ[i];
+    var remaining = 0;
+    for (var i = 0; i < total; i++) {
+      dstQ[i] = srcQ[i];
+      if (ruleMode === "fair" && srcQ[i] < 0) remaining++;
+    }
+    var quietFinish = ruleMode === "fair" && remaining === 1;
+    var ownWeight = quietFinish ? 3 : 1;
     var idx = r * N + c;
     var pQ = player === 1 ? Q_SCALE : 0;
     dstQ[idx] = pQ;
@@ -65,13 +93,15 @@ const BoardRules = (function () {
         if (nv >= 0) {
           adjSum += nv;
           adjCnt++;
-          dstQ[nIdx] = blendQ(nv, pQ, 1, 1, 2);
+          dstQ[nIdx] = blendQ(nv, pQ, ownWeight, 1, ownWeight + 1);
         }
       }
     }
     if (adjCnt > 0) {
-      dstQ[idx] = blendQ(pQ, adjSum, adjCnt, 1, 2 * adjCnt);
+      dstQ[idx] = blendQ(pQ, adjSum, ownWeight * adjCnt, 1, (ownWeight + 1) * adjCnt);
     }
+
+    if (quietFinish) return 0;
 
     // 2. Secondary gentle diffusion (2 steps orthogonally, 14%)
     for (var k2 = 0; k2 < 4; k2++) {
@@ -134,7 +164,7 @@ const BoardRules = (function () {
   }
 
   // Deterministic FNV-1a 32-bit state hash for online Mobile <-> PC parity verification
-  function computeStateHash(qCells, N, turn, moveIndex) {
+  function computeStateHash(qCells, N, turn, moveIndex, ruleMode, seed, handicapCell) {
     var h = 0x811c9dc5;
     function mix(val) {
       h ^= (val & 0xffff);
@@ -143,6 +173,14 @@ const BoardRules = (function () {
     mix(N);
     mix(turn);
     mix(moveIndex || 0);
+    // Standard games keep the hash used by older clients and saved replays.
+    if (ruleMode === "fair") {
+      mix(1);
+      mix(seed);
+      mix(seed >>> 16);
+      var cell = handicapCell || pickFairHandicapCell(N, seed);
+      mix(cell.r * N + cell.c + 1);
+    }
     var total = N * N;
     for (var i = 0; i < total; i++) {
       mix(qCells[i] + 1);
@@ -150,17 +188,17 @@ const BoardRules = (function () {
     return ("00000000" + (h >>> 0).toString(16)).slice(-8);
   }
 
-  function initBoardBuffer(buf, N) {
-    initQBuffer(qSrcWork, N);
+  function initBoardBuffer(buf, N, handicapCell) {
+    initQBuffer(qSrcWork, N, handicapCell);
     buf.fill(-1);
     var total = N * N;
     for (var i = 0; i < total; i++) buf[i] = qToFloat(qSrcWork[i]);
   }
 
-  function applyMoveToBuffer(src, dst, N, r, c, player) {
+  function applyMoveToBuffer(src, dst, N, r, c, player, ruleMode) {
     var total = N * N;
     for (var i = 0; i < total; i++) qSrcWork[i] = floatToQ(src[i]);
-    var surgeCount = applyMoveToQBuffer(qSrcWork, qDstWork, N, r, c, player);
+    var surgeCount = applyMoveToQBuffer(qSrcWork, qDstWork, N, r, c, player, ruleMode);
     for (var j = 0; j < total; j++) dst[j] = qToFloat(qDstWork[j]);
     return surgeCount;
   }
@@ -209,37 +247,80 @@ const BoardRules = (function () {
     return Math.imul(previous ^ (cell + 1), 0x01000193) >>> 0;
   }
 
-  function createCanonicalState(size) {
+  function createCanonicalState(size, options = {}) {
     var N = (size === 6 || size === 8 || size === 10) ? size : 6;
     var cells = new Int32Array(N * N);
-    initQBuffer(cells, N);
+    var ruleMode = options.ruleMode === "fair" ? "fair" : "standard";
+    var seed = ruleMode === "fair" ? options.seed | 0 : 0;
+    var handicapCell = null;
+    if (ruleMode === "fair") {
+      var selected = isFairHandicapCell(N, options.handicapCell)
+        ? options.handicapCell : pickFairHandicapCell(N, seed);
+      handicapCell = {r:selected.r, c:selected.c};
+    }
+    var turn = ruleMode === "fair" ? 0 : 1;
+    initQBuffer(cells, N, handicapCell);
     return {
       version: CORE_PROTOCOL_VERSION,
       boardSize: N,
-      turn: 1,
+      ruleMode,
+      seed,
+      handicapCell,
+      turn,
       moveIndex: 0,
-      cells: Array.prototype.slice.call(cells),
+      cells: Array.from(cells),
       history: [],
-      hash: computeStateHash(cells, N, 1, 0)
+      hash: computeStateHash(cells, N, turn, 0, ruleMode, seed, handicapCell)
     };
+  }
+
+  function validateSnapshot(state) {
+    if (!state || ![6, 8, 10].includes(state.boardSize) ||
+        ![0, 1].includes(state.turn) ||
+        (state.ruleMode !== undefined && !["standard", "fair"].includes(state.ruleMode))) return false;
+    var {boardSize:N, cells, history, turn, moveIndex = 0, ruleMode, seed, handicapCell} = state;
+    if (!Array.isArray(cells) || cells.length !== N * N ||
+        !cells.every(v => Number.isInteger(v) && v >= -1 && v <= Q_SCALE)) return false;
+    if (!Number.isInteger(moveIndex) || moveIndex < 0 ||
+        (history != null && (!Array.isArray(history) || history.length !== moveIndex))) return false;
+    if (ruleMode === "fair") {
+      if (!state.hash || !Number.isInteger(seed) || seed !== (seed | 0) ||
+          !isFairHandicapCell(N, handicapCell) || cells[handicapCell.r * N + handicapCell.c] < 0) return false;
+    } else if (handicapCell != null || (seed != null && seed !== 0)) return false;
+    return !state.hash || state.hash === computeStateHash(cells, N, turn, moveIndex, ruleMode, seed, handicapCell);
+  }
+
+  // A board hash covers the ink, but the animation also consumes the move history.
+  function validateRoomBoard(board) {
+    if (!board?.hash || !validateSnapshot(board) || !Array.isArray(board.history)) return false;
+    var fair = board.ruleMode === "fair";
+    var maxMoves = board.boardSize ** 2 - (fair ? 5 : 4);
+    if (board.history.length > maxMoves || board.history.length !== board.moveIndex) return false;
+    var replay = replayCanonicalMoves(board.boardSize, board.history, board);
+    return replay.ok && replay.state.hash === board.hash &&
+      replay.state.cells.every((ink, i) => ink === board.cells[i]);
   }
 
   function applyCanonicalMove(state, r, c, player) {
     if (!state || !state.cells) return { ok: false, reason: "invalid_state" };
     var N = state.boardSize;
-    if (r < 0 || r >= N || c < 0 || c >= N) return { ok: false, reason: "out_of_bounds" };
-    var p = player === 1 ? 1 : 0;
-    if (p !== state.turn) return { ok: false, reason: "wrong_turn" };
+    if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= N || c < 0 || c >= N)
+      return { ok: false, reason: "out_of_bounds" };
+    var p = player;
+    if ((p !== 0 && p !== 1) || p !== state.turn) return { ok: false, reason: "wrong_turn" };
     var idx = r * N + c;
     if (state.cells[idx] >= 0) return { ok: false, reason: "cell_occupied" };
 
     var src = new Int32Array(state.cells);
     var dst = new Int32Array(N * N);
-    var surgeCount = applyMoveToQBuffer(src, dst, N, r, c, p);
+    var ruleMode = state.ruleMode ?? "standard";
+    var seed = state.seed ?? 0;
+    var handicapCell = state.handicapCell ?? null;
+    var surgeCount = applyMoveToQBuffer(src, dst, N, r, c, p, ruleMode);
     var nextMoveIndex = (state.moveIndex || 0) + 1;
     var nextTurn = 1 - p;
     var nextHistory = (state.history || []).concat([{ r: r, c: c, p: p }]);
-    var nextHash = computeStateHash(dst, N, nextTurn, nextMoveIndex);
+    var nextHash = computeStateHash(dst, N, nextTurn, nextMoveIndex, ruleMode, seed, handicapCell);
     return {
       ok: true,
       surgeCount: surgeCount,
@@ -247,6 +328,9 @@ const BoardRules = (function () {
       nextState: {
         version: CORE_PROTOCOL_VERSION,
         boardSize: N,
+        ruleMode,
+        seed,
+        handicapCell,
         turn: nextTurn,
         moveIndex: nextMoveIndex,
         cells: Array.prototype.slice.call(dst),
@@ -256,10 +340,11 @@ const BoardRules = (function () {
     };
   }
 
-  function replayCanonicalMoves(size, moves) {
-    var st = createCanonicalState(size);
+  function replayCanonicalMoves(size, moves, options) {
+    var st = createCanonicalState(size, options);
     for (var i = 0; i < moves.length; i++) {
       var m = moves[i];
+      if (!m) return { ok: false, failedAt: i, reason: "invalid_move" };
       var res = applyCanonicalMove(st, m.r, m.c, m.p);
       if (!res.ok) return { ok: false, failedAt: i, reason: res.reason };
       st = res.nextState;
@@ -276,6 +361,10 @@ const BoardRules = (function () {
     floatToQ,
     qToFloat,
     computeStateHash,
+    isFairHandicapCell,
+    pickFairHandicapCell,
+    validateSnapshot,
+    validateRoomBoard,
     initBoardBuffer,
     applyMoveToBuffer,
     computeBoardStats,

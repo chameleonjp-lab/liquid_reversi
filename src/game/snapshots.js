@@ -9,23 +9,22 @@
     return {
       version: BoardRules.CORE_PROTOCOL_VERSION,
       boardSize: N,
+      ruleMode: session.ruleMode,
+      seed: session.fairMatchSeed,
+      handicapCell: session.fairHandicapCell,
       turn: session.currentTurn,
       moveIndex: session.canonicalMoveLog.length,
       cells: Array.prototype.slice.call(qCells),
       history: session.canonicalMoveLog.slice(),
-      hash: BoardRules.computeStateHash(qCells, N, session.currentTurn, session.canonicalMoveLog.length)
+      hash: BoardRules.computeStateHash(qCells, N, session.currentTurn, session.canonicalMoveLog.length,
+        session.ruleMode, session.fairMatchSeed, session.fairHandicapCell)
     };
   }
 
   function syncFromNetworkState(snapshot) {
-    if (!snapshot || !snapshot.cells) return false;
+    if (!BoardRules.validateSnapshot(snapshot)) return false;
     var N = snapshot.boardSize;
-    if (N !== 6 && N !== 8 && N !== 10) return false;
-    if (snapshot.cells.length !== N * N) return false;
-
-    var qArr = new Int32Array(snapshot.cells);
-    var expectedHash = BoardRules.computeStateHash(qArr, N, snapshot.turn, snapshot.moveIndex || 0);
-    if (snapshot.hash && snapshot.hash !== expectedHash) return false;
+    var qArr = snapshot.cells;
 
     if (session.boardSize !== N) {
       session.boardSize = N;
@@ -39,7 +38,10 @@
     session.cellEnergy.fill(0.0);
     session.cellBounce.fill(0.0);
     session.cellMixProgress.fill(1.0);
-    session.currentTurn = snapshot.turn === 1 ? 1 : 0;
+    session.ruleMode = snapshot.ruleMode ?? "standard";
+    session.fairMatchSeed = snapshot.seed ?? 0;
+    session.fairHandicapCell = snapshot.handicapCell ? {...snapshot.handicapCell} : null;
+    session.currentTurn = snapshot.turn;
     session.canonicalMoveLog = Array.isArray(snapshot.history) ? snapshot.history.slice() : [];
 
     var stats = BoardRules.computeBoardStats(session.board, N);
