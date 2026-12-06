@@ -1,5 +1,5 @@
 """Two real browser engines. An optional local STUN endpoint only discovers addresses.
-Usage: python transports.py direct|relay game|clock|reconnect|loss
+Usage: python transports.py direct|relay game|fair|clock|reconnect|loss
 """
 import json
 import os
@@ -89,7 +89,8 @@ def connected(page):
         raise
 
 
-def game(a,b,direct,listed=False):
+def game(a,b,direct,listed=False,fair=False):
+    moves = 31 if fair else 32
     def check(n, host, guest):
         if n == 1:
             for page in (host,guest):
@@ -99,18 +100,18 @@ def game(a,b,direct,listed=False):
             if direct:
                 connected(host)
                 connected(guest)
-        if n == 32:
+        if n == moves:
             for page in (host,guest):
                 wire=page.evaluate("({receipts:wire.receipts, recv:wire.received, sent:wire.sent, sync:wire.sync, board:wire.board})")
-                assert wire["receipts"] == (list(range(2,33)) if direct else []),wire
+                assert wire["receipts"] == (list(range(2,moves+1)) if direct else []),wire
                 if direct:
-                    assert sorted(wire["recv"]+wire["sent"]) == list(range(1,32)),wire
+                    assert sorted(wire["recv"]+wire["sent"]) == list(range(1,moves)),wire
                     assert wire["sync"] == 0 and max(wire["board"]) == 1,wire
                 else:
                     assert not wire["recv"] and not wire["sent"],wire
-                    assert all(i in wire["board"] for i in range(33)),wire
-            print("Verified actual direct moves:" ,31 if direct else 0, "of 32",flush=True)
-    online.play(a,b,listed=listed,host_black=True,after_move=check)
+                    assert all(i in wire["board"] for i in range(moves+1)),wire
+            print("Verified actual direct moves:" ,moves-1 if direct else 0, "of", moves,flush=True)
+    online.play(a,b,listed=listed,host_black=True,after_move=check,fair=fair)
     if online.HOME.startswith("https://chameleonjp-lab.github.io/"):
         assert len(a.play_starts) == 1 and not b.play_starts
         assert a.play_starts[0]["p_game_slug"] == "liquid_reversi"
@@ -157,8 +158,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         c=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'),args=['--no-sandbox','--enable-unsafe-swiftshader','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
         w=pw.webkit.launch()
-        a=Browser(c,hold=scenario=='game')
-        b=Browser(w,relay=not direct and scenario!='game')
+        a=Browser(c,hold=scenario in ('game','fair'))
+        b=Browser(w,relay=not direct and scenario not in ('game','fair'))
         def check_route(*pages):
             for page in pages:
                 if direct:
@@ -166,10 +167,10 @@ if __name__ == "__main__":
                 else:
                     assert page.evaluate('wire.channels.length') == 0
 
-        if scenario=='game':
+        if scenario in ('game','fair'):
             # On public sites join only the room created by this test.
             use_list = not direct and not os.getenv("GAME_URL")
-            game(a,b,direct,listed=use_list)
+            game(a,b,direct,listed=use_list,fair=scenario=='fair')
         elif scenario=='loss':
             loss(a,b)
         elif scenario=='reconnect':

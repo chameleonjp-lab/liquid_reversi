@@ -73,7 +73,7 @@ const CpuOpponent = (function () {
     return adjOrCorner.length > 0 ? adjOrCorner : moves;
   }
 
-  function computeBestCpuMove(buf, N, aiPlayer, difficulty) {
+  function computeBestCpuMove(buf, N, aiPlayer, difficulty, ruleMode) {
     var candidates = getCandidateMoves(buf, N, aiPlayer);
     if (candidates.length === 0) return null;
     if (candidates.length === 1) return candidates[0];
@@ -81,7 +81,7 @@ const CpuOpponent = (function () {
     var nextBuf = aiBufPool[0];
     for (var i = 0; i < candidates.length; i++) {
       var m = candidates[i];
-      BoardRules.applyMoveToBuffer(buf, nextBuf, N, m.r, m.c, aiPlayer);
+      BoardRules.applyMoveToBuffer(buf, nextBuf, N, m.r, m.c, aiPlayer, ruleMode);
       m.score = evaluateBoard(nextBuf, N, aiPlayer);
     }
     candidates.sort(function (a, b) { return b.score - a.score; });
@@ -104,8 +104,8 @@ const CpuOpponent = (function () {
       var bestVal2 = -1e9;
       for (var j = 0; j < beam2; j++) {
         var mv = candidates[j];
-        BoardRules.applyMoveToBuffer(buf, aiBufPool[1], N, mv.r, mv.c, aiPlayer);
-        var val = alphaBeta(aiBufPool[1], N, depth2 - 1, -1e9, 1e9, 1 - aiPlayer, aiPlayer, 2, 10, Infinity);
+        BoardRules.applyMoveToBuffer(buf, aiBufPool[1], N, mv.r, mv.c, aiPlayer, ruleMode);
+        var val = alphaBeta(aiBufPool[1], N, depth2 - 1, -1e9, 1e9, 1 - aiPlayer, aiPlayer, 2, 10, Infinity, ruleMode);
         if (val > bestVal2) {
           bestVal2 = val;
           bestMove2 = mv;
@@ -133,8 +133,8 @@ const CpuOpponent = (function () {
           break;
         }
         var cm = candidates[idx];
-        BoardRules.applyMoveToBuffer(buf, aiBufPool[1], N, cm.r, cm.c, aiPlayer);
-        var sc = alphaBeta(aiBufPool[1], N, depth - 1, alpha, beta, 1 - aiPlayer, aiPlayer, 2, remaining <= 8 ? 100 : 8, deadline);
+        BoardRules.applyMoveToBuffer(buf, aiBufPool[1], N, cm.r, cm.c, aiPlayer, ruleMode);
+        var sc = alphaBeta(aiBufPool[1], N, depth - 1, alpha, beta, 1 - aiPlayer, aiPlayer, 2, remaining <= 8 ? 100 : 8, deadline, ruleMode);
         if (sc === null) {
           timedOut = true;
           break;
@@ -161,7 +161,7 @@ const CpuOpponent = (function () {
     return bestOverall;
   }
 
-  function alphaBeta(buf, N, depth, alpha, beta, turnPlayer, aiPlayer, poolIdx, innerBeam, deadline) {
+  function alphaBeta(buf, N, depth, alpha, beta, turnPlayer, aiPlayer, poolIdx, innerBeam, deadline, ruleMode) {
     if (performance.now() > deadline) return null;
     var stats = BoardRules.computeBoardStats(buf, N);
     if (depth <= 0 || stats.remaining === 0) {
@@ -175,7 +175,7 @@ const CpuOpponent = (function () {
     // Quick move ordering
     if (moves.length > innerBeam) {
       for (var i = 0; i < moves.length; i++) {
-        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[i].r, moves[i].c, turnPlayer);
+        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[i].r, moves[i].c, turnPlayer, ruleMode);
         moves[i].score = evaluateBoard(childBuf, N, aiPlayer);
       }
       moves.sort(function (a, b) {
@@ -187,8 +187,8 @@ const CpuOpponent = (function () {
     if (maximizing) {
       var value = -1e9;
       for (var k = 0; k < limit; k++) {
-        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[k].r, moves[k].c, turnPlayer);
-        var res = alphaBeta(childBuf, N, depth - 1, alpha, beta, 1 - turnPlayer, aiPlayer, poolIdx + 1, innerBeam, deadline);
+        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[k].r, moves[k].c, turnPlayer, ruleMode);
+        var res = alphaBeta(childBuf, N, depth - 1, alpha, beta, 1 - turnPlayer, aiPlayer, poolIdx + 1, innerBeam, deadline, ruleMode);
         if (res === null) return null;
         if (res > value) value = res;
         if (value > alpha) alpha = value;
@@ -198,8 +198,8 @@ const CpuOpponent = (function () {
     } else {
       var valueMin = 1e9;
       for (var k2 = 0; k2 < limit; k2++) {
-        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[k2].r, moves[k2].c, turnPlayer);
-        var res2 = alphaBeta(childBuf, N, depth - 1, alpha, beta, 1 - turnPlayer, aiPlayer, poolIdx + 1, innerBeam, deadline);
+        BoardRules.applyMoveToBuffer(buf, childBuf, N, moves[k2].r, moves[k2].c, turnPlayer, ruleMode);
+        var res2 = alphaBeta(childBuf, N, depth - 1, alpha, beta, 1 - turnPlayer, aiPlayer, poolIdx + 1, innerBeam, deadline, ruleMode);
         if (res2 === null) return null;
         if (res2 < valueMin) valueMin = res2;
         if (valueMin < beta) beta = valueMin;

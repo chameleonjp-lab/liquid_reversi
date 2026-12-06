@@ -56,9 +56,7 @@ const Language = (function () {
       refreshRandomIdBtn: "refreshId",
       onlineColorTitle: "onlinePickColorTitle",
       onlinePickBlackLabel: "blackInk",
-      onlinePickBlackSub: "firstMove",
       onlinePickWhiteLabel: "whiteInk",
-      onlinePickWhiteSub: "secondMove",
       onlineCancelColorBtn: "backHome",
       onlineWaitTitle: "onlineWaitTitle",
       onlineWaitSub: "onlineWaitSub",
@@ -69,10 +67,12 @@ const Language = (function () {
       diffLabel3: "diff3",
       secColor: "secColor",
       colorBlackTitle: "blackInk",
-      colorBlackSub: "firstMove",
       colorWhiteTitle: "whiteInk",
-      colorWhiteSub: "secondMove",
       startGameBtn: "startGame",
+      standardRuleBtn: "standardRule",
+      fairRuleBtn: "fairRule",
+      onlineFairRuleLabel: "onlineFairRule",
+      onlineWaitRule: "fairRule",
       homeRulesBtn: "viewRules",
       otherGamesBtn: "otherGames",
       stayRoomBtn: "stayRoom",
@@ -100,6 +100,8 @@ const Language = (function () {
       if (el) el.textContent = t(map[id]);
     }
 
+    document.getElementById("homeRuleChoices").setAttribute("aria-label", t("ruleSelection"));
+
     var roomInputEl = document.getElementById("roomIdInput");
     if (roomInputEl) roomInputEl.placeholder = t("roomIdPlaceholder");
 
@@ -107,7 +109,7 @@ const Language = (function () {
     var rulesList = document.getElementById("rulesList");
     if (rulesList) {
       rulesList.innerHTML = "";
-      var items = t("rules");
+      var items = [...t("rules"), [t("fairRule") + "　", t("fairRuleHelp")]];
       if (Array.isArray(items)) {
         for (var i = 0; i < items.length; i++) {
           var li = document.createElement("li");
@@ -126,6 +128,8 @@ const Language = (function () {
       lBtns[j].classList.toggle("liquid-pill-active", lBtns[j].getAttribute("data-lang") === currentLang);
     }
 
+    GameUI.refreshHomeSelections();
+    OnlineRoom.refreshRuleLabels();
     GameUI.updateHud();
     var waitIdEl = document.getElementById("onlineWaitRoomId");
     if (waitIdEl) waitIdEl.textContent = t("onlineRoomIdLine", { id: session.onlineRoomId || "0000" });

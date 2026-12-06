@@ -35,6 +35,15 @@
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
 
+@media (orientation: portrait) and (max-height: 740px) {
+  #homeScreen > #langBtn {
+    z-index: 1;
+  }
+  .home-scroll {
+    margin-top: -24px;
+  }
+}
+
 .home-controls {
   position: relative;
   flex: none;
@@ -112,6 +121,13 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+}
+#homeRuleChoices .opt-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#homeRuleChoices .opt-btn {
+  min-height: 44px;
+  text-wrap: balance;
 }
 #homeScreen .game-btn:not(.liquid-pill-active, .liquid-ink-black-active, .liquid-ink-white-active, .start-btn) {
   border-color: transparent;
@@ -224,6 +240,26 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   border-radius: 14px;
+}
+.fair-room-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding-inline: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+.fair-room-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #34d399;
+}
+.fair-room-option + .online-row {
+  margin-top: 0;
 }
 .online-row {
   display: grid;

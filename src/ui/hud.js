@@ -54,12 +54,22 @@ const GameUI = (function () {
         colBtns[c].classList.add(col === 1 ? "liquid-ink-black-active" : "liquid-ink-white-active");
       }
     }
+    for (const button of document.querySelectorAll("[data-rule]")) {
+      const active = button.dataset.rule === session.homeRuleMode;
+      button.classList.toggle("liquid-pill-active", active);
+      button.setAttribute("aria-pressed", active);
+    }
+    const fair = session.homeRuleMode === "fair";
+    document.getElementById("colorBlackSub").textContent = Language.t(fair ? "fairBlackOrder" : "firstMove");
+    document.getElementById("colorWhiteSub").textContent = Language.t(fair ? "fairWhiteOrder" : "secondMove");
+
     var isCpu = session.gameMode === "cpu";
     var isOnline = session.gameMode === "online";
     document.getElementById("cpuDiffSection").style.display = isCpu ? "block" : "none";
     document.getElementById("playerColorSection").style.display = isOnline ? "none" : "block";
     var onlineSec = document.getElementById("onlineSection");
     if (onlineSec) onlineSec.style.display = isOnline ? "block" : "none";
+    document.getElementById("homeRuleChoices").hidden = isOnline;
     var startBtnEl = document.getElementById("startGameBtn");
     if (startBtnEl) startBtnEl.style.display = isOnline ? "none" : "block";
     if (!isOnline) {
@@ -75,7 +85,10 @@ const GameUI = (function () {
     document.getElementById("blackPctText").textContent = Language.t("blackShort") + " " + fmt.bStr + "%";
     document.getElementById("whitePctText").textContent = Language.t("whiteShort") + " " + fmt.wStr + "%";
     document.getElementById("blackRatioBar").style.width = stats.blackPct.toFixed(2) + "%";
-    document.getElementById("remainingText").textContent = Language.t("remaining", { n: stats.remaining });
+    const quietFinish = session.ruleMode === "fair" && stats.remaining === 1 &&
+      [STATE.PLAYING, STATE.ANIMATING, STATE.PAUSED].includes(session.gameState);
+    document.getElementById("remainingText").textContent = quietFinish ?
+      Language.t("fairFinalMove") : Language.t("remaining", { n: stats.remaining });
 
     var turnDot = document.getElementById("turnDot");
     var turnText = document.getElementById("turnText");

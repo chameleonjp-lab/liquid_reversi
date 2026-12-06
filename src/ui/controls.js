@@ -112,7 +112,13 @@ const Controls = (function () {
       });
     }
 
-    document.getElementById("startGameBtn").addEventListener("click", Match.startGame);
+    for (const button of document.querySelectorAll("[data-rule]")) {
+      button.addEventListener("click", () => {
+        session.homeRuleMode = button.dataset.rule;
+        GameUI.refreshHomeSelections();
+      });
+    }
+    document.getElementById("startGameBtn").addEventListener("click", () => Match.startGame());
 
     OnlineRoom.bind();
     document.getElementById("homeRulesBtn").addEventListener("click", function () {
