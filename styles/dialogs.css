@@ -12,6 +12,9 @@
   padding: 18px;
   pointer-events: auto;
 }
+#gameViewport > .modal-backdrop {
+  position: absolute;
+}
 .modal-backdrop.visible {
   display: flex;
 }
@@ -23,7 +26,7 @@
   border-radius: 22px;
   padding: 20px 18px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-  max-height: 84dvh;
+  max-height: min(100%, 84dvh);
   overflow-y: auto;
 }
 .modal-title {
@@ -142,7 +145,7 @@
   background: rgba(30, 76, 60, 0.80);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  max-height: 46dvh;
+  max-height: 53%;
   animation: resultCardSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 #resultModal .modal-title {

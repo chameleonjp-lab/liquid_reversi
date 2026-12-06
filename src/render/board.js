@@ -5,6 +5,10 @@ const BoardView = (function () {
   // 3D Scene, Melting Pedestal, Analytic 2.5D Metaball Fluid
   // =========================================================
   var scene, camera, renderer;
+  const gameViewport = document.getElementById("gameViewport");
+  const boardArea = document.getElementById("boardArea");
+  let viewportWidth = 1;
+  let viewportHeight = 1;
   var boardGroup;
   var pedestalMat, spillMat, fluidMat;
   var boardDataArray = new Uint8Array(10 * 10 * 4);
@@ -134,10 +138,9 @@ const BoardView = (function () {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06130d);
 
-    camera = new THREE.PerspectiveCamera(38, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
+    camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -203,14 +206,14 @@ const BoardView = (function () {
     }, true);
     renderer.domElement.addEventListener("pointerdown", e => {
       if (e.pointerType !== "touch") return onCanvasPointerDown(e);
-      if (e.isPrimary) boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY};
+      if (e.isPrimary) boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY, cell:cellAtPointer(e)};
     });
     renderer.domElement.addEventListener("pointercancel", () => { boardTap = null; });
     renderer.domElement.addEventListener("pointerup", e => {
       const tap = boardTap;
       boardTap = null;
       if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12)
-        onCanvasPointerDown(e);
+        onCanvasPointerDown(e, tap.cell);
     });
     renderer.domElement.addEventListener("pointermove", onCanvasPointerMove);
     renderer.domElement.addEventListener("pointerleave", function () {
@@ -219,7 +222,16 @@ const BoardView = (function () {
     });
     threeReady = true;
     rebuildBoardMeshes(session.boardSize);
-    updateCameraTarget(true);
+    resizeBoard();
+
+    const visibleViewport = window.visualViewport;
+    visibleViewport?.addEventListener("resize", resizeBoard);
+    visibleViewport?.addEventListener("scroll", resizeBoard);
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => {
+        if (!session.homeActive && session.gameState !== STATE.GAMEOVER) updateCameraTarget(true);
+      }).observe(boardArea);
+    }
     return true;
   }
 
@@ -336,13 +348,12 @@ const BoardView = (function () {
 
   function updateCameraTarget(immediate) {
     if (!camera) return;
-    var w = Math.max(1, window.innerWidth);
-    var h = Math.max(1, window.innerHeight);
-    var aspect = w / h;
+    var aspect = viewportWidth / viewportHeight;
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
     if (session.gameState === STATE.GAMEOVER) {
+      camera.clearViewOffset();
       var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
       var resultSpan = session.boardSize + 1.55;
       var rDistH = (resultSpan * 0.56) / Math.tan(hFovRad * 0.5);
@@ -353,13 +364,23 @@ const BoardView = (function () {
       camTargetPos.set(0, resDist, zShift + 0.01);
       camTargetLookAt.set(0, 0, zShift);
     } else {
-      setPlayCameraTarget(camTargetPos, camTargetLookAt, vFovRad, hFovRad);
+      const areaWidth = Math.max(1, boardArea.clientWidth);
+      const areaHeight = Math.max(1, boardArea.clientHeight);
+      const centerX = boardArea.offsetLeft + areaWidth * 0.5;
+      const centerY = boardArea.offsetTop + areaHeight * 0.5;
+      // Fit inside the space between the HUD and notices while drawing the backdrop full-screen.
+      const boardFov = 2 * Math.atan(Math.tan(vFovRad * 0.5) * areaHeight / viewportHeight);
+      const boardHorizontalFov = 2 * Math.atan(Math.tan(hFovRad * 0.5) * areaWidth / viewportWidth);
+      camera.setViewOffset(viewportWidth, viewportHeight, viewportWidth * 0.5 - centerX, viewportHeight * 0.5 - centerY,
+        viewportWidth, viewportHeight);
+      setPlayCameraTarget(camTargetPos, camTargetLookAt, boardFov, boardHorizontalFov);
     }
     if (immediate) {
       camCurrentPos.copy(camTargetPos);
       camCurrentLookAt.copy(camTargetLookAt);
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
+      camera.updateMatrixWorld(true);
     }
   }
 
@@ -381,6 +402,7 @@ const BoardView = (function () {
     if (!threeReady || !fluidMat || renderer.getContext().isContextLost()) return false;
 
     const shareCamera = camera.clone();
+    shareCamera.clearViewOffset();
     const lookAt = new THREE.Vector3();
     const fov = THREE.MathUtils.degToRad(shareCamera.fov);
     setPlayCameraTarget(shareCamera.position, lookAt, fov, fov);
@@ -513,8 +535,17 @@ const BoardView = (function () {
     var N = session.boardSize;
     var total = N * N;
     ensureLabelPool(total);
-    var w = window.innerWidth;
-    var h = window.innerHeight;
+    var w = viewportWidth;
+    var h = viewportHeight;
+
+    // The back row has the smallest cell spacing in the oblique view.
+    const back = (1 - N) * 0.5;
+    projVec.set(0, 0.2, back).project(camera);
+    const startX = projVec.x, startY = projVec.y;
+    const cellWidth = (projVec.set(1, 0.2, back).project(camera).x - startX) * w * 0.5;
+    const cellHeight = (startY - projVec.set(0, 0.2, back + 1).project(camera).y) * h * 0.5;
+    const fontSize = Math.max(1, Math.min(11, (cellWidth - 3) / 3.3, (cellHeight - 3) / 1.4));
+    labelsContainer.style.fontSize = fontSize.toFixed(1) + "px";
 
     for (var i = 0; i < labelPool.length; i++) {
       var el = labelPool[i];
@@ -545,6 +576,18 @@ const BoardView = (function () {
   // =========================================================
   // Input Handling
   // =========================================================
+  function cellAtPointer(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    ndcVec.set((e.clientX - rect.left) / rect.width * 2 - 1,
+      1 - (e.clientY - rect.top) / rect.height * 2);
+    raycaster.setFromCamera(ndcVec, camera);
+    if (!raycaster.ray.intersectPlane(planeY0, hitVec)) return -1;
+    const n = session.boardSize;
+    const col = Math.floor(hitVec.x + n / 2), row = Math.floor(hitVec.z + n / 2);
+    return row >= 0 && row < n && col >= 0 && col < n ? row * n + col : -1;
+  }
+
   function onCanvasPointerMove(e) {
     if (!hoverRingMesh || !renderer || !camera || !raycaster) return;
     if (e.pointerType === "touch") {
@@ -565,20 +608,10 @@ const BoardView = (function () {
       renderer.domElement.style.cursor = "default";
       return;
     }
-    var rect = renderer.domElement.getBoundingClientRect();
-    var ndcX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    var ndcY = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
-    ndcVec.set(ndcX, ndcY);
-    raycaster.setFromCamera(ndcVec, camera);
-    if (!raycaster.ray.intersectPlane(planeY0, hitVec)) {
-      hoverRingMesh.visible = false;
-      renderer.domElement.style.cursor = "default";
-      return;
-    }
-    var N = session.boardSize;
-    var c = Math.floor(hitVec.x + N * 0.5);
-    var r = Math.floor(hitVec.z + N * 0.5);
-    if (r >= 0 && r < N && c >= 0 && c < N && session.board[r * N + c] < 0.0) {
+    const cell = cellAtPointer(e);
+    if (cell >= 0 && session.board[cell] < 0) {
+      const N = session.boardSize;
+      const c = cell % N, r = Math.floor(cell / N);
       hoverRingMesh.position.set((c + 0.5) - N * 0.5, 0.04, (r + 0.5) - N * 0.5);
       hoverRingMesh.material.color.setHex(session.currentTurn === 1 ? 0x34d399 : 0xf8fafc);
       hoverRingMesh.visible = true;
@@ -589,7 +622,7 @@ const BoardView = (function () {
     }
   }
 
-  function onCanvasPointerDown(e) {
+  function onCanvasPointerDown(e, startCell) {
     if (session.rulesOpen || session.langModalOpen) return;
     if (session.gameState === STATE.RESULT_WAIT) {
       Results.showResultModal();
@@ -598,20 +631,12 @@ const BoardView = (function () {
     if (session.gameState !== STATE.PLAYING) return;
     if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) return;
 
-    var rect = renderer.domElement.getBoundingClientRect();
-    var ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    var ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    ndcVec.set(ndcX, ndcY);
-    raycaster.setFromCamera(ndcVec, camera);
-    if (!raycaster.ray.intersectPlane(planeY0, hitVec)) return;
-
-    var N = session.boardSize;
-    var c = Math.floor(hitVec.x + N * 0.5);
-    var r = Math.floor(hitVec.z + N * 0.5);
-    if (r >= 0 && r < N && c >= 0 && c < N && session.board[r * N + c] < 0.0) {
-      if (session.gameMode === "online") OnlineRoom.move(r, c);
-      else Match.executeMove(r, c, session.currentTurn, session.gameSessionId);
-    }
+    const cell = cellAtPointer(e);
+    if (cell < 0 || session.board[cell] >= 0) return;
+    if (startCell !== undefined && startCell !== cell) return;
+    const row = Math.floor(cell / session.boardSize), col = cell % session.boardSize;
+    if (session.gameMode === "online") OnlineRoom.move(row, col);
+    else Match.executeMove(row, col, session.currentTurn, session.gameSessionId);
   }
 
   // =========================================================
@@ -757,11 +782,29 @@ const BoardView = (function () {
   }
 
   function resizeBoard() {
-    if (camera && renderer) {
-      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      updateCameraTarget(true);
+    if (!camera || !renderer) return;
+
+    const viewport = window.visualViewport;
+    if (viewport?.width > 0 && viewport.height > 0) {
+      gameViewport.style.left = viewport.pageLeft + "px";
+      gameViewport.style.top = viewport.pageTop + "px";
+      gameViewport.style.width = viewport.width + "px";
+      gameViewport.style.height = viewport.height + "px";
+    }
+    const rect = gameViewport.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    gameViewport.classList.toggle("short-landscape", width >= 540 && height <= 500 && width >= height * 1.4);
+    if (width !== viewportWidth || height !== viewportHeight) {
+      viewportWidth = width;
+      viewportHeight = height;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+    }
+    updateCameraTarget(true);
+    if (session.gameState === STATE.PAUSED) {
+      renderer.render(scene, camera);
+      updateCellLabels();
     }
   }
 

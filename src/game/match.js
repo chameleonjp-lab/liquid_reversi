@@ -65,8 +65,8 @@ const Match = (function () {
     document.getElementById("resultModal").classList.remove("visible");
 
     BoardView.syncDataTexture();
-    BoardView.updateCameraTarget(false);
     GameUI.updateHud();
+    BoardView.updateCameraTarget(true);
     GameUI.updateCanvasInteractivity();
 
     if (session.gameMode !== "online") LabPlayCount.record();

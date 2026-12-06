@@ -27,6 +27,19 @@ def cell(page, row, col):
     }""", [row, col])
 
 
+def wait_top_view(page):
+    # The near and far rows have the same width once the overhead camera settles.
+    page.wait_for_function("""() => {
+        const labels = document.querySelectorAll('.cell-label');
+        const n = session.boardSize, i = (n / 2 - 1) * (n + 1);
+        const cells = [i, i + 1, i + n, i + n + 1].map(index => labels[index]);
+        if (!session.isTopDownView || !cells.every(el => el?.offsetWidth)) return false;
+        // Use each label's projected center before WebKit rounds its transformed badge edges.
+        const [a, b, c, d] = cells.map(el => parseFloat(el.style.left));
+        return Math.abs((b - a) - (d - c)) < 0.15;
+    }""", timeout=25000)
+
+
 def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=False):
     contexts = [b.new_context(viewport={"width":402, "height":700}, locale="ja-JP")
                 for b in (host_browser, guest_browser)]
@@ -61,10 +74,7 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=
         p.locator("#viewToggleBtn").click()
     print("Joined by", "list" if listed else "code", "host black =", host_black, flush=True)
     for p in pages:
-        # Wait for the overhead camera to settle before the first board tap.
-        p.wait_for_function("""() => { const l=document.querySelectorAll('.cell-label');
-        const a=l[14]?.getBoundingClientRect(), b=l[20]?.getBoundingClientRect();
-        return a?.width && b?.width && Math.abs((a.y+b.y+a.height/2+b.height/2)/2-innerHeight/2)<1.5; }""", timeout=25000)
+        wait_top_view(p)
     black, white = (host, guest) if host_black else (guest, host)
     opening = host.evaluate(STATE)
     assert opening == guest.evaluate(STATE)
