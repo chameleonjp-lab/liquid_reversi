@@ -121,7 +121,7 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
   #resultModal .modal-box {
-    max-height: 56dvh;
+    max-height: 62%;
     padding: 10px 14px;
   }
   #resultModal .score-box {

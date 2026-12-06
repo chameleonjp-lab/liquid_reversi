@@ -11,7 +11,7 @@
 }
 #boardArea {
   flex: 1;
-  min-height: 0;
+  min-height: min(36%, 180px);
   margin-block: 8px;
 }
 
@@ -42,9 +42,9 @@
 .cell-label {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 11px;
+  font-size: inherit;
   font-weight: 800;
-  padding: 2px 5px;
+  padding: .15em .2em;
   border-radius: 999px;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -66,15 +66,18 @@
 /* Game HUD */
 #gameHud {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   z-index: 40;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     6px max(12px, env(safe-area-inset-left));
   display: none;
   flex-direction: column;
   gap: 8px;
-  pointer-events: none;
+  pointer-events: auto;
 }
+#gameHud > * { flex-shrink: 0; }
 #gameHud.visible {
   display: flex;
   opacity: 1;
@@ -352,4 +355,37 @@
 @keyframes last-five-warning { 65%, 90% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   #turnWarningFrame, #onlineTurnClock.critical strong { animation: none; }
+}
+
+/* A short landscape viewport leaves more room for the board beside the controls. */
+#gameViewport.short-landscape {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.short-landscape #gameHud {
+  grid-area: 1 / 1;
+  align-self: start;
+  max-height: 100%;
+  padding: 6px;
+  gap: 4px;
+}
+.short-landscape .hud-row {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.short-landscape .hud-group { gap: 3px; }
+.short-landscape .hud-btn { padding: 6px 8px; }
+.short-landscape .hud-status { padding: 7px 10px; gap: 4px; }
+.short-landscape #onlineConnectionNote { margin: 0; }
+.short-landscape #boardArea { grid-area: 1 / 2 / 4 / 3; margin: 8px; }
+.short-landscape #reconnectPanel { grid-area: 2 / 1; }
+.short-landscape #resultWaitBanner { grid-area: 3 / 1; }
+.short-landscape #reconnectPanel,
+.short-landscape #resultWaitBanner {
+  justify-self: center;
+  padding: 5px 10px;
+  margin-bottom: 4px;
 }

@@ -33,17 +33,28 @@ FIND_BOARD = """() => {
 
 BOARD_FITS = """() => {
     if (!window.boardCamera) return false;
-    const viewport = visualViewport;
-    const hud = document.querySelector('#gameHud').getBoundingClientRect();
-    const bottom = Math.min(viewport.pageTop + viewport.height,
-        ...Array.from(document.querySelectorAll('#reconnectPanel, #resultWaitBanner'))
-            .filter(el => el.offsetHeight).map(el => el.getBoundingClientRect().top));
+    const {width, height, pageTop, pageLeft} = visualViewport;
+    const area = document.querySelector('#boardArea').getBoundingClientRect();
     const half = session.boardSize / 2;
-    return [-half, half].every(x => [-half, half].every(z => {
+    if (area.width < 1 || area.height < 1) return false;
+    const xs = [], ys = [];
+    for (const x of [-half, half]) for (const z of [-half, half]) {
         const [px, py] = boardPoint(x, z);
-        return px >= viewport.pageLeft + 2 && px <= viewport.pageLeft + viewport.width - 2 &&
-            py >= hud.bottom + 2 && py <= bottom - 2;
-    }));
+        const depth = new THREE.Vector3(x, 0, z).project(boardCamera).z;
+        if (Math.abs(depth) >= 1 || px < Math.max(area.left, pageLeft) ||
+            px > Math.min(area.right, pageLeft + width) || py < Math.max(area.top, pageTop) ||
+            py > Math.min(area.bottom, pageTop + height)) return false;
+        xs.push(px);
+        ys.push(py);
+    }
+    const boardLeft = Math.min(...xs), boardRight = Math.max(...xs);
+    const boardTop = Math.min(...ys), boardBottom = Math.max(...ys);
+    for (const panel of document.querySelectorAll('#gameHud, #reconnectPanel, #resultWaitBanner')) {
+        const r = panel.getBoundingClientRect();
+        if (r.width && r.height && r.left < boardRight && r.right > boardLeft &&
+            r.top < boardBottom && r.bottom > boardTop) return false;
+    }
+    return true;
 }"""
 
 
@@ -84,11 +95,29 @@ def check(browser):
             setVisibleArea({width: 380, height: 420, pageLeft: 11, pageTop: 56}, 'scroll');
         }""")
         page.wait_for_function(BOARD_FITS, timeout=5000)
+        page.evaluate("setVisibleArea({width: 320, height: 310, pageLeft: 20, pageTop: 56})")
+        page.wait_for_function(BOARD_FITS, timeout=5000)
         page.evaluate("""async () => {
+            setVisibleArea({width: 380, height: 420, pageLeft: 11, pageTop: 56});
             document.querySelector('#reconnectPanel').hidden = true;
             document.querySelector('#onlineConnectionNote').classList.remove('visible');
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         }""")
+
+        # Moving the board by one row while a finger is down must not select a different cell.
+        page.evaluate("""() => {
+            const half = session.boardSize / 2;
+            const [x, y] = boardPoint(0.5 - half, 2.5 - half);
+            const rowHeight = boardPoint(0.5 - half, 3.5 - half)[1] - y;
+            const canvas = document.querySelector('#canvas-container canvas');
+            const touch = {pointerId: 7, pointerType: 'touch', isPrimary: true,
+                bubbles: true, clientX: x, clientY: y};
+            canvas.dispatchEvent(new PointerEvent('pointerdown', touch));
+            setVisibleArea({width: 380, height: 420, pageLeft: 11, pageTop: 56 + rowHeight}, 'scroll');
+            canvas.dispatchEvent(new PointerEvent('pointerup', touch));
+        }""")
+        assert page.evaluate("session.gameState === STATE.PLAYING")
+        assert page.evaluate(STATE)["moveIndex"] == 0
 
         # The projected top row must respond to a touch after the visible area moves.
         page.touchscreen.tap(*page.evaluate("boardPoint(0.5 - session.boardSize / 2, 0.5 - session.boardSize / 2)"))
@@ -99,8 +128,35 @@ def check(browser):
         page.set_viewport_size({"width": 874, "height": 402})
         page.wait_for_function("document.querySelector('#canvas-container canvas').clientWidth === 874")
         page.wait_for_function(BOARD_FITS, timeout=5000)
+        # The browser toolbar reduces only the visible height. Both notices use the sidebar.
+        page.evaluate("""() => {
+            setVisibleArea({width: 830, height: 245, pageLeft: 14, pageTop: 36});
+            document.querySelector('#onlineConnectionNote').classList.add('visible');
+            document.querySelector('#reconnectPanel').hidden = false;
+            document.querySelector('#reconnectSeconds').textContent = '残り58秒';
+        }""")
+        page.wait_for_function(BOARD_FITS, timeout=5000)
+        page.wait_for_function("""() => {
+            const n = session.boardSize;
+            const i = (n / 2 - 1) * (n + 1);
+            const labels = document.querySelectorAll('.cell-label');
+            const a = labels[i].getBoundingClientRect(), b = labels[i+1].getBoundingClientRect();
+            return a.width > 0 && a.right < b.left &&
+                boardPoint(n/2, 0)[0] - boardPoint(-n/2, 0)[0] > 100;
+        }""")
+        page.evaluate("""() => {
+            document.querySelector('#reconnectPanel').hidden = true;
+            document.querySelector('#onlineConnectionNote').classList.remove('visible');
+        }""")
         corner = "session.boardSize / 2 - 0.5"
         page.touchscreen.tap(*page.evaluate(f"boardPoint({corner}, {corner})"))
         wait_board(page, 2)
         assert page.evaluate(STATE)["history"][1] == {"r": size - 1, "c": size - 1, "p": 0}
+        page.set_viewport_size({"width": 402, "height": 700})
+        page.evaluate("setVisibleArea({width: 380, height: 340, pageLeft: 10, pageTop: 12})")
+        page.locator('#pauseBtn').tap()
+        box = page.locator('#pauseModal .modal-box').bounding_box()
+        assert 12 <= box["y"] and box["y"] + box["height"] <= 352, box
+        page.locator('#resumeBtn').tap()
+        page.wait_for_function(BOARD_FITS)
     context.close()

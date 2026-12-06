@@ -32,11 +32,11 @@ def wait_top_view(page):
     page.wait_for_function("""() => {
         const labels = document.querySelectorAll('.cell-label');
         const n = session.boardSize, i = (n / 2 - 1) * (n + 1);
-        const [a, b, c, d] = [i, i + 1, i + n, i + n + 1]
-            .map(index => labels[index]?.getBoundingClientRect());
-        const center = box => box.x + box.width / 2;
-        return a?.width && b?.width && c?.width && d?.width &&
-            Math.abs((center(b) - center(a)) - (center(d) - center(c))) < 0.15;
+        const cells = [i, i + 1, i + n, i + n + 1].map(index => labels[index]);
+        if (!session.isTopDownView || !cells.every(el => el?.offsetWidth)) return false;
+        // Use each label's projected center before WebKit rounds its transformed badge edges.
+        const [a, b, c, d] = cells.map(el => parseFloat(el.style.left));
+        return Math.abs((b - a) - (d - c)) < 0.15;
     }""", timeout=25000)
 
 
