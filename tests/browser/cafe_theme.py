@@ -65,7 +65,7 @@ def check_offline(browser):
         home = page.locator("#cafeEmblemCanvas")
         backing_fits = """id => {
           const c = document.getElementById(id);
-          return c.width === Math.round(c.getBoundingClientRect().width * 2) && c.height === c.width;
+          return c.width === Math.round(parseFloat(getComputedStyle(c).width) * 2) && c.height === c.width;
         }"""
         page.wait_for_function(backing_fits, arg="cafeEmblemCanvas")
         before = home.evaluate("canvas => canvas.toDataURL()")

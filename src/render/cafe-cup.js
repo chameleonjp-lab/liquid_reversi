@@ -16,10 +16,15 @@ const CafeCup = (() => {
 
   // Compact layouts change the CSS size. Keep the bitmap at two pixels per
   // displayed pixel, including when reduced motion holds a single frame.
-  function resizeCup(canvas) {
-    const width = Math.round(canvas.getBoundingClientRect().width * 2);
-    if (!width || (width === canvas.width && width === canvas.height)) return;
+  const observesSize = typeof ResizeObserver === "function";
+  function fitBitmap(canvas, cssWidth = parseFloat(getComputedStyle(canvas).width)) {
+    const width = Math.round(cssWidth * 2);
+    if (!width || (width === canvas.width && width === canvas.height)) return false;
     canvas.width = canvas.height = width;
+    return true;
+  }
+  function resizeCup(canvas, cssWidth) {
+    if (!fitBitmap(canvas, cssWidth)) return;
     if (canvas === home.canvas) {
       lastHomeFrame = -1;
       renderHome();
@@ -27,9 +32,9 @@ const CafeCup = (() => {
       drawCup(result, resultTime, resultRatio, resultSource);
     }
   }
-  if (typeof ResizeObserver === "function") {
+  if (observesSize) {
     const observer = new ResizeObserver(entries => {
-      for (const entry of entries) resizeCup(entry.target);
+      for (const entry of entries) resizeCup(entry.target, entry.contentRect.width);
     });
     observer.observe(home.canvas);
     observer.observe(result.canvas);
@@ -267,6 +272,7 @@ const CafeCup = (() => {
   }
 
   function renderHome() {
+    if (!observesSize && fitBitmap(home.canvas)) lastHomeFrame = -1;
     const time = reducedMotion.matches ? 0 : HomeFluid.getHomeTimeSec();
     const frame = Math.floor(time * 30);
     if (frame === lastHomeFrame) return;
@@ -277,6 +283,7 @@ const CafeCup = (() => {
   }
 
   function renderResult(time, ratio, source) {
+    if (!observesSize) fitBitmap(result.canvas);
     resultTime = reducedMotion.matches ? 0 : time;
     resultRatio = ratio;
     resultSource = source;
