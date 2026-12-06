@@ -40,7 +40,7 @@ def wait_top_view(page):
     }""", timeout=25000)
 
 
-def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=False):
+def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=False, before_close=None):
     contexts = [b.new_context(viewport={"width":402, "height":700}, locale="ja-JP")
                 for b in (host_browser, guest_browser)]
     host, guest = pages = [c.new_page() for c in contexts]
@@ -109,8 +109,12 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=
     assert scores[0] == scores[1]
     assert not errors, errors
     print("Finished", len(indices), "moves on both screens:", scores[0], flush=True)
-    for c in contexts:
-        c.close()
+    try:
+        if before_close:
+            before_close(host, guest)
+    finally:
+        for c in contexts:
+            c.close()
 
 
 if __name__ == "__main__":

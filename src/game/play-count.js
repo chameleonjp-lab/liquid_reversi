@@ -77,7 +77,10 @@ const LabPlayCount = (() => {
       visibleOnDisk.clear();
       for (const key of observed) visibleOnDisk.add(key);
       const s = JSON.parse(localStorage.getItem(legacyRetryKey) || "null");
-      if (Number.isSafeInteger(s?.attempts) && Number.isSafeInteger(s?.due) && s.due > retryState.due) retryState = s;
+      if (Number.isSafeInteger(s?.attempts) && Number.isSafeInteger(s?.due) &&
+          (s.due > retryState.due || (s.due === retryState.due && retryState.initial === true && s.initial !== true))) {
+        retryState = s;
+      }
     } catch {
       report("storage_read_failed");
     }
@@ -108,17 +111,24 @@ const LabPlayCount = (() => {
     try { localStorage.setItem(legacyRetryKey, JSON.stringify(next)); } catch {}
   }
 
-  async function sendOneLegacy() {
+  function canSendLegacy(now, closing) {
+    return now >= retryState.due || (closing && retryState.initial === true && retryState.attempts === 0);
+  }
+
+  async function sendOneLegacy(closing) {
     // Other tabs may already have acknowledged the stored entry. The native
     // v1 endpoint also deduplicates requests that race or lose their response.
     recover();
     const now = Date.now();
-    if (navigator.onLine === false || now < retryState.due) return;
+    if (navigator.onLine === false || !canSendLegacy(now, closing)) return;
     const next = [...pending].sort((a, b) => a[1] - b[1])[0];
     if (!next) return;
     const [id] = next;
     let acknowledged = false;
     let retrySeconds = 0;
+    // Only the never-attempted initial wait can be shortened on pagehide.
+    // Clear the marker synchronously before fetch so no close/reload can
+    // bypass either this reservation, the successful cooldown, or backoff.
     const reserved = { attempts: retryState.attempts, due: now + minute };
     deferLegacy(reserved);
     try {
@@ -149,15 +159,15 @@ const LabPlayCount = (() => {
     }
   }
 
-  async function drainLegacy() {
-    if (inFlight || !pending.size || navigator.onLine === false || Date.now() < retryState.due) return;
+  async function drainLegacy(closing) {
+    if (inFlight || !pending.size || navigator.onLine === false || !canSendLegacy(Date.now(), closing)) return;
     inFlight = true;
     try {
       if (navigator.locks?.request) {
-        await navigator.locks.request(legacyLock, { ifAvailable: true }, lock => lock ? sendOneLegacy() : undefined);
+        await navigator.locks.request(legacyLock, { ifAvailable: true }, lock => lock ? sendOneLegacy(closing) : undefined);
       } else {
         // Older browsers may issue two identical v1 attempts; never count twice.
-        await sendOneLegacy();
+        await sendOneLegacy(closing);
       }
     } finally {
       inFlight = false;
@@ -201,7 +211,7 @@ const LabPlayCount = (() => {
   function pump(closing = false) {
     clearTimeout(timer);
     recover();
-    void drainLegacy().catch(() => report("legacy_send_deferred"));
+    void drainLegacy(closing).catch(() => report("legacy_send_deferred"));
     void drainIngress(closing);
     if (!closing && (pending.size || ingress.size)) timer = setTimeout(pump, 10_000);
   }
@@ -218,7 +228,7 @@ const LabPlayCount = (() => {
     remember(id, startedAt, mode);
     // V1 false can mean temporarily rejected by admission; preserve all valid
     // old IDs and don't import them as new cumulative counts.
-    if (!batch && retryState.due === 0) deferLegacy({ attempts: 0, due: now + minute });
+    if (!batch && retryState.due === 0) deferLegacy({ attempts: 0, due: now + minute, initial: true });
     pump();
   }
 
