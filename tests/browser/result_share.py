@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
-from online import HOME, cell, wait_board
+from online import HOME, cell, wait_board, wait_top_view
 
 
 def check(browser):
@@ -37,11 +37,7 @@ def check(browser):
     assert page.evaluate("session.humanColor === 0 && session.currentTurn === 1")
     if not page.evaluate("session.isTopDownView"):
         page.locator("#viewToggleBtn").tap()
-    page.wait_for_function("""() => {
-        const a = document.querySelectorAll(".cell-label")[14]?.getBoundingClientRect();
-        const z = document.querySelectorAll(".cell-label")[20]?.getBoundingClientRect();
-        return a?.width && Math.abs((a.y + z.y + a.height / 2 + z.height / 2) / 2 - innerHeight / 2) < 1.5;
-    }""")
+    wait_top_view(page)
 
     cells = [index for index in range(36) if index not in (14, 15, 20, 21)]
     for move, index in enumerate(cells, start=1):

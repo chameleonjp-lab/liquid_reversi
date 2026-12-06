@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://chameleonjp-lab.github.io/liquid_reversi/assets/liquid-reversi-share.jpg" />
 <meta name="twitter:image:alt" content="液体オセロ — Liquid Reversi。緑の盤面で黒と白のインクが混ざり合う。" />
   <link rel="stylesheet" href="./styles/base.css" />
-  <link rel="stylesheet" href="./styles/board-hud.css" />
+  <link rel="stylesheet" href="./styles/board-hud.css?v=2" />
   <link rel="stylesheet" href="./styles/buttons.css" />
   <link rel="stylesheet" href="./styles/home.css" />
   <link rel="stylesheet" href="./styles/dialogs.css" />
@@ -39,10 +39,6 @@
     </filter>
   </defs>
 </svg>
-
-<!-- 3D Game Canvas -->
-<div id="canvas-container"></div>
-<div id="labels-container"></div>
 
 <!-- Home Fluid Art Canvas -->
 <canvas id="homeFluidCanvas"></canvas>
@@ -121,7 +117,10 @@
   </div>
 </div>
 
-<!-- In-Game Slim Top HUD -->
+<!-- Game viewport: the menu and notices reserve space around the board. -->
+<div id="gameViewport">
+<div id="canvas-container"></div>
+<div id="labels-container"></div>
 <div id="turnWarningFrame" aria-hidden="true" hidden></div>
 <div id="gameHud">
   <div class="hud-row">
@@ -157,6 +156,8 @@
   </div>
 </div>
 
+<div id="boardArea" aria-hidden="true"></div>
+
 <div id="reconnectPanel" hidden>
   <span id="reconnectLabel" role="status">相手の再接続を待っています</span>
   <strong id="reconnectSeconds" role="timer"></strong>
@@ -164,6 +165,7 @@
 
 <!-- Result Wait Guide Banner -->
 <div id="resultWaitBanner">画面をタップして結果を見る</div>
+</div>
 
 <!-- Pause Modal -->
 <div id="pauseModal" class="modal-backdrop">
@@ -309,10 +311,10 @@
 <script defer src="./src/render/home-fluid.js"></script>
 <script defer src="./src/render/home-emblem.js"></script>
 <script defer src="./src/render/board-shaders.js"></script>
-<script defer src="./src/render/board.js"></script>
+<script defer src="./src/render/board.js?v=2"></script>
 <script defer src="./src/ui/hud.js?v=2"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js"></script>
+<script defer src="./src/game/match.js?v=2"></script>
 <script defer src="./src/ui/results-share.js?v=3"></script>
 <script defer src="./src/ui/results.js?v=3"></script>
 <script defer src="./src/ui/peer-link.js"></script>

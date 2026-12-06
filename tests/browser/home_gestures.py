@@ -1,6 +1,7 @@
 """Check the home layout, links, one-finger controls, and pinch suppression."""
 import os
 from playwright.sync_api import expect, sync_playwright
+from board_viewport import check as check_board_viewport
 from online import HOME, STATE, cell
 
 LAB = "https://chameleonjp-lab.github.io/chameleonjp_lab/#directoryTitle"
@@ -97,4 +98,6 @@ if __name__ == "__main__":
                         args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
             check(browser)
             print(browser.browser_type.name, "home layout, links, 2/3 fingers and a normal tap passed", flush=True)
+            check_board_viewport(browser)
+            print(browser.browser_type.name, "all three boards fit and the edge cells accept taps", flush=True)
             browser.close()

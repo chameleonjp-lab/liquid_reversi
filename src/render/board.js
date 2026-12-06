@@ -5,6 +5,10 @@ const BoardView = (function () {
   // 3D Scene, Melting Pedestal, Analytic 2.5D Metaball Fluid
   // =========================================================
   var scene, camera, renderer;
+  const gameViewport = document.getElementById("gameViewport");
+  const boardArea = document.getElementById("boardArea");
+  let viewportWidth = 1;
+  let viewportHeight = 1;
   var boardGroup;
   var pedestalMat, spillMat, fluidMat;
   var boardDataArray = new Uint8Array(10 * 10 * 4);
@@ -134,10 +138,9 @@ const BoardView = (function () {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06130d);
 
-    camera = new THREE.PerspectiveCamera(38, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 120);
+    camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
@@ -219,7 +222,16 @@ const BoardView = (function () {
     });
     threeReady = true;
     rebuildBoardMeshes(session.boardSize);
-    updateCameraTarget(true);
+    resizeBoard();
+
+    const visibleViewport = window.visualViewport;
+    visibleViewport?.addEventListener("resize", resizeBoard);
+    visibleViewport?.addEventListener("scroll", resizeBoard);
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => {
+        if (!session.homeActive && session.gameState !== STATE.GAMEOVER) updateCameraTarget(true);
+      }).observe(boardArea);
+    }
     return true;
   }
 
@@ -336,13 +348,12 @@ const BoardView = (function () {
 
   function updateCameraTarget(immediate) {
     if (!camera) return;
-    var w = Math.max(1, window.innerWidth);
-    var h = Math.max(1, window.innerHeight);
-    var aspect = w / h;
+    var aspect = viewportWidth / viewportHeight;
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
     if (session.gameState === STATE.GAMEOVER) {
+      camera.clearViewOffset();
       var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
       var resultSpan = session.boardSize + 1.55;
       var rDistH = (resultSpan * 0.56) / Math.tan(hFovRad * 0.5);
@@ -353,13 +364,20 @@ const BoardView = (function () {
       camTargetPos.set(0, resDist, zShift + 0.01);
       camTargetLookAt.set(0, 0, zShift);
     } else {
-      setPlayCameraTarget(camTargetPos, camTargetLookAt, vFovRad, hFovRad);
+      const areaHeight = Math.max(1, boardArea.clientHeight);
+      const areaCenter = boardArea.offsetTop + areaHeight * 0.5;
+      // Fit inside the space between the HUD and notices while drawing the backdrop full-screen.
+      const boardFov = 2 * Math.atan(Math.tan(vFovRad * 0.5) * areaHeight / viewportHeight);
+      camera.setViewOffset(viewportWidth, viewportHeight, 0, viewportHeight * 0.5 - areaCenter,
+        viewportWidth, viewportHeight);
+      setPlayCameraTarget(camTargetPos, camTargetLookAt, boardFov, hFovRad);
     }
     if (immediate) {
       camCurrentPos.copy(camTargetPos);
       camCurrentLookAt.copy(camTargetLookAt);
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLookAt);
+      camera.updateMatrixWorld(true);
     }
   }
 
@@ -381,6 +399,7 @@ const BoardView = (function () {
     if (!threeReady || !fluidMat || renderer.getContext().isContextLost()) return false;
 
     const shareCamera = camera.clone();
+    shareCamera.clearViewOffset();
     const lookAt = new THREE.Vector3();
     const fov = THREE.MathUtils.degToRad(shareCamera.fov);
     setPlayCameraTarget(shareCamera.position, lookAt, fov, fov);
@@ -513,8 +532,8 @@ const BoardView = (function () {
     var N = session.boardSize;
     var total = N * N;
     ensureLabelPool(total);
-    var w = window.innerWidth;
-    var h = window.innerHeight;
+    var w = viewportWidth;
+    var h = viewportHeight;
 
     for (var i = 0; i < labelPool.length; i++) {
       var el = labelPool[i];
@@ -757,11 +776,28 @@ const BoardView = (function () {
   }
 
   function resizeBoard() {
-    if (camera && renderer) {
-      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      updateCameraTarget(true);
+    if (!camera || !renderer) return;
+
+    const viewport = window.visualViewport;
+    if (viewport?.width > 0 && viewport.height > 0) {
+      gameViewport.style.left = viewport.pageLeft + "px";
+      gameViewport.style.top = viewport.pageTop + "px";
+      gameViewport.style.width = viewport.width + "px";
+      gameViewport.style.height = viewport.height + "px";
+    }
+    const rect = gameViewport.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    if (width !== viewportWidth || height !== viewportHeight) {
+      viewportWidth = width;
+      viewportHeight = height;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+    }
+    updateCameraTarget(true);
+    if (session.gameState === STATE.PAUSED) {
+      renderer.render(scene, camera);
+      updateCellLabels();
     }
   }
 
