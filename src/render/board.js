@@ -232,21 +232,45 @@ const BoardView = (function () {
   }
 
   function bind() {
-    // Commit touch taps on release, so a second finger cancels the whole gesture.
+    // Commit touch moves on release, so a second finger cancels the gesture.
     let boardTap = null;
+    let resultTap = null;
     document.addEventListener("pointerdown", e => {
+      resultTap = null;
       if (e.pointerType === "touch" && !e.isPrimary) boardTap = null;
     }, true);
     container.addEventListener("pointerdown", e => {
-      if (e.pointerType !== "touch") return onCanvasPointerDown(e);
-      if (e.isPrimary) boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY, cell:cellAtPointer(e)};
+      if (e.pointerType === "touch" && !e.isPrimary) return;
+      if (session.gameState === STATE.RESULT_WAIT) {
+        if (e.button !== 0 || session.rulesOpen || session.langModalOpen) return;
+        boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY, result:session.gameSessionId};
+      } else if (e.pointerType !== "touch") {
+        onCanvasPointerDown(e);
+      } else {
+        boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY, cell:cellAtPointer(e)};
+      }
     });
-    container.addEventListener("pointercancel", () => { boardTap = null; });
+    container.addEventListener("pointercancel", () => { boardTap = resultTap = null; });
     container.addEventListener("pointerup", e => {
       const tap = boardTap;
       boardTap = null;
-      if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12)
+      if (tap?.id !== e.pointerId || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= 12) return;
+      if (tap.result !== undefined) {
+        resultTap = {sessionId:tap.result, x:e.clientX, y:e.clientY};
+      } else {
         onCanvasPointerDown(e, tap.cell);
+      }
+    });
+    // Keep the same hit target until the click. A touch browser can hit-test
+    // again before its compatibility click; the result buttons must not
+    // appear under the released finger until that click has reached the board.
+    container.addEventListener("click", e => {
+      const tap = resultTap;
+      resultTap = null;
+      if (tap?.sessionId !== session.gameSessionId || session.gameState !== STATE.RESULT_WAIT ||
+          session.rulesOpen || session.langModalOpen ||
+          Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= 12) return;
+      Results.showResultModal();
     });
     container.addEventListener("pointermove", onCanvasPointerMove);
     container.addEventListener("pointerleave", () => {
@@ -734,10 +758,6 @@ const BoardView = (function () {
 
   function onCanvasPointerDown(e, startCell) {
     if (session.rulesOpen || session.langModalOpen) return;
-    if (session.gameState === STATE.RESULT_WAIT) {
-      Results.showResultModal();
-      return;
-    }
     if (session.gameState !== STATE.PLAYING) return;
     if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) return;
 
