@@ -292,6 +292,62 @@ def check_mixed_online(browser):
         assert not errors, errors
 
 
+def check_matcha(browser):
+    with browser.new_context(viewport={"width":360, "height":700}, has_touch=True, is_mobile=True) as context:
+        # No paid impression or real share in a browser test.
+        context.route("https://adm.shinobi.jp/**", lambda route: route.abort())
+        page = context.new_page()
+        errors = []
+        watch_errors(page, errors)
+        page.add_init_script("navigator.canShare = () => false")
+        page.goto(HOME + "?theme=ink")
+        matcha, cafe, quality = (page.locator("#"+id) for id in ("matchaThemeLink","cafeThemeLink","homeGraphicsBtn"))
+        def header():
+            boxes = [control.bounding_box() for control in (quality, matcha, cafe)]
+            assert all(box["height"] >= 44 for box in boxes)
+            assert all(a["x"] + a["width"] <= b["x"] + .5 for a,b in zip(boxes, boxes[1:])), boxes
+            assert boxes[-1]["x"] + boxes[-1]["width"] <= 360, boxes
+        header()
+        expect(matcha).to_have_text("🍵抹茶ラテ")
+        matcha.tap()
+        expect(page.locator("html")).to_have_attribute("data-theme","matcha")
+        expect(page.locator("#colorBlackTitle")).to_have_text("宇治抹茶")
+        assert_cup_moves(page, "cafeEmblemCanvas")
+        page.goto(HOME)
+        expect(page.locator("html")).to_have_attribute("data-theme","matcha")
+        for code in ["ja","en","es","pt","zh-CN","fr","de","ko","ru","it","zh-TW","id","tr","vi","th"]:
+            page.locator('[data-lang="'+code+'"]').evaluate("el => el.click()")
+            expect(page.locator("#colorBlackTitle")).to_have_text(page.evaluate('Language.t("matchaBlack")'))
+            header()
+        page.locator('[data-lang="ja"]').evaluate("el => el.click()")
+        expect(page.locator("#cafeCurrentBlend")).to_have_text("黄金比・王道抹茶ラテ")
+        page.locator('[data-mode="pvp"]').tap()
+        page.locator("#startGameBtn").tap()
+        page.locator("#pauseBtn").tap()
+        page.locator("#retireBtn").tap()
+        expect(page.locator("#resultModal")).to_be_visible()
+        expect(page.locator("#resultTitle")).to_contain_text("スチームミルク")
+        expect(page.locator("#cafeDrinkName")).to_have_text("黄金比・王道抹茶ラテ")
+        assert_cup_moves(page, "cafeResultCup")
+        expect(page.locator("#playAgainBtn")).to_have_text("もう一度点てる")
+        page.locator("#resultShareBtn").tap(timeout=20000)
+        intent = parse_qs(urlparse(page.locator("#resultSharePost").get_attribute("href")).query)
+        assert intent["url"][0].endswith("?theme=matcha") and "黄金比・王道抹茶ラテ" in intent["text"][0]
+        page.locator("#cafeShowBoardBtn").tap()
+        expect(page.locator("#resultModal")).to_be_hidden()
+        page.locator("#cafeReopenResultBtn").tap()
+        expect(page.locator("#resultModal")).to_be_visible()
+        page.set_viewport_size({"width":700,"height":402})
+        expect(page.locator("#cafeResultCup")).to_be_visible()
+        page.locator("#resultHomeBtn").tap()
+        quality.tap()
+        expect(page.locator("html")).to_have_attribute("data-low-graphics","")
+        expect(page.locator("#cafeEmblemCanvas")).to_be_visible()
+        cafe.tap()
+        expect(page.locator("html")).to_have_attribute("data-theme","cafe")
+        assert not errors, errors
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         for engine in (pw.chromium, pw.webkit):
@@ -299,6 +355,7 @@ if __name__ == "__main__":
                                     args=["--enable-unsafe-swiftshader"]) if engine.name == "chromium" else engine.launch()
             check_offline(browser)
             check_compact_result(browser)
+            check_matcha(browser)
             print(engine.name, "full game, compact results, keyboard focus, live cup and share passed", flush=True)
             if engine.name == "chromium":
                 check_mixed_online(browser)

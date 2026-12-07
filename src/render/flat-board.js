@@ -3,10 +3,11 @@
 const FlatBoard = (() => {
   const boardArea = document.getElementById("boardArea");
   const resultWindow = document.getElementById("resultBoardWindow");
-  const background = {ink: "#06130d", cafe: "#1b100b"};
+  const background = {ink: "#06130d", cafe: "#1b100b", matcha: "#122e17"};
   const palette = {
     ink: {dark: [19, 24, 29], light: [244, 247, 249], mixed: [144, 155, 165], whiteLabelAbove: .64},
     cafe: {dark: [56, 27, 14], light: [255, 241, 215], mixed: [177, 118, 74], whiteLabelAbove: .57},
+    matcha: {dark: [28,79,42], light: [251,247,236], mixed: [116,162,93], whiteLabelAbove: .5},
   };
   let canvas, context, frame, hover = -1;
 
@@ -46,7 +47,7 @@ const FlatBoard = (() => {
     const cup = document.getElementById(id);
     const ctx = cup.getContext("2d");
     const scale = cup.width;
-    const colors = palette.cafe;
+    const colors = palette[session.themeMode];
     ctx.clearRect(0, 0, cup.width, cup.height);
     ctx.save();
     ctx.scale(scale, cup.height);
@@ -66,7 +67,7 @@ const FlatBoard = (() => {
   }
 
   function drawHome() {
-    if (session.themeMode === "cafe") {
+    if (CafeTheme.isDrink()) {
       drawCup("cafeEmblemCanvas", .5);
       return;
     }
@@ -116,14 +117,20 @@ const FlatBoard = (() => {
     ctx.translate(layout.x, layout.y);
     ctx.scale(1, layout.tilt);
     if (layout.depth) {
-      ctx.fillStyle = session.themeMode === "cafe" ? "#dcd0bf" : "#145239";
+      ctx.fillStyle = CafeTheme.isMatcha() ? "#2b180d" : CafeTheme.isDrink() ? "#dcd0bf" : "#145239";
       ctx.fillRect(0, layout.size, layout.size, layout.depth / layout.tilt);
     }
 
-    ctx.fillStyle = "#176641";
+    const matcha = CafeTheme.isMatcha();
+    ctx.fillStyle = matcha ? "#4a2e1b" : "#176641";
     ctx.fillRect(0, 0, layout.size, layout.size);
+    if (matcha) {
+      ctx.fillStyle = "#412716";
+      for (let r=0; r<size; r++) for (let c=(r+1)%2; c<size; c+=2)
+        ctx.fillRect(c*step, r*step, step, step);
+    }
     ctx.lineWidth = Math.max(1, .025 * step);
-    ctx.strokeStyle = "#0a3925";
+    ctx.strokeStyle = matcha ? "#2a170c" : "#0a3925";
     ctx.beginPath();
     for (let i = 1; i < size; i++) {
       const edge = i * step;
@@ -163,7 +170,14 @@ const FlatBoard = (() => {
         ctx.fillRect(x - .265 * step, y + .087 * step, .53 * step, .1 * step);
         ratioBar(ctx, x - .25 * step, y + .10 * step, .5 * step, .074 * step, ratio, colors);
       }
-      ctx.fillStyle = ratio > colors.whiteLabelAbove ? "#fff" : "#000";
+      if (matcha) {
+        const dark = ratio >= .5;
+        ctx.fillStyle = dark ? "rgba(23,59,33,.88)" : "rgba(243,239,230,.90)";
+        ctx.fillRect(x-step*.32,labelY-step*.15,step*.64,step*.30);
+        ctx.fillStyle = dark ? "#fbf7ec" : "#173b21";
+      } else {
+        ctx.fillStyle = ratio > colors.whiteLabelAbove ? "#fff" : "#000";
+      }
       const labelY = mixed ? y - .1 * step : y;
       ctx.fillText(Math.round(ratio * 100) + "%", x, labelY, .65 * step);
     }

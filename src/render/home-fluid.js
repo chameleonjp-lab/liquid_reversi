@@ -98,6 +98,7 @@ const HomeFluid = (function () {
         "varying vec2 vUv;",
         "uniform float uTime;",
         "uniform bool uCafe;",
+        "uniform bool uMatcha;",
         "uniform vec2 uRes;",
         "uniform vec3 uPointer;",
         "uniform vec4 uRipples[12];",
@@ -151,6 +152,7 @@ const HomeFluid = (function () {
         "  vec3 colBlack = uCafe ? vec3(0.06, 0.032, 0.018) : vec3(0.025, 0.055, 0.045);",
         "  vec3 colMid = uCafe ? vec3(0.30, 0.165, 0.082) : vec3(0.06, 0.24, 0.17);",
         "  vec3 colWhite = uCafe ? vec3(0.88, 0.78, 0.65) : vec3(0.84, 0.91, 0.89);",
+        "  if (uMatcha) { colBlack = vec3(0.071,0.180,0.090); colMid = vec3(0.349,0.541,0.278); colWhite = vec3(0.922,0.878,0.780); }",
         "  vec3 col = mix(colBlack, colMid, smoothstep(0.15, 0.55, ink));",
         "  col = mix(col, colWhite, smoothstep(0.58, 0.92, ink));",
         "  float spec = pow(clamp(dot(normalize(vec3(warp2.x-0.5, warp2.y-0.5, 0.7) + vec3(rippleDisp*6.5, 0.0)), normalize(vec3(0.3, 0.5, 0.8))), 0.0, 1.0), 16.0);",
@@ -187,7 +189,8 @@ const HomeFluid = (function () {
           var loc = gl.getAttribLocation(homeProg, "aPos");
           gl.enableVertexAttribArray(loc);
           gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-          gl.uniform1i(gl.getUniformLocation(homeProg, "uCafe"), Number(session.themeMode === "cafe"));
+          gl.uniform1i(gl.getUniformLocation(homeProg, "uCafe"), Number(CafeTheme.isDrink()));
+          gl.uniform1i(gl.getUniformLocation(homeProg, "uMatcha"), Number(CafeTheme.isMatcha()));
           homeUniforms.uTime = gl.getUniformLocation(homeProg, "uTime");
           homeUniforms.uRes = gl.getUniformLocation(homeProg, "uRes");
           homeUniforms.uPointer = gl.getUniformLocation(homeProg, "uPointer");
@@ -244,9 +247,10 @@ const HomeFluid = (function () {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (home2D) {
       var ctx = home2D;
-      const cafe = session.themeMode === "cafe";
-      const baseStops = cafe ? ["#170c07", "#402516", "#1d1009"] : ["#05140e", "#0d2e20", "#081b13"];
-      const rippleTint = cafe ? "245, 198, 143" : "167, 243, 208";
+      const matcha = CafeTheme.isMatcha();
+      const cafe = CafeTheme.isDrink();
+      const baseStops = matcha ? ["#122e17", "#598a47", "#122e17"] : cafe ? ["#170c07", "#402516", "#1d1009"] : ["#05140e", "#0d2e20", "#081b13"];
+      const rippleTint = matcha ? "235, 224, 199" : cafe ? "245, 198, 143" : "167, 243, 208";
       var w = homeCanvas.width;
       var h = homeCanvas.height;
       var g = ctx.createLinearGradient(0, 0, w, h);
@@ -259,7 +263,7 @@ const HomeFluid = (function () {
         var by = h * (0.5 + 0.36 * Math.cos(t * (0.23 + b * 0.06) + b * 2.3));
         var br = Math.min(w, h) * (0.28 + 0.06 * Math.sin(t + b));
         var bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-        bg.addColorStop(0, cafe ? "rgba(212, 141, 81, 0.24)" : b % 2 === 0 ? "rgba(210, 240, 230, 0.24)" : "rgba(16, 185, 129, 0.22)");
+        bg.addColorStop(0, matcha ? "rgba(235, 224, 199, 0.24)" : cafe ? "rgba(212, 141, 81, 0.24)" : b % 2 === 0 ? "rgba(210, 240, 230, 0.24)" : "rgba(16, 185, 129, 0.22)");
         bg.addColorStop(1, cafe ? "rgba(40, 20, 10, 0)" : "rgba(5, 20, 14, 0)");
         ctx.fillStyle = bg;
         ctx.beginPath();

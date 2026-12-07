@@ -106,11 +106,14 @@ const CAFE_NOTES = [
 ];
 
 const CafeNotes = (function () {
-  function at(stats, lang) {
+  function indexFor(stats) {
     // Use the same integer units as the rules so exact half points round up.
     const total = stats.filled * BoardRules.Q_SCALE;
     const rounded = total ? Math.floor((200 * stats.blackSumQ + total) / (2 * total)) : 50;
-    const index = Math.max(0, Math.min(100, rounded));
+    return Math.max(0, Math.min(100, rounded));
+  }
+  function at(stats, lang) {
+    const index = indexFor(stats);
     const [name, firstLine, secondLine, englishName] = CAFE_NOTES[index];
     let englishComment;
     if (index === 0) englishComment = "Fresh dairy aroma\nRound and creamy";
@@ -128,5 +131,5 @@ const CafeNotes = (function () {
     };
   }
 
-  return {at};
+  return {at, indexFor};
 })();

@@ -7,7 +7,7 @@ const ResultsShare = (function () {
   const post = document.getElementById("resultSharePost");
   function getGameUrl() {
     const url = new URL(document.querySelector('link[rel="canonical"]').href);
-    if (session.themeMode === "cafe") url.searchParams.set("theme", "cafe");
+    if (CafeTheme.isDrink()) url.searchParams.set("theme", session.themeMode);
     return url.href;
   }
   let preview = null;
@@ -36,7 +36,8 @@ const ResultsShare = (function () {
       document.getElementById("resultTitle").textContent;
     const scores = [sides[1] + " " + document.getElementById("resultBlackVal").textContent,
       sides[0] + " " + document.getElementById("resultWhiteVal").textContent];
-    const text = [title + " · " + outcome, mode, scores.join(" · ")].join("\n");
+    const sharedTitle = CafeTheme.isMatcha() ? Language.t("matchaModeTitle") + " · " + title : title;
+    const text = [sharedTitle + " · " + outcome, mode, scores.join(" · ")].join("\n");
     const intent = new URL("https://x.com/intent/tweet");
     const gameUrl = getGameUrl();
     intent.search = new URLSearchParams({text, url: gameUrl});
@@ -59,17 +60,17 @@ const ResultsShare = (function () {
           return;
         }
 
-        ctx.fillStyle = tasting ? "#1b100b" : "#06130d";
+        ctx.fillStyle = CafeTheme.isMatcha() ? "#122e17" : tasting ? "#1b100b" : "#06130d";
         ctx.fillRect(0, 0, width, boardTop);
         ctx.fillRect(0, boardTop + width, width, canvas.height);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = tasting ? "#fff2dd" : "#effff6";
+        ctx.fillStyle = CafeTheme.isMatcha() ? "#fbf7ec" : tasting ? "#fff2dd" : "#effff6";
         ctx.font = "700 34px system-ui, sans-serif";
         ctx.fillText(title, width / 2, boardTop / 2, width - 48);
         ctx.font = "700 32px system-ui, sans-serif";
         ctx.fillText(outcome, width / 2, boardTop + width + 20, width - 48);
-        ctx.fillStyle = tasting ? "#efc28f" : "#b7ebd0";
+        ctx.fillStyle = CafeTheme.isMatcha() ? "#d6e3d2" : tasting ? "#efc28f" : "#b7ebd0";
         ctx.font = "600 27px system-ui, sans-serif";
         ctx.fillText(scores.join("  ·  "), width / 2, boardTop + width + 53, width - 48);
         ctx.font = "500 20px system-ui, sans-serif";
