@@ -142,7 +142,10 @@ def check_player_labels(page, share):
           Object.defineProperty(OnlineRoom, "finishReason", {value: reason, configurable: true});
           Results.refreshResultModalText();
         }""", [mode, color, ratio, winner, reason, 4 if "悪魔" in outcome else 2])
-        expect(share).to_be_enabled()
+        # WebKit encodes a fresh high-quality PNG for each synthetic result.
+        # Keep the real image, native-share payload and cancellation checks;
+        # the runner's shared 5-second locator default is not a product SLA.
+        expect(share).to_be_enabled(timeout=15000)
         share.tap()
         payload = page.evaluate("""() => ({
           imageLines: resultImageText,
