@@ -1,6 +1,14 @@
 // A room only needs the ordered cells to restore the deterministic ink simulation.
 import rules from "../src/game/rules.js";
 
+export function newRoomLog(boardSize, ruleMode) {
+  if (ruleMode !== "fair") return newLog(boardSize);
+  return newLog(boardSize, {
+    ruleMode, seed: crypto.getRandomValues(new Int32Array(1))[0],
+    handicapCell: rules.fixedFairHandicapCell(boardSize)
+  });
+}
+
 export function newLog(boardSize, options) {
   const log = {boardSize, turn:1, moveIndex:0, trail:[], tag:0};
   if (options?.ruleMode === "fair") {

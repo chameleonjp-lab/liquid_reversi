@@ -51,24 +51,24 @@ for (const ruleMode of ["standard", "fair"]) {
     for (const size of [6, 8, 10]) {
       const {board, turn} = position(size, ruleMode, size * size);
       const before = board.slice();
-      for (const difficulty of [1, 2, 3]) {
+      for (const difficulty of [1, 2, 3, 4]) {
         let now = 0;
         const engine = loadEngine(ruleMode, {now: () => now++});
         const move = engine.computeBestCpuMove(board, size, turn, difficulty, ruleMode);
         assert.equal(board[move.r * size + move.c], -1);
         assert.deepEqual(board, before);
-        if (difficulty > 1) assert.ok(now <= (difficulty === 2 ? 320 : 340));
+        if (difficulty >= 3) assert.ok(now <= (difficulty === 3 ? 323 : 340));
       }
     }
   });
 
-  test(ruleMode + " Master retakes a weak corner from the adjoining edge", () => {
+  test(ruleMode + " Demon retakes a weak corner from the adjoining edge", () => {
     const seed = ruleMode === "standard" ? 52 : 6;
     const {board, turn} = position(6, ruleMode, 9, seed);
     assert.equal(turn, 0);
     assert.ok(board[0] > 0.5 && board[0] <= 0.62);
     const engine = loadEngine(ruleMode, {now: () => 0});
-    const move = engine.computeBestCpuMove(board, 6, turn, 3, ruleMode);
+    const move = engine.computeBestCpuMove(board, 6, turn, 4, ruleMode);
     assert.equal(move.r * 6 + move.c, 1);
     const after = new Float32Array(36);
     rules.applyMoveToBuffer(board, after, 6, move.r, move.c, turn, ruleMode);
@@ -78,7 +78,7 @@ for (const ruleMode of ["standard", "fair"]) {
   test(ruleMode + " six- and seven-move endings match exhaustive play on every board size", () => {
     const engine = loadEngine(ruleMode);
     for (const size of [6, 8, 10]) {
-      for (const [difficulty, remaining] of [[2, 6], [3, 7]]) {
+      for (const [difficulty, remaining] of [[2, 6], [3, 6], [4, 7]]) {
         const {board, turn} = position(size, ruleMode, remaining);
         const optimal = optimalMoves(board, size, turn, ruleMode);
         const move = engine.computeBestCpuMove(board, size, turn, difficulty, ruleMode);

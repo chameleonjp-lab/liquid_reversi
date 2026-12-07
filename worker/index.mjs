@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import {newLog, compact, moveLimit, appendMove, restoreBoard} from "./move-log.mjs";
+import {newRoomLog, compact, moveLimit, appendMove, restoreBoard} from "./move-log.mjs";
 import {forwardSignal} from "./peer-signals.mjs";
 import { advance, resumeSeat, startTurn, ROLES, RESULT_MS } from "./match-time.mjs";
 
@@ -199,7 +199,7 @@ export class GameRoom extends DurableObject {
       if (room) return new Response(null, {status: 409});
       room = { code, game: crypto.randomUUID(), host: key, guest: null,
         hostColor: Number(url.searchParams.get("color")),
-        board: newLog(Number(url.searchParams.get("size")), openingOptions(url.searchParams.get("rule"))),
+        board: newRoomLog(Number(url.searchParams.get("size")), url.searchParams.get("rule")),
         winner: null, phase: "waiting", expires: Date.now() + WAIT_MS };
       role = "host";
       changed = true;
@@ -216,7 +216,7 @@ export class GameRoom extends DurableObject {
         this.sql.exec("INSERT OR REPLACE INTO guest_results VALUES (?, ?, ?)", room.guest, room.expires, JSON.stringify(room));
         this.sql.exec("DELETE FROM guest_results WHERE expires <= ?", Date.now());
         room = {code, host:key, hostColor:room.hostColor, game:crypto.randomUUID(), guest:null,
-          board:newLog(room.board.boardSize, openingOptions(room.board.ruleMode)), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
+          board:newRoomLog(room.board.boardSize, room.board.ruleMode), winner:null, phase:"waiting", expires:Date.now() + WAIT_MS};
         changed = true;
       }
     } else if (room && key === room.guest) {
@@ -352,10 +352,6 @@ export class GameRoom extends DurableObject {
       throw error;
     }
   }
-}
-
-function openingOptions(ruleMode) {
-  if (ruleMode === "fair") return {ruleMode, seed:crypto.getRandomValues(new Int32Array(1))[0]};
 }
 
 function closeForWriteLimit(socket, resetAt) {

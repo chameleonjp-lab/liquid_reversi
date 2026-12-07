@@ -47,6 +47,10 @@ const BoardRules = (function () {
     return !corner && !center;
   }
 
+  function fixedFairHandicapCell(N) {
+    return N === 6 ? {r:0, c:3} : {r:1, c:1};
+  }
+
   function pickFairHandicapCell(N, seed) {
     var candidates = [];
     for (var r = 0; r < N; r++) {
@@ -363,6 +367,7 @@ const BoardRules = (function () {
     computeStateHash,
     isFairHandicapCell,
     pickFairHandicapCell,
+    fixedFairHandicapCell,
     validateSnapshot,
     validateRoomBoard,
     initBoardBuffer,

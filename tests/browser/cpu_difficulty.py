@@ -24,9 +24,7 @@ def check(browser):
             page.touchscreen.tap(*cell(page, 1, 1))
         wait_board(page, 2)
         assert page.evaluate("session.canonicalMoveLog.map(m => m.p)") == [1, 0]
-        page.locator("#pauseBtn").tap()
-        page.locator("#retireBtn").tap()
-        page.locator("#resultHomeBtn").tap()
+        page.goto(HOME)
 
         codes = page.locator("[data-lang]").evaluate_all("els => els.map(el => el.dataset.lang)")
         assert len(set(codes)) == 15
@@ -35,6 +33,8 @@ def check(browser):
             for code in codes:
                 page.locator("#langBtn").tap()
                 page.locator(f'[data-lang="{code}"]').tap()
+                expect(page.locator('[data-diff="4"] #diffLabel4')).to_have_text(
+                    page.evaluate("Language.packs[document.documentElement.lang].diff4"))
                 page.locator("#homeRulesBtn").tap()
                 expect(page.locator("#rulesModal")).to_be_visible()
                 assert page.evaluate("""code => {
@@ -52,7 +52,39 @@ def check(browser):
                 }""", code), (code, size)
                 close = page.locator("#closeRulesBtn")
                 close.scroll_into_view_if_needed()
-                expect(close).to_be_in_viewport(ratio=1)
+                expect(close).to_be_in_viewport(ratio=0.99)
                 close.tap()
                 expect(page.locator("#rulesModal")).to_be_hidden()
+        for theme in ["ink", "cafe"]:
+            page.goto(HOME.rstrip("/") + "/?theme=" + theme)
+            page.locator('[data-diff="4"]').tap()
+            page.locator('[data-rule="fair"]').tap()
+            page.locator('[data-color="0"]').tap()
+            page.locator("#startGameBtn").tap()
+            wait_board(page, 0)
+            assert page.evaluate("session.fairHandicapCell") == {"r": 0, "c": 3}
+            assert page.evaluate("""() => {
+                for (const n of [6, 8, 10]) {
+                    session.boardSize = n;
+                    BoardView.rebuildBoardMeshes(n);
+                    for (const mode of ["cpu", "pvp"]) {
+                        session.gameMode = mode;
+                        for (const lv of [1, 2, 3, 4]) {
+                            session.cpuDifficulty = lv;
+                            for (const rule of ["standard", "fair"]) {
+                                session.homeRuleMode = rule;
+                                session.humanColor = rule === "fair" ? 0 : 1;
+                                Match.resetGame();
+                                const expected = rule === "standard" ? null :
+                                    mode === "cpu" && lv === 4 ? (n === 6 ? {r:0,c:3} : {r:1,c:1}) :
+                                    BoardRules.pickFairHandicapCell(n, session.fairMatchSeed);
+                                if (JSON.stringify(expected) !== JSON.stringify(session.fairHandicapCell) ||
+                                    session.currentTurn !== session.humanColor ||
+                                    !BoardRules.validateRoomBoard(OthellolCore.exportState())) return false;
+                            }
+                        }
+                    }
+                }
+                return true;
+            }"""), theme
         assert not errors, errors

@@ -67,6 +67,7 @@ const Language = (function () {
       diffLabel1: "diff1",
       diffLabel2: "diff2",
       diffLabel3: "diff3",
+      diffLabel4: "diff4",
       secRules: "hudRules",
       secColor: "secColor",
       colorBlackTitle: "blackInk",

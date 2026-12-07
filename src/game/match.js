@@ -52,8 +52,12 @@ const Match = (function () {
     session.fairHandicapCell = null;
     if (session.ruleMode === "fair") {
       session.fairMatchSeed = isOnline ? onlineBoard.seed : crypto.getRandomValues(new Int32Array(1))[0];
-      session.fairHandicapCell = isOnline ? onlineBoard.handicapCell :
-        BoardRules.pickFairHandicapCell(session.boardSize, session.fairMatchSeed);
+      if (isOnline) session.fairHandicapCell = onlineBoard.handicapCell;
+      else if (session.gameMode === "cpu" && session.cpuDifficulty === 4) {
+        session.fairHandicapCell = BoardRules.fixedFairHandicapCell(session.boardSize);
+      } else {
+        session.fairHandicapCell = BoardRules.pickFairHandicapCell(session.boardSize, session.fairMatchSeed);
+      }
     }
     BoardRules.initBoardBuffer(session.board, session.boardSize, session.fairHandicapCell);
     session.displayBoard.set(session.board);
@@ -133,7 +137,7 @@ const Match = (function () {
 
       // Reuse the search buffers across turns; cancellation discards any in-flight reply.
       try {
-        cpuWorker ??= new Worker("./src/game/cpu-worker.js?v=1");
+        cpuWorker ??= new Worker("./src/game/cpu-worker.js?v=2");
         const worker = cpuWorker;
         worker.onmessage = ({data}) => {
           if (worker !== cpuWorker) return;

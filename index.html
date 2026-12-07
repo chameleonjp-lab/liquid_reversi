@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="./styles/base.css" />
   <link rel="stylesheet" href="./styles/board-hud.css?v=3" />
   <link rel="stylesheet" href="./styles/buttons.css" />
-  <link rel="stylesheet" href="./styles/home.css?v=6" />
+  <link rel="stylesheet" href="./styles/home.css?v=7" />
   <link rel="stylesheet" href="./styles/dialogs.css?v=2" />
   <link rel="stylesheet" href="./styles/responsive.css?v=2" />
   <link rel="stylesheet" href="./styles/cafe.css?v=3" />
@@ -95,10 +95,11 @@
 
       <div id="cpuDiffSection">
         <div id="secDiff" class="sec-label">CPUの強さ</div>
-        <div class="opt-grid-3">
+        <div class="opt-grid-4">
           <button class="game-btn opt-btn" data-diff="1"><span id="diffLabel1">普通</span><span class="opt-sub">Lv.1</span></button>
           <button class="game-btn opt-btn liquid-pill-active" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
           <button class="game-btn opt-btn" data-diff="3"><span id="diffLabel3">最強</span><span class="opt-sub">Lv.3</span></button>
+          <button class="game-btn opt-btn" data-diff="4"><span id="diffLabel4">悪魔</span><span class="opt-sub">Lv.4</span></button>
         </div>
       </div>
 
@@ -201,8 +202,8 @@
     <h2 id="rulesModalTitle" class="modal-title">リキッドリバーシのルール</h2>
     <ul id="rulesList" class="rule-list">
       <li><strong>リバーシ式ルール　</strong>中央の4マスから黒が先手で始めます。空きマスならどこにでも置けます。上下左右のインクと半分ずつ混ざり、同じ方向にインクが続けば2マス先にも少し届きます。最後の1手も同じように混ざります。</li>
-      <li><strong>勝率公平ルール　</strong>中央の4マスに加え、抽選で選んだ1マスに黒を先に置き、白から始めます。最後の1手だけは上下左右と25%ずつ混ざり、2マス先への広がりも挟んだ列への流れも起きません。オンラインではルーム作成時に選べます。</li>
-      <li><strong>CPUの強さ　</strong>普通は次の1手を見て、上位4手から選ぶ入門向けです。強者は従来の最強と同じ強さです。新しい最強は、角で自分の色を50%より多く保てるか、角のすぐ隣の辺に置いて奪い返せるかまで読みます。</li>
+      <li><strong>勝率公平ルール　</strong>黒を1マス先に置き、白から始めます。普通・強者・最強と端末内の2人対戦では、このマスを抽選します。悪魔との対戦とオンラインでは固定です。左上から数えて、6×6は1行4列、8×8・10×10は2行2列です。最後の1手だけは上下左右と25%ずつ混ざり、2マス先への広がりも挟んだ列への流れも起きません。オンラインではルーム作成時に選べます。</li>
+      <li><strong>CPUの強さ　</strong>普通は1手先を見て上位4手から選ぶ入門向けです。強者は相手の返し手を、最強はさらに先の展開を読みます。悪魔は角で自分の色を50%より多く保てるか、角のすぐ隣の辺に置いて奪い返せるかまで読みます。</li>
       <li><strong>挟み方　</strong>縦・横・斜めに、相手の色が濃いマスを自分の色で挟むと、間のマスが自分の色に近づきます。</li>
       <li><strong>勝ち方　</strong>盤面が埋まったら、盤面全体のインク量が多い色の勝ちです。同じ量なら引き分けです。</li>
       <li><strong>オンライン対戦　</strong>4桁のルームに2人そろうと開始。どの盤面も1手20秒で、時間切れは負けです。残り10秒から毎秒音が鳴り、残り5秒から時計と画面の縁が赤く点滅します。</li>
@@ -326,29 +327,29 @@
 
 <script defer src="./vendor/three-r128/three.min.js"></script>
 <script defer src="./src/ui/error-notice.js"></script>
-<script defer src="./src/game/session.js?v=6"></script>
+<script defer src="./src/game/session.js?v=7"></script>
 <script defer src="./src/game/cafe-notes.js"></script>
 <script defer src="./src/game/cafe-theme.js"></script>
-<script defer src="./src/game/rules.js?v=4"></script>
-<script defer src="./src/game/cpu.js?v=6"></script>
-<script defer src="./src/i18n/language.js?v=7"></script>
-<script defer src="./src/i18n/locales/ja.js?v=9"></script>
-<script defer src="./src/i18n/locales/en.js?v=7"></script>
-<script defer src="./src/i18n/locales/es.js?v=7"></script>
-<script defer src="./src/i18n/locales/pt.js?v=7"></script>
-<script defer src="./src/i18n/locales/zh-CN.js?v=7"></script>
-<script defer src="./src/i18n/locales/fr.js?v=7"></script>
-<script defer src="./src/i18n/locales/de.js?v=7"></script>
-<script defer src="./src/i18n/locales/ko.js?v=7"></script>
-<script defer src="./src/i18n/locales/ru.js?v=7"></script>
-<script defer src="./src/i18n/locales/it.js?v=7"></script>
-<script defer src="./src/i18n/locales/zh-TW.js?v=7"></script>
-<script defer src="./src/i18n/locales/id.js?v=7"></script>
-<script defer src="./src/i18n/locales/tr.js?v=7"></script>
-<script defer src="./src/i18n/locales/vi.js?v=7"></script>
-<script defer src="./src/i18n/locales/th.js?v=7"></script>
+<script defer src="./src/game/rules.js?v=5"></script>
+<script defer src="./src/game/cpu.js?v=7"></script>
+<script defer src="./src/i18n/language.js?v=8"></script>
+<script defer src="./src/i18n/locales/ja.js?v=10"></script>
+<script defer src="./src/i18n/locales/en.js?v=8"></script>
+<script defer src="./src/i18n/locales/es.js?v=8"></script>
+<script defer src="./src/i18n/locales/pt.js?v=8"></script>
+<script defer src="./src/i18n/locales/zh-CN.js?v=8"></script>
+<script defer src="./src/i18n/locales/fr.js?v=8"></script>
+<script defer src="./src/i18n/locales/de.js?v=8"></script>
+<script defer src="./src/i18n/locales/ko.js?v=8"></script>
+<script defer src="./src/i18n/locales/ru.js?v=8"></script>
+<script defer src="./src/i18n/locales/it.js?v=8"></script>
+<script defer src="./src/i18n/locales/zh-TW.js?v=8"></script>
+<script defer src="./src/i18n/locales/id.js?v=8"></script>
+<script defer src="./src/i18n/locales/tr.js?v=8"></script>
+<script defer src="./src/i18n/locales/vi.js?v=8"></script>
+<script defer src="./src/i18n/locales/th.js?v=8"></script>
 <script defer src="./src/i18n/cafe-locales.js"></script>
-<script defer src="./src/audio/sounds.js"></script>
+<script defer src="./src/audio/sounds.js?v=2"></script>
 <script defer src="./src/render/home-fluid.js?v=2"></script>
 <script defer src="./src/render/home-emblem.js"></script>
 <script defer src="./src/render/cafe-cup.js?v=3"></script>
@@ -356,7 +357,7 @@
 <script defer src="./src/render/board.js?v=7"></script>
 <script defer src="./src/ui/hud.js?v=5"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js?v=7"></script>
+<script defer src="./src/game/match.js?v=8"></script>
 <script defer src="./src/ui/results-share.js?v=4"></script>
 <script defer src="./src/ui/results.js?v=6"></script>
 <script defer src="./src/ui/peer-link.js"></script>

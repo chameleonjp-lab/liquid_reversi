@@ -213,7 +213,7 @@ const LiquidAudio = (function () {
       if (size === 8) return 5;
       return 7;
     }
-    var key = String(size) + "_" + String(diff);
+    var key = String(size) + "_" + String(diff === 4 ? 3 : diff);
     return VICTORY_TIER_MATRIX[key] || 1;
   }
 
