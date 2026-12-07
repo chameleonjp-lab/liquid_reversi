@@ -12,14 +12,26 @@ TAG = "https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"
 
 def check(browser, cafe=False):
     requests = []
-    response = "filled"
+    response = "filled" if cafe else "delayed"
     with browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True) as context:
         def serve(route):
             url = route.request.url
             if url == TAG:
                 requests.append(url)
                 if response == "empty":
-                    route.fulfill(content_type="application/javascript", body="/* no fill */")
+                    # The provider reserved the right size, but the image never loaded.
+                    route.fulfill(content_type="application/javascript", body=(
+                        """document.write('<a href="https://example.invalid/"><img """
+                        """width="300" height="250" src="https://example.invalid/missing"></a>');"""
+                    ))
+                elif response == "delayed":
+                    route.fulfill(content_type="application/javascript", body=(
+                        """window.addEventListener("load", () => setTimeout(() => {
+                          const image = new Image();
+                          image.setAttribute("aria-label", "Test creative");
+                          document.body.append(image);
+                        }, 0));"""
+                    ))
                 elif response == "blocked":
                     route.abort()
                 else:
@@ -27,6 +39,11 @@ def check(browser, cafe=False):
                         """document.write('<a href="https://example.invalid/" """
                         """style="display:block;width:300px;height:250px">Test creative</a>');"""
                     ))
+            elif url == "https://example.invalid/creative.svg":
+                route.fulfill(content_type="image/svg+xml", body=(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">'
+                    '<rect width="300" height="250" fill="green"/></svg>'
+                ))
             elif url.startswith(GAME):
                 path = urlsplit(url).path.removeprefix("/liquid_reversi/") or "index.html"
                 route.fulfill(path=ROOT / path)
@@ -35,7 +52,13 @@ def check(browser, cafe=False):
 
         context.route("**/*", serve)
         page = context.new_page()
-        page.add_init_script("""try {
+        page.add_init_script("""if (window === top) {
+          window.creativeReady = false;
+          window.addEventListener("message", event => {
+            if (event.data === "result-sponsor-rendered") window.creativeReady = true;
+          });
+        }
+        try {
           localStorage.setItem("liquid_reversi_low_graphics", "1");
           localStorage.setItem("othellol_water_lang", "ja");
         } catch {}""")
@@ -50,18 +73,24 @@ def check(browser, cafe=False):
         page.locator("#retireBtn").tap()
         slot = page.locator("#resultSponsor")
         frame = page.frame_locator("#resultSponsor iframe")
-        expect(frame.get_by_text("Test creative")).to_be_visible()
+        creative = frame.get_by_text("Test creative") if cafe else frame.locator("img[aria-label='Test creative']")
+        if not cafe:
+            expect(creative).to_be_attached()
+            assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
+            creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
+        page.wait_for_function("creativeReady", timeout=5000)
+        expect(creative).to_be_visible()
         expect(slot).to_be_in_viewport(ratio=1)
         expect(page.locator("#resultSponsorLabel")).to_have_text("広告")
-        assert frame.get_by_text("Test creative").evaluate("""() => {
+        assert creative.evaluate("""() => {
           try { return parent.document === null; } catch (error) { return error.name === "SecurityError"; }
         }""")
         assert len(requests) == 1
         page.set_viewport_size({"width": 320, "height": 568})
-        expect(frame.get_by_text("Test creative")).to_be_visible()
+        expect(creative).to_be_visible()
         assert slot.evaluate("element => element.scrollWidth <= element.clientWidth")
         page.set_viewport_size({"width": 874, "height": 402})
-        expect(frame.get_by_text("Test creative")).to_be_visible()
+        expect(creative).to_be_visible()
         if cafe:
             page.locator("#cafeShowBoardBtn").tap()
             expect(slot.locator("iframe")).to_have_count(0)

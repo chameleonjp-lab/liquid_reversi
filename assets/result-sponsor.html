@@ -11,39 +11,45 @@
   </style>
 </head>
 <body>
-  <script>
-    // The supplied synchronous tag can write its creative into this document.
-    const gameOrigin = "https://chameleonjp-lab.github.io";
-    function checkCreative() {
-      const creatives = document.querySelectorAll("img, iframe, video, canvas, object, a[href]");
-      for (const element of creatives) {
-        const bounds = element.getBoundingClientRect();
-        if (bounds.width >= 30 && bounds.height >= 15) {
-          parent.postMessage("result-sponsor-rendered", gameOrigin);
-          observer.disconnect();
-          return;
-        }
-      }
-    }
-    const observer = new MutationObserver(checkCreative);
-    observer.observe(document.body, {childList: true, subtree: true, attributes: true});
-    window.addEventListener("load", checkCreative);
-    window.addEventListener("error", event => {
-      if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
-        parent.postMessage("result-sponsor-unavailable", gameOrigin);
-      }
-    }, true);
-  </script>
   <template id="placement">
     <!-- admax -->
     <script src="https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"></script>
     <!-- admax -->
   </template>
   <script>
-    // A direct visit must never execute advertising code with the game's origin.
-    if (parent !== window && window.origin === "null" && document.referrer === gameOrigin + "/") {
+    (() => {
+      const gameOrigin = "https://chameleonjp-lab.github.io";
+      // Only execute the tag inside the game's sandboxed frame.
+      if (parent === window || window.origin !== "null" || document.referrer !== gameOrigin + "/") return;
+
+      function checkCreative() {
+        const creatives = document.querySelectorAll("img, iframe, video, canvas, object, a[href]");
+        for (const element of creatives) {
+          if (element instanceof HTMLImageElement && !element.naturalWidth) continue;
+          const style = getComputedStyle(element);
+          // A reserved link around a failed image still has the full banner size.
+          if (element.tagName === "A" && !element.textContent.trim() && style.backgroundImage === "none") continue;
+          const bounds = element.getBoundingClientRect();
+          if (style.visibility === "visible" && bounds.width >= 30 && bounds.height >= 15) {
+            parent.postMessage("result-sponsor-rendered", gameOrigin);
+            observer.disconnect();
+            document.removeEventListener("load", checkCreative, true);
+            return;
+          }
+        }
+      }
+
+      const observer = new MutationObserver(checkCreative);
+      observer.observe(document.body, {childList: true, subtree: true, attributes: true});
+      // Image loads do not bubble and need not change any DOM attributes.
+      document.addEventListener("load", checkCreative, true);
+      window.addEventListener("error", event => {
+        if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
+          parent.postMessage("result-sponsor-unavailable", gameOrigin);
+        }
+      }, true);
       document.write(document.getElementById("placement").innerHTML);
-    }
+    })();
   </script>
 </body>
 </html>
