@@ -167,6 +167,7 @@ const FriendRoom = (() => {
       if (current !== s) return;
       const url = FriendSignal.link({...invite, type:host ? "offer" : "answer", sdp});
       const waiting = host ? (invite.retry ? "friendRetryWait" : "friendWaitOffer") : "friendWaitAnswer";
+      if (host && invite.retry && invite.retry.until <= Date.now()) return;
       show(waiting, invite.retry ? (host ? "friendRetryShare" : "friendAgreeShare") :
         (host ? "friendShareOffer" : "friendShareAnswer"), url);
     } catch (e) { fail(s, e.message === "friendStale" ? e.message : "friendFailed"); }
@@ -313,6 +314,7 @@ const FriendRoom = (() => {
         reset(); show("friendConsentLate"); return;
       }
       reset();
+      incomingLink = FriendSignal.link(data);
       void prepare({...data, retry:{...data.retry, agreed}}, false);
     } else if (failedHost) {
       const previous = failedHost;
@@ -361,7 +363,12 @@ const FriendRoom = (() => {
     if (navigator.share) {
       try {
         await navigator.share({url});
-        if (url === shareUrl) sharedReply(active);
+        if (url === shareUrl && active && !active.host) {
+          status = "friendSent";
+          translate();
+          sharedReply(active);
+          checkGuest(active);
+        }
         return;
       } catch (e) { if (e.name === "AbortError" || url !== shareUrl) return; }
     }

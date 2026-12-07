@@ -33,6 +33,7 @@ Object.assign(Language.packs["ja"], {
   "friendConsentClosed": "同意の受付時間が終わりました。期限内に同意したリンクはまだ受け取れます。",
   "friendConsentLate": "同意の時間が過ぎました。招待した人に新しい再試行リンクをお願いしてください。",
   "friendGuestFailed": "直接接続できませんでした。再試行する場合は、招待した人から届く再試行リンクを開いてください。",
+  "friendSent": "返答リンクを送りました。この盤面を開いたまま、招待した人の接続を待ってください。",
   "friendUnconfirmed": "まだ接続を確認できません。相手が返答リンクを開いたか確認してください。開いてもつながらないときは、相手の再試行リンクから同意できます。",
   "friendUnsupported": "このブラウザーでは直接対戦を開始できません。受け取ったリンクをコピーし、別のブラウザーで開いてください。"
 });
@@ -70,6 +71,7 @@ Object.assign(Language.packs["en"], {
   "friendConsentClosed": "The consent window has closed. A link agreed to in time can still be accepted.",
   "friendConsentLate": "Time to agree has expired. Ask the inviter for a new retry link.",
   "friendGuestFailed": "Direct connection failed. To try again, open the inviter’s retry link.",
+  "friendSent": "Reply link shared. Keep this board open while the inviter connects.",
   "friendUnconfirmed": "Connection is still unconfirmed. Check that your friend opened the reply. If it still fails, open their retry link to agree.",
   "friendUnsupported": "This browser cannot start a direct match. Copy the received link and open it in another browser."
 });
@@ -107,6 +109,7 @@ Object.assign(Language.packs["es"], {
   "friendConsentClosed": "El plazo terminó. Aún puedes abrir una confirmación creada a tiempo.",
   "friendConsentLate": "Se agotó el plazo. Pide otro enlace de reintento.",
   "friendGuestFailed": "Falló la conexión directa. Para reintentar, abre el enlace que te envíe quien te invitó.",
+  "friendSent": "Respuesta compartida. Deja el tablero abierto mientras se conecta quien te invitó.",
   "friendUnconfirmed": "La conexión sigue sin confirmarse. Comprueba si tu amigo abrió la respuesta. Si sigue sin funcionar, abre su enlace de reintento.",
   "friendUnsupported": "Este navegador no puede iniciar una partida directa. Copia el enlace recibido y ábrelo en otro navegador."
 });
@@ -144,6 +147,7 @@ Object.assign(Language.packs["pt"], {
   "friendConsentClosed": "O prazo terminou. Uma confirmação criada a tempo ainda pode ser aceita.",
   "friendConsentLate": "O prazo acabou. Peça um novo link de tentativa.",
   "friendGuestFailed": "A conexão direta falhou. Para tentar de novo, abra o link enviado por quem convidou.",
+  "friendSent": "Resposta compartilhada. Mantenha o tabuleiro aberto enquanto quem convidou se conecta.",
   "friendUnconfirmed": "A conexão ainda não foi confirmada. Veja se a outra pessoa abriu a resposta. Se não conectar, abra o link de nova tentativa.",
   "friendUnsupported": "Este navegador não pode iniciar a partida direta. Copie o link recebido e abra em outro navegador."
 });
@@ -181,6 +185,7 @@ Object.assign(Language.packs["zh-CN"], {
   "friendConsentClosed": "同意时间已结束，仍可接收在期限内生成的确认链接。",
   "friendConsentLate": "同意时间已过，请让邀请人发来新的重试链接。",
   "friendGuestFailed": "直接连接失败。如要重试，请打开邀请人发来的重试链接。",
+  "friendSent": "已分享回复链接。请保持棋盘打开，等待邀请人连接。",
   "friendUnconfirmed": "尚未确认连接。请确认好友已打开回复。如果仍未连接，可打开对方的重试链接并同意。",
   "friendUnsupported": "此浏览器无法开始直接对战。请复制收到的链接，在其他浏览器中打开。"
 });
@@ -218,6 +223,7 @@ Object.assign(Language.packs["fr"], {
   "friendConsentClosed": "Le délai est écoulé. Une confirmation créée à temps peut encore être acceptée.",
   "friendConsentLate": "Le délai est écoulé. Demandez un nouveau lien pour réessayer.",
   "friendGuestFailed": "La connexion directe a échoué. Pour réessayer, ouvrez le nouveau lien de la personne qui vous a invité.",
+  "friendSent": "Réponse partagée. Gardez ce plateau ouvert pendant la connexion de la personne qui vous a invité.",
   "friendUnconfirmed": "La connexion reste à confirmer. Vérifiez que votre ami a ouvert la réponse. Si besoin, ouvrez son lien de nouvel essai pour accepter.",
   "friendUnsupported": "Ce navigateur ne peut pas lancer la partie en direct. Copiez le lien reçu et ouvrez-le dans un autre navigateur."
 });
@@ -255,6 +261,7 @@ Object.assign(Language.packs["de"], {
   "friendConsentClosed": "Die Frist ist abgelaufen. Eine rechtzeitig erstellte Bestätigung kann noch angenommen werden.",
   "friendConsentLate": "Die Frist ist abgelaufen. Bitte um einen neuen Link.",
   "friendGuestFailed": "Die direkte Verbindung ist fehlgeschlagen. Öffne für einen neuen Versuch den Link der einladenden Person.",
+  "friendSent": "Antwortlink geteilt. Lass das Brett geöffnet, während sich die einladende Person verbindet.",
   "friendUnconfirmed": "Die Verbindung ist noch nicht bestätigt. Prüfe, ob die Antwort geöffnet wurde. Falls es weiter nicht klappt, öffne den Link zum neuen Versuch.",
   "friendUnsupported": "Dieser Browser kann kein direktes Spiel starten. Kopiere den empfangenen Link und öffne ihn in einem anderen Browser."
 });
@@ -292,6 +299,7 @@ Object.assign(Language.packs["ko"], {
   "friendConsentClosed": "동의 시간이 끝났습니다. 제시간에 만든 동의 링크는 아직 받을 수 있습니다.",
   "friendConsentLate": "동의 시간이 지났습니다. 초대한 사람에게 새 재시도 링크를 요청하세요.",
   "friendGuestFailed": "직접 연결하지 못했습니다. 다시 시도하려면 초대한 사람이 보낸 재시도 링크를 여세요.",
+  "friendSent": "답장 링크를 공유했습니다. 초대한 사람이 연결할 때까지 이 보드를 열어 두세요.",
   "friendUnconfirmed": "아직 연결이 확인되지 않았습니다. 상대가 답장을 열었는지 확인하세요. 그래도 연결되지 않으면 재시도 링크를 열어 동의하세요.",
   "friendUnsupported": "이 브라우저에서는 직접 대전을 시작할 수 없습니다. 받은 링크를 복사해 다른 브라우저에서 여세요."
 });
@@ -329,6 +337,7 @@ Object.assign(Language.packs["ru"], {
   "friendConsentClosed": "Время вышло. Подтверждение, созданное вовремя, ещё можно принять.",
   "friendConsentLate": "Время вышло. Попросите прислать новую ссылку для повтора.",
   "friendGuestFailed": "Прямое соединение не удалось. Чтобы повторить, откройте новую ссылку от пригласившего.",
+  "friendSent": "Ссылка с ответом передана. Не закрывайте доску и дождитесь подключения пригласившего.",
   "friendUnconfirmed": "Соединение пока не подтверждено. Уточните, открыт ли ответ. Если связи нет, откройте ссылку для повтора и подтвердите согласие.",
   "friendUnsupported": "Этот браузер не может начать прямую игру. Скопируйте полученную ссылку и откройте в другом браузере."
 });
@@ -366,6 +375,7 @@ Object.assign(Language.packs["it"], {
   "friendConsentClosed": "Il tempo è scaduto. Puoi ancora accettare una conferma creata in tempo.",
   "friendConsentLate": "Tempo scaduto. Chiedi un nuovo link per riprovare.",
   "friendGuestFailed": "Connessione diretta non riuscita. Per riprovare, apri il nuovo link di chi ti ha invitato.",
+  "friendSent": "Risposta condivisa. Lascia aperta la scacchiera e attendi la connessione di chi ti ha invitato.",
   "friendUnconfirmed": "La connessione non è ancora confermata. Verifica che il tuo amico abbia aperto la risposta. Se non funziona, apri il suo link per riprovare.",
   "friendUnsupported": "Questo browser non può avviare la partita diretta. Copia il link ricevuto e aprilo in un altro browser."
 });
@@ -403,6 +413,7 @@ Object.assign(Language.packs["zh-TW"], {
   "friendConsentClosed": "同意時間已結束，仍可接收在期限內建立的確認連結。",
   "friendConsentLate": "同意時間已過，請邀請人再傳一個重試連結。",
   "friendGuestFailed": "無法直接連線。若要重試，請開啟邀請人傳來的重試連結。",
+  "friendSent": "已分享回覆連結。請保持棋盤開啟，等候邀請人連線。",
   "friendUnconfirmed": "尚未確認連線。請確認好友已開啟回覆。若仍無法連線，可開啟對方的重試連結表示同意。",
   "friendUnsupported": "此瀏覽器無法開始直接對戰。請複製收到的連結，改用其他瀏覽器開啟。"
 });
@@ -440,6 +451,7 @@ Object.assign(Language.packs["id"], {
   "friendConsentClosed": "Waktu persetujuan habis. Konfirmasi yang dibuat tepat waktu masih dapat diterima.",
   "friendConsentLate": "Waktu habis. Minta tautan baru kepada pengundang.",
   "friendGuestFailed": "Koneksi langsung gagal. Untuk mencoba lagi, buka tautan baru dari pengundang.",
+  "friendSent": "Tautan balasan dibagikan. Biarkan papan terbuka sambil menunggu pengundang tersambung.",
   "friendUnconfirmed": "Koneksi belum terkonfirmasi. Pastikan temanmu sudah membuka balasan. Jika tetap gagal, buka tautan coba lagi untuk menyetujui.",
   "friendUnsupported": "Peramban ini tidak dapat memulai gim langsung. Salin tautan yang diterima dan buka di peramban lain."
 });
@@ -477,6 +489,7 @@ Object.assign(Language.packs["tr"], {
   "friendConsentClosed": "Onay süresi doldu. Süresinde oluşturulan onay hâlâ kabul edilebilir.",
   "friendConsentLate": "Onay süresi doldu. Yeni bir deneme bağlantısı iste.",
   "friendGuestFailed": "Doğrudan bağlantı kurulamadı. Tekrar denemek için davet edenin gönderdiği bağlantıyı aç.",
+  "friendSent": "Yanıt bağlantısı paylaşıldı. Davet eden bağlanırken bu tahtayı açık tut.",
   "friendUnconfirmed": "Bağlantı henüz doğrulanmadı. Arkadaşının yanıtı açtığını kontrol et. Bağlanamazsanız yeni deneme bağlantısını açıp onayla.",
   "friendUnsupported": "Bu tarayıcı doğrudan oyunu başlatamıyor. Gelen bağlantıyı kopyalayıp başka bir tarayıcıda aç."
 });
@@ -514,6 +527,7 @@ Object.assign(Language.packs["vi"], {
   "friendConsentClosed": "Đã hết thời gian đồng ý. Vẫn có thể nhận liên kết xác nhận được tạo đúng hạn.",
   "friendConsentLate": "Đã hết thời gian đồng ý. Hãy xin người mời một liên kết thử lại mới.",
   "friendGuestFailed": "Không thể kết nối trực tiếp. Để thử lại, hãy mở liên kết thử lại từ người mời.",
+  "friendSent": "Đã chia sẻ phản hồi. Giữ bàn cờ này mở trong khi chờ người mời kết nối.",
   "friendUnconfirmed": "Chưa xác nhận được kết nối. Hãy kiểm tra xem bạn của bạn đã mở phản hồi chưa. Nếu vẫn chưa được, hãy mở liên kết thử lại để đồng ý.",
   "friendUnsupported": "Trình duyệt này không thể bắt đầu ván chơi trực tiếp. Hãy sao chép liên kết đã nhận và mở bằng trình duyệt khác."
 });
@@ -551,6 +565,7 @@ Object.assign(Language.packs["th"], {
   "friendConsentClosed": "หมดเวลายินยอมแล้ว ยังรับลิงก์ยืนยันที่สร้างทันเวลาได้",
   "friendConsentLate": "หมดเวลายินยอมแล้ว ขอให้ผู้เชิญส่งลิงก์ลองใหม่",
   "friendGuestFailed": "เชื่อมต่อโดยตรงไม่ได้ หากต้องการลองใหม่ ให้เปิดลิงก์ลองใหม่จากผู้เชิญ",
+  "friendSent": "แชร์ลิงก์ตอบกลับแล้ว เปิดกระดานนี้ค้างไว้ระหว่างรอผู้เชิญเชื่อมต่อ",
   "friendUnconfirmed": "ยังยืนยันการเชื่อมต่อไม่ได้ โปรดตรวจสอบว่าเพื่อนเปิดลิงก์ตอบกลับแล้ว หากยังไม่ได้ ให้เปิดลิงก์ลองใหม่เพื่อยินยอม",
   "friendUnsupported": "เบราว์เซอร์นี้เริ่มเกมโดยตรงไม่ได้ คัดลอกลิงก์ที่ได้รับแล้วเปิดในเบราว์เซอร์อื่น"
 });
