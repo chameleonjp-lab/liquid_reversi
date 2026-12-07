@@ -184,14 +184,19 @@ const FriendRoom = (() => {
   function receive(data) {
     if (!data) return;
     if (data.type === "answer" && current?.host && current.invite.id === data.id) {
-      if (!current.accepted) void accept(current, data, crypto.randomUUID());
+      if (!current.accepted) {
+        const owner = current;
+        void accept(owner, data, crypto.randomUUID()).then(result => {
+          if (result === "friendStale" && current === owner) el("friendStatus").textContent = Language.t(result);
+        });
+      }
       else if (!current.started) el("friendStatus").textContent = Language.t("friendStale");
       return;
     }
     if (current || session.gameState !== STATE.HOME || OnlineRoom.busy) return;
     session.gameMode = "online";
     GameUI.refreshHomeSelections();
-    if (data.error) { show(data.error); return; }
+    if (data.error || retired.has(data.id)) { show(data.error || "friendStale"); return; }
     if (data.type === "answer") forward(data);
     else void prepare(data, false);
   }

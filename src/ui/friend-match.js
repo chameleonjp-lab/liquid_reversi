@@ -9,7 +9,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   let board = BoardRules.createCanonicalState(size, boardOptions);
   let phase = "opening", reason = null, winner = null, staged = null, requested = false;
   let deadline = 0, frozen = turnTime, recoverBy = 0, lastSeen = 0, lastBeat = 0, interval;
-  let recovery = 0, snapshotSent = 0;
+  let recovery = 0, snapshotSent = 0, stagedAt = 0;
   const mine = host ? color : 1 - color;
   const openingKey = JSON.stringify([invite.id, size, rule, color, board.hash]);
   const now = () => performance.now();
@@ -68,6 +68,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     const move = BoardRules.applyCanonicalMove(board, r, c, board.turn);
     if (!move.ok) return false;
     staged = move.nextState;
+    stagedAt = now();
     return true;
   }
   function propose(r, c) {
@@ -100,7 +101,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       sync(true);
     }
   }
-  function pause() {
+  function pause(announce = true) {
     if (phase !== "playing") return;
     frozen = host && staged ? frozen : remaining();
     phase = "reconnecting";
@@ -111,7 +112,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     snapshotSent = 0;
     sync();
     clock();
-    send({type:"pause"});
+    if (announce) send(host ? {type:"pause", recovery} : {type:"recover", recovery:recovery + 1});
   }
   function resume(ms) {
     phase = "playing";
@@ -123,7 +124,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   function checkBoard(other) {
     return other && other.boardSize === size && other.ruleMode === rule &&
       other.seed === boardOptions.seed && BoardRules.validateRoomBoard(other) &&
-      (!boardOptions.seed || (other.handicapCell.r === board.handicapCell.r && other.handicapCell.c === board.handicapCell.c));
+      (rule !== "fair" || (other.handicapCell.r === board.handicapCell.r && other.handicapCell.c === board.handicapCell.c));
   }
   function sendSnapshot() {
     send({type:"snapshot", recovery, board, ms:frozen});
@@ -145,18 +146,19 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     if (m.type === "end" && !host && ["clock", "resign", "board"].includes(m.reason) &&
         m.hash === board.hash && (m.reason === "board" ? !board.cells.includes(-1) && m.winner === null :
           [0, 1].includes(m.winner))) { end(m.reason, m.winner); return; }
-    if (m.type === "pause") { pause(); return; }
+    if (m.type === "pause" && !host && m.recovery > recovery) { pause(false); return; }
     if (m.type === "recover" && host) {
-      if (phase === "playing") pause();
+      if (phase === "playing" && m.recovery > recovery) pause(false);
       if (phase === "reconnecting") sendSnapshot();
       return;
     }
-    if (m.type === "snapshot" && !host && Number.isSafeInteger(m.recovery) && m.recovery >= recovery &&
+    if (m.type === "snapshot" && !host && Number.isSafeInteger(m.recovery) && (m.recovery > recovery || (phase === "reconnecting" && m.recovery === recovery)) &&
         validTime(m.ms) && checkBoard(m.board)) {
-      pause();
+      pause(false);
       recovery = m.recovery;
       board = m.board;
       frozen = m.ms;
+      snapshotSent = now();
       sync();
       clock();
       send({type:"restored", recovery, hash:board.hash});
@@ -189,14 +191,14 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   }
   function tick() {
     if (phase === "opening" || phase === "finished") return;
-    if (phase === "playing" && (!available() || now() - lastSeen > silenceLimit)) pause();
+    if (phase === "playing" && (!available() || now() - lastSeen > silenceLimit || (staged && now() - stagedAt > silenceLimit))) pause();
     if (phase === "reconnecting" && now() >= recoverBy) { end("abandoned", null); return; }
     if (phase === "playing" && host && !staged && remaining() <= 0) { end("clock", 1 - board.turn); return; }
     if (!available() || now() - lastBeat < 800) return;
     lastBeat = now();
     if (phase === "reconnecting") {
       if (host) { if (now() - snapshotSent > 900) sendSnapshot(); }
-      else send({type:"recover"});
+      else send({type:"recover", recovery:recovery + (snapshotSent ? 0 : 1)});
     } else send({type:"beat", hash:board.hash, ms:remaining()});
   }
   function opened() {

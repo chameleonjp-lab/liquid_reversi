@@ -2,7 +2,6 @@ name: Publish and verify Liquid Reversi
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -61,6 +60,7 @@ jobs:
           worker=$!
           trap 'kill "$server" "$worker" 2>/dev/null || true' EXIT
           curl -fsS --retry 25 --retry-all-errors --retry-delay 1 -H 'Origin: http://127.0.0.1:5173' http://127.0.0.1:8787/rooms
+          python tests/browser/friend_links.py
           python tests/browser/home_gestures.py
           python tests/browser/low_graphics.py
           python tests/browser/cafe_theme.py
