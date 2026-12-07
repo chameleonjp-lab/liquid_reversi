@@ -508,20 +508,426 @@ const MATCHA_NOTES = [
  ]
 ];
 const MATCHA_FALLBACK = {
-  "en": "Silky steamed milk|Soft and delicate\nMilk with a hint of tea|A light fragrance\nLight matcha latte|Creamy and gentle\nBalanced matcha latte|Tea and milk in harmony\nRich matcha latte|A lingering tea finish\nIntense Uji matcha|Deep and bittersweet\nTraditional strong tea|Full tea aroma",
-  "es": "Leche sedosa|Suave y delicada\nLeche con un toque de té|Aroma ligero\nMatcha suave|Cremoso y delicado\nMatcha equilibrado|Té y leche en armonía\nMatcha intenso|El té perdura\nMatcha Uji fuerte|Profundo y agridulce\nTé intenso tradicional|Aroma pleno de té",
-  "pt": "Leite sedoso|Suave e delicado\nLeite com toque de chá|Aroma leve\nMatcha suave|Cremoso e delicado\nMatcha equilibrado|Chá e leite em harmonia\nMatcha encorpado|Final de chá persistente\nMatcha Uji intenso|Forte e agridoce\nChá forte tradicional|Aroma intenso de chá",
-  "zh-CN": "绵密热鲜奶|轻柔细腻\n一抹茶香的牛奶|清香淡雅\n清淡抹茶拿铁|柔和醇滑\n平衡抹茶拿铁|茶与奶恰到好处\n醇厚抹茶拿铁|茶香悠长\n浓郁宇治抹茶|深沉微苦\n传统浓茶|茶香充盈",
-  "fr": "Lait soyeux|Doux et délicat\nLait aux notes de thé|Parfum léger\nMatcha léger|Crémeux et doux\nMatcha équilibré|Thé et lait en harmonie\nMatcha corsé|Finale de thé persistante\nMatcha d’Uji intense|Puissant et doux-amer\nThé fort traditionnel|Arôme de thé généreux",
-  "de": "Seidiger Milchschaum|Zart und mild\nMilch mit Teenote|Leichter Duft\nMilder Matcha-Latte|Cremig und weich\nAusgewogener Matcha|Tee und Milch im Einklang\nKräftiger Matcha-Latte|Langer Teenachklang\nIntensiver Uji-Matcha|Tief und bittersüß\nTraditioneller starker Tee|Volles Teearoma",
-  "ko": "부드러운 스팀 밀크|섬세하고 가벼워요\n은은한 차 향의 우유|향이 가볍게 감돌아요\n연한 말차 라테|크리미하고 부드러워요\n균형 잡힌 말차 라테|차와 우유가 어우러져요\n진한 말차 라테|차 향이 길게 남아요\n농후한 우지 말차|깊고 쌉싸름해요\n전통 농차|차 향이 가득해요",
-  "ru": "Шёлковое молоко|Нежный вкус\nМолоко с ноткой чая|Лёгкий аромат\nМягкий матча-латте|Сливочный вкус\nСбалансированный матча|Чай и молоко в гармонии\nНасыщенный матча|Долгое чайное послевкусие\nКрепкий матча Удзи|Глубокий и терпкий\nТрадиционный крепкий чай|Полный аромат чая",
-  "it": "Latte setoso|Morbido e delicato\nLatte con una nota di tè|Aroma leggero\nMatcha delicato|Cremoso e morbido\nMatcha equilibrato|Tè e latte in armonia\nMatcha intenso|Finale di tè persistente\nMatcha di Uji forte|Profondo e agrodolce\nTè forte tradizionale|Pieno aroma di tè",
-  "zh-TW": "綿密熱鮮奶|輕柔細膩\n一抹茶香的牛奶|清香淡雅\n清淡抹茶拿鐵|柔和醇滑\n平衡抹茶拿鐵|茶與奶恰到好處\n醇厚抹茶拿鐵|茶香悠長\n濃郁宇治抹茶|深沉微苦\n傳統濃茶|茶香充盈",
-  "id": "Susu lembut|Ringan dan lembut\nSusu dengan sentuhan teh|Aroma ringan\nMatcha latte ringan|Lembut dan creamy\nMatcha latte seimbang|Teh dan susu selaras\nMatcha latte pekat|Rasa teh bertahan\nMatcha Uji yang kuat|Dalam dan pahit manis\nTeh pekat tradisional|Aroma teh penuh",
-  "tr": "Kadifemsi süt|Hafif ve narin\nÇay dokunuşlu süt|Hafif bir koku\nHafif matcha latte|Kremsi ve yumuşak\nDengeli matcha latte|Çay ve süt uyumlu\nYoğun matcha latte|Çayın tadı kalıcı\nYoğun Uji matcha|Derin ve buruk\nGeleneksel koyu çay|Dolu dolu çay kokusu",
-  "vi": "Sữa nóng mịn màng|Dịu và thanh\nSữa thoảng hương trà|Hương nhẹ nhàng\nMatcha latte nhẹ|Mềm và béo ngậy\nMatcha latte cân bằng|Trà và sữa hòa quyện\nMatcha latte đậm|Hậu vị trà lưu lâu\nMatcha Uji đậm đà|Sâu và hơi đắng\nTrà đặc truyền thống|Hương trà trọn vẹn",
-  "th": "นมสตีมเนียนนุ่ม|รสนุ่มละมุน\nนมแตะกลิ่นชา|หอมชาเบาๆ\nมัทฉะลาเต้รสอ่อน|นุ่มและกลมกล่อม\nมัทฉะลาเต้สมดุล|ชากับนมลงตัว\nมัทฉะลาเต้เข้มข้น|กลิ่นชายาวนาน\nมัทฉะอุจิเข้มจัด|รสลึกขมหวาน\nชาเข้มแบบดั้งเดิม|หอมชาเต็มรส"
+ "en": [
+  [
+   "Silky steamed milk",
+   "Soft and\ndelicate"
+  ],
+  [
+   "Milk with a hint of tea",
+   "A light\nfragrance"
+  ],
+  [
+   "Light matcha latte",
+   "Creamy and\ngentle"
+  ],
+  [
+   "Balanced matcha latte",
+   "Tea and milk\nin harmony"
+  ],
+  [
+   "Rich matcha latte",
+   "A lingering\ntea finish"
+  ],
+  [
+   "Intense Uji matcha",
+   "Deep and\nbittersweet"
+  ],
+  [
+   "Traditional strong tea",
+   "Full tea\naroma"
+  ]
+ ],
+ "es": [
+  [
+   "Leche sedosa",
+   "Suave y\ndelicada"
+  ],
+  [
+   "Leche con un toque de té",
+   "Aroma\nligero"
+  ],
+  [
+   "Matcha suave",
+   "Cremoso y\ndelicado"
+  ],
+  [
+   "Matcha equilibrado",
+   "Té y leche\nen armonía"
+  ],
+  [
+   "Matcha intenso",
+   "El té\nperdura"
+  ],
+  [
+   "Matcha Uji fuerte",
+   "Profundo y\nagridulce"
+  ],
+  [
+   "Té intenso tradicional",
+   "Aroma pleno\nde té"
+  ]
+ ],
+ "pt": [
+  [
+   "Leite sedoso",
+   "Suave e\ndelicado"
+  ],
+  [
+   "Leite com toque de chá",
+   "Aroma\nleve"
+  ],
+  [
+   "Matcha suave",
+   "Cremoso e\ndelicado"
+  ],
+  [
+   "Matcha equilibrado",
+   "Chá e leite\nem harmonia"
+  ],
+  [
+   "Matcha encorpado",
+   "Final de chá\npersistente"
+  ],
+  [
+   "Matcha Uji intenso",
+   "Forte e\nagridoce"
+  ],
+  [
+   "Chá forte tradicional",
+   "Aroma intenso\nde chá"
+  ]
+ ],
+ "zh-CN": [
+  [
+   "绵密热鲜奶",
+   "轻柔\n细腻"
+  ],
+  [
+   "一抹茶香的牛奶",
+   "清香\n淡雅"
+  ],
+  [
+   "清淡抹茶拿铁",
+   "柔和\n醇滑"
+  ],
+  [
+   "平衡抹茶拿铁",
+   "茶与奶\n恰到好处"
+  ],
+  [
+   "醇厚抹茶拿铁",
+   "茶香\n悠长"
+  ],
+  [
+   "浓郁宇治抹茶",
+   "深沉\n微苦"
+  ],
+  [
+   "传统浓茶",
+   "茶香\n充盈"
+  ]
+ ],
+ "fr": [
+  [
+   "Lait soyeux",
+   "Doux et\ndélicat"
+  ],
+  [
+   "Lait aux notes de thé",
+   "Parfum\nléger"
+  ],
+  [
+   "Matcha léger",
+   "Crémeux\net doux"
+  ],
+  [
+   "Matcha équilibré",
+   "Thé et lait\nen harmonie"
+  ],
+  [
+   "Matcha corsé",
+   "Finale de thé\npersistante"
+  ],
+  [
+   "Matcha d’Uji intense",
+   "Puissant et\ndoux-amer"
+  ],
+  [
+   "Thé fort traditionnel",
+   "Arôme de thé\ngénéreux"
+  ]
+ ],
+ "de": [
+  [
+   "Seidiger Milchschaum",
+   "Zart und\nmild"
+  ],
+  [
+   "Milch mit Teenote",
+   "Leichter\nDuft"
+  ],
+  [
+   "Milder Matcha-Latte",
+   "Cremig\nund weich"
+  ],
+  [
+   "Ausgewogener Matcha",
+   "Tee und Milch\nim Einklang"
+  ],
+  [
+   "Kräftiger Matcha-Latte",
+   "Langer\nTeenachklang"
+  ],
+  [
+   "Intensiver Uji-Matcha",
+   "Tief und\nbittersüß"
+  ],
+  [
+   "Traditioneller starker Tee",
+   "Volles\nTeearoma"
+  ]
+ ],
+ "ko": [
+  [
+   "부드러운 스팀 밀크",
+   "섬세하고\n가벼워요"
+  ],
+  [
+   "은은한 차 향의 우유",
+   "향이 가볍게\n감돌아요"
+  ],
+  [
+   "연한 말차 라테",
+   "크리미하고\n부드러워요"
+  ],
+  [
+   "균형 잡힌 말차 라테",
+   "차와 우유가\n어우러져요"
+  ],
+  [
+   "진한 말차 라테",
+   "차 향이\n길게 남아요"
+  ],
+  [
+   "농후한 우지 말차",
+   "깊고\n쌉싸름해요"
+  ],
+  [
+   "전통 농차",
+   "차 향이\n가득해요"
+  ]
+ ],
+ "ru": [
+  [
+   "Шёлковое молоко",
+   "Нежный\nвкус"
+  ],
+  [
+   "Молоко с ноткой чая",
+   "Лёгкий\nаромат"
+  ],
+  [
+   "Мягкий матча-латте",
+   "Сливочный\nвкус"
+  ],
+  [
+   "Сбалансированный матча",
+   "Чай и молоко\nв гармонии"
+  ],
+  [
+   "Насыщенный матча",
+   "Долгое чайное\nпослевкусие"
+  ],
+  [
+   "Крепкий матча Удзи",
+   "Глубокий\nи терпкий"
+  ],
+  [
+   "Традиционный крепкий чай",
+   "Полный\nаромат чая"
+  ]
+ ],
+ "it": [
+  [
+   "Latte setoso",
+   "Morbido e\ndelicato"
+  ],
+  [
+   "Latte con una nota di tè",
+   "Aroma\nleggero"
+  ],
+  [
+   "Matcha delicato",
+   "Cremoso e\nmorbido"
+  ],
+  [
+   "Matcha equilibrato",
+   "Tè e latte\nin armonia"
+  ],
+  [
+   "Matcha intenso",
+   "Finale di tè\npersistente"
+  ],
+  [
+   "Matcha di Uji forte",
+   "Profondo e\nagrodolce"
+  ],
+  [
+   "Tè forte tradizionale",
+   "Pieno aroma\ndi tè"
+  ]
+ ],
+ "zh-TW": [
+  [
+   "綿密熱鮮奶",
+   "輕柔\n細膩"
+  ],
+  [
+   "一抹茶香的牛奶",
+   "清香\n淡雅"
+  ],
+  [
+   "清淡抹茶拿鐵",
+   "柔和\n醇滑"
+  ],
+  [
+   "平衡抹茶拿鐵",
+   "茶與奶\n恰到好處"
+  ],
+  [
+   "醇厚抹茶拿鐵",
+   "茶香\n悠長"
+  ],
+  [
+   "濃郁宇治抹茶",
+   "深沉\n微苦"
+  ],
+  [
+   "傳統濃茶",
+   "茶香\n充盈"
+  ]
+ ],
+ "id": [
+  [
+   "Susu lembut",
+   "Ringan dan\nlembut"
+  ],
+  [
+   "Susu dengan sentuhan teh",
+   "Aroma\nringan"
+  ],
+  [
+   "Matcha latte ringan",
+   "Lembut dan\ncreamy"
+  ],
+  [
+   "Matcha latte seimbang",
+   "Teh dan susu\nselaras"
+  ],
+  [
+   "Matcha latte pekat",
+   "Rasa teh\nbertahan"
+  ],
+  [
+   "Matcha Uji yang kuat",
+   "Dalam dan\npahit manis"
+  ],
+  [
+   "Teh pekat tradisional",
+   "Aroma teh\npenuh"
+  ]
+ ],
+ "tr": [
+  [
+   "Kadifemsi süt",
+   "Hafif ve\nnarin"
+  ],
+  [
+   "Çay dokunuşlu süt",
+   "Hafif\nbir koku"
+  ],
+  [
+   "Hafif matcha latte",
+   "Kremsi ve\nyumuşak"
+  ],
+  [
+   "Dengeli matcha latte",
+   "Çay ve süt\nuyumlu"
+  ],
+  [
+   "Yoğun matcha latte",
+   "Çayın tadı\nkalıcı"
+  ],
+  [
+   "Yoğun Uji matcha",
+   "Derin ve\nburuk"
+  ],
+  [
+   "Geleneksel koyu çay",
+   "Dolu dolu\nçay kokusu"
+  ]
+ ],
+ "vi": [
+  [
+   "Sữa nóng mịn màng",
+   "Dịu và\nthanh"
+  ],
+  [
+   "Sữa thoảng hương trà",
+   "Hương nhẹ\nnhàng"
+  ],
+  [
+   "Matcha latte nhẹ",
+   "Mềm và\nbéo ngậy"
+  ],
+  [
+   "Matcha latte cân bằng",
+   "Trà và sữa\nhòa quyện"
+  ],
+  [
+   "Matcha latte đậm",
+   "Hậu vị trà\nlưu lâu"
+  ],
+  [
+   "Matcha Uji đậm đà",
+   "Sâu và\nhơi đắng"
+  ],
+  [
+   "Trà đặc truyền thống",
+   "Hương trà\ntrọn vẹn"
+  ]
+ ],
+ "th": [
+  [
+   "นมสตีมเนียนนุ่ม",
+   "รสนุ่ม\nละมุน"
+  ],
+  [
+   "นมแตะกลิ่นชา",
+   "หอมชา\nเบาๆ"
+  ],
+  [
+   "มัทฉะลาเต้รสอ่อน",
+   "นุ่มและ\nกลมกล่อม"
+  ],
+  [
+   "มัทฉะลาเต้สมดุล",
+   "ชากับนม\nลงตัว"
+  ],
+  [
+   "มัทฉะลาเต้เข้มข้น",
+   "กลิ่นชา\nยาวนาน"
+  ],
+  [
+   "มัทฉะอุจิเข้มจัด",
+   "รสลึก\nขมหวาน"
+  ],
+  [
+   "ชาเข้มแบบดั้งเดิม",
+   "หอมชา\nเต็มรส"
+  ]
+ ]
 };
 const MatchaNotes = (() => {
   function at(stats, lang) {
@@ -531,7 +937,7 @@ const MatchaNotes = (() => {
       return {number:String(i).padStart(3,"0"),name,comment:a+"\n"+b};
     }
     const band = [10,25,40,60,75,90,101].findIndex(limit => i < limit);
-    const [name,line] = (MATCHA_FALLBACK[lang] ?? MATCHA_FALLBACK.en).split("\n")[band].split("|");
+    const [name,line] = (MATCHA_FALLBACK[lang] ?? MATCHA_FALLBACK.en)[band];
     return {number:String(i).padStart(3,"0"),name,comment:line};
   }
   return {at};

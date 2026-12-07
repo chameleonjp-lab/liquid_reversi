@@ -58,6 +58,9 @@ test("all matcha languages have seven usable tasting bands and explicit UI text"
       const n=vm.runInContext(`MatchaNotes.at({filled:1,blackSumQ:${point*100}},${JSON.stringify(code)})`,context);
       assert.ok(n.name.trim() && n.comment.trim());
       assert.doesNotMatch(n.name+n.comment,/[%％]/);
+      const lines=n.comment.split("\n");
+      assert.equal(lines.length,2,code);
+      assert.ok(lines.every(line=>line.length>0 && [...line].length<=20),code);
     }
   }
 });

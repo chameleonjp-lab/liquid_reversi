@@ -67,7 +67,7 @@ const ResultsShare = (function () {
         ctx.textBaseline = "middle";
         ctx.fillStyle = CafeTheme.isMatcha() ? "#fbf7ec" : tasting ? "#fff2dd" : "#effff6";
         ctx.font = "700 34px system-ui, sans-serif";
-        ctx.fillText(title, width / 2, boardTop / 2, width - 48);
+        ctx.fillText(sharedTitle, width / 2, boardTop / 2, width - 48);
         ctx.font = "700 32px system-ui, sans-serif";
         ctx.fillText(outcome, width / 2, boardTop + width + 20, width - 48);
         ctx.fillStyle = CafeTheme.isMatcha() ? "#d6e3d2" : tasting ? "#efc28f" : "#b7ebd0";

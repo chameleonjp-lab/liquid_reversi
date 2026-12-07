@@ -308,6 +308,10 @@ def check_matcha(browser):
             assert all(a["x"] + a["width"] <= b["x"] + .5 for a,b in zip(boxes, boxes[1:])), boxes
             assert boxes[-1]["x"] + boxes[-1]["width"] <= 360, boxes
         header()
+        page.set_viewport_size({"width":320,"height":568})
+        page.wait_for_function("innerWidth === 320 && document.documentElement.scrollWidth === 320")
+        expect(matcha).to_be_in_viewport(ratio=1)
+        page.set_viewport_size({"width":360,"height":700})
         expect(matcha).to_have_text("🍵抹茶ラテ")
         matcha.tap()
         expect(page.locator("html")).to_have_attribute("data-theme","matcha")
@@ -328,6 +332,11 @@ def check_matcha(browser):
         expect(page.locator("#resultModal")).to_be_visible()
         expect(page.locator("#resultTitle")).to_contain_text("スチームミルク")
         expect(page.locator("#cafeDrinkName")).to_have_text("黄金比・王道抹茶ラテ")
+        for code in ["en","de","zh-TW","th","ja"]:
+            page.locator('[data-lang="'+code+'"]').evaluate("el => el.click()")
+            expect(page.locator("#resultTitle")).to_have_text(page.evaluate('Language.t("matchaWhiteWins")'))
+            lines = page.locator("#cafeBaristaComment").text_content().split("\n")
+            assert len(lines) == 2 and all(0 < len(line) <= 20 for line in lines), (code, lines)
         assert_cup_moves(page, "cafeResultCup")
         expect(page.locator("#playAgainBtn")).to_have_text("もう一度点てる")
         page.locator("#resultShareBtn").tap(timeout=20000)
