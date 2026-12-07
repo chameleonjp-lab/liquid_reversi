@@ -5,8 +5,8 @@ const FlatBoard = (() => {
   const resultPanel = document.querySelector("#resultModal .modal-box");
   const background = {ink: "#06130d", cafe: "#1b100b"};
   const palette = {
-    ink: {dark: [19, 24, 29], light: [244, 247, 249], mixed: [144, 155, 165]},
-    cafe: {dark: [56, 27, 14], light: [255, 241, 215], mixed: [177, 118, 74]},
+    ink: {dark: [19, 24, 29], light: [244, 247, 249], mixed: [144, 155, 165], whiteLabelAbove: .64},
+    cafe: {dark: [56, 27, 14], light: [255, 241, 215], mixed: [177, 118, 74], whiteLabelAbove: .57},
   };
   let canvas, context, frame, hover = -1;
 
@@ -159,7 +159,7 @@ const FlatBoard = (() => {
         ctx.fillRect(x - .265 * step, y + .087 * step, .53 * step, .1 * step);
         ratioBar(ctx, x - .25 * step, y + .10 * step, .5 * step, .074 * step, ratio, colors);
       }
-      ctx.fillStyle = ratio > .60 ? "#fff" : "#101612";
+      ctx.fillStyle = ratio > colors.whiteLabelAbove ? "#fff" : "#000";
       const labelY = mixed ? y - .1 * step : y;
       ctx.fillText(Math.round(ratio * 100) + "%", x, labelY, .65 * step);
     }
