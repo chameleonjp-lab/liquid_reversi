@@ -5,7 +5,7 @@ const FriendRoom = (() => {
   const dialog = el("friendDialog");
   const busName = "liquid-reversi-friends-v1";
   const retired = new Map(); // IDs only, in this tab, for the invitation lifetime.
-  let bus, current, relay, status, shareKey, shareUrl, returnFocus;
+  let bus, current, relay, status, shareKey, shareUrl, returnFocus, noticeTimer;
   function translate() {
     for (const n of document.querySelectorAll("[data-friend-text]"))
       n.textContent = CafeTheme.text(n.dataset.friendText);
@@ -50,9 +50,16 @@ const FriendRoom = (() => {
   function stopRelay() {
     if (!relay) return;
     clearInterval(relay.interval);
+    clearTimeout(relay.expiry);
     relay = null;
   }
-  function reset() { stopRelay(); dispose(); closeDialog(); }
+  function reset() {
+    clearTimeout(noticeTimer);
+    el("onlineConnectionNote").classList.remove("visible");
+    stopRelay();
+    dispose();
+    closeDialog();
+  }
   function fail(s, key) {
     if (current !== s || s.started) return;
     dispose();
@@ -176,7 +183,9 @@ const FriendRoom = (() => {
     function attempt() {
       if (Date.now() >= r.data.exp) { stopRelay(); show("friendStale"); return; }
       if (Date.now() >= r.until) {
-        if (status !== "friendMissing") show("friendMissing");
+        clearInterval(r.interval);
+        show("friendMissing");
+        r.expiry = setTimeout(() => { if (r === relay) { stopRelay(); show("friendStale"); } }, r.data.exp - Date.now());
         return;
       }
       bus.postMessage({kind:"answer", data:r.data, token:r.token});
@@ -187,17 +196,26 @@ const FriendRoom = (() => {
   }
   function receive(data) {
     if (!data) return;
-    if (data.type === "answer" && current?.host && current.invite.id === data.id) {
-      if (!current.accepted) {
-        const owner = current;
+    if (current) {
+      const owner = current;
+      const matches = data.type === "answer" && owner.host && owner.invite.id === data.id;
+      if (matches && !owner.accepted) {
         void accept(owner, data, crypto.randomUUID()).then(result => {
-          if (result === "friendStale" && current === owner) el("friendStatus").textContent = Language.t(result);
+          if (result === "friendStale" && current === owner) { status = result; translate(); }
         });
+      } else if (!owner.started) {
+        status = data.error || "friendStale";
+        translate();
+      } else {
+        const note = el("onlineConnectionNote");
+        note.textContent = Language.t(data.error || "friendStale");
+        note.classList.add("visible");
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => note.classList.remove("visible"), 4000);
       }
-      else if (!current.started) el("friendStatus").textContent = Language.t("friendStale");
       return;
     }
-    if (current || session.gameState !== STATE.HOME || OnlineRoom.busy) return;
+    if (session.gameState !== STATE.HOME || OnlineRoom.busy) return;
     stopRelay();
     session.gameMode = "online";
     GameUI.refreshHomeSelections();

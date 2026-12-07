@@ -102,7 +102,7 @@ const Results = (function () {
   }
 
   function showResultModal() {
-    if (session.gameState === STATE.GAMEOVER) return;
+    if (session.gameState === STATE.GAMEOVER || (session.friendMatch && !session.friendMatch.finishReason)) return;
     session.gameState = STATE.GAMEOVER;
     BoardView.hideHover();
     if (session.gameMode === "online") {

@@ -143,12 +143,12 @@ const GameUI = (function () {
     pctBtn.classList.toggle("liquid-pill-active", session.showPercentages);
 
     var waitBanner = document.getElementById("resultWaitBanner");
-    waitBanner.classList.toggle("visible", session.gameState === STATE.RESULT_WAIT);
+    waitBanner.classList.toggle("visible", session.gameState === STATE.RESULT_WAIT && !session.friendMatch);
   }
 
   function updateCanvasInteractivity() {
     var container = document.getElementById("canvas-container");
-    var canTap = !session.rulesOpen && !session.langModalOpen && ((session.gameState === STATE.PLAYING && (session.gameMode !== "online" || (session.friendMatch || OnlineRoom).canMove())) || session.gameState === STATE.RESULT_WAIT);
+    var canTap = !session.rulesOpen && !session.langModalOpen && ((session.gameState === STATE.PLAYING && (session.gameMode !== "online" || (session.friendMatch || OnlineRoom).canMove())) || (session.gameState === STATE.RESULT_WAIT && !session.friendMatch));
     container.classList.toggle("interactive", canTap);
     if (!canTap) BoardView.hideHover();
   }
