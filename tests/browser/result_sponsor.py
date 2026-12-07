@@ -126,6 +126,12 @@ def check(browser, theme="ink"):
         assert len(requests) == 1
         for width, height, minimum_board in ((568, 320, 225), (700, 402, 350)):
             page.set_viewport_size({"width": width, "height": height})
+            # A loaded iframe can remain visible across the rotation while CSS still
+            # reports the previous size; wait for the new viewport and board geometry.
+            page.wait_for_function("""([width, height, minimum]) =>
+              window.innerWidth === width && window.innerHeight === height &&
+              document.getElementById('resultBoardWindow').getBoundingClientRect().width >= minimum
+            """, arg=[width, height, minimum_board])
             expect(creative).to_be_visible()
             board_box, card_box = board.bounding_box(), panel.bounding_box()
             assert board_box["width"] >= minimum_board, board_box
