@@ -181,7 +181,7 @@ const OnlineRoom = (() => {
     el("randomRoomBtn").title = listedRoom ? Language.t(listedRoom.ruleMode === "fair" ? "fairRule" : "standardRule") : "";
     el("randomIdLabel").textContent = Language.t(listedRoom?.ruleMode === "fair" ? "fairRule" : "randomIdLabel");
   }
-  async function refresh() {
+  async function refresh(recheckLimit = false) {
     const id = ++listRequest;
     listController?.abort();
     el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
@@ -189,7 +189,7 @@ const OnlineRoom = (() => {
     button.disabled = true;
     listedRoom = null;
     refreshRuleLabels();
-    if (dailyLimitActive()) {
+    if (dailyLimitActive() && !recheckLimit) {
       el("randomIdValue").textContent = "—";
       return;
     }
@@ -214,6 +214,12 @@ const OnlineRoom = (() => {
       if (id !== listRequest || seat || session.gameMode !== "online") return;
       listedRoom = rooms.map(room => typeof room === "string" ? {code:room} : room)
         .find(room => /^\d{4}$/.test(room?.code));
+      if (recheckLimit && dailyLimitActive()) {
+        dailyLimitUntil = 0;
+        clearTimeout(dailyLimitTimer);
+        try { localStorage.removeItem(dailyLimitKey); } catch {}
+        refreshDailyLimitNotice();
+      }
       button.disabled = !listedRoom || dailyLimitActive();
       refreshRuleLabels();
       el("randomIdValue").textContent = listedRoom?.code || Language.t("noRooms");
@@ -438,7 +444,7 @@ const OnlineRoom = (() => {
     el("randomRoomBtn").onclick = () => {
       if (listedRoom) begin("join", listedRoom.code, undefined, listedRoom.ruleMode ?? "standard");
     };
-    el("refreshRandomIdBtn").onclick = refresh;
+    el("refreshRandomIdBtn").onclick = () => refresh(true);
   }
   function restore() {
     try { noteDailyLimit(Number(localStorage.getItem(dailyLimitKey))); } catch {}
