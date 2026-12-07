@@ -147,7 +147,6 @@ const Language = (function () {
 
     GameUI.updateGraphicsLabel();
     GameUI.refreshHomeSelections();
-    FriendRoom.translate();
     OnlineRoom.refreshRuleLabels();
     OnlineRoom.refreshDailyLimitNotice();
     GameUI.updateHud();
