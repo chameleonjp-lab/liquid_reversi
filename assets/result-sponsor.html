@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="origin">
+  <title>忍者AdMax</title>
+  <style>
+    html, body { margin: 0; overflow: hidden; }
+    body { line-height: 0; }
+  </style>
+</head>
+<body>
+  <script>
+    // The supplied synchronous tag can write its creative into this document.
+    const gameOrigin = "https://chameleonjp-lab.github.io";
+    function checkCreative() {
+      const creatives = document.querySelectorAll("img, iframe, video, canvas, object, a[href]");
+      for (const element of creatives) {
+        const bounds = element.getBoundingClientRect();
+        if (bounds.width >= 30 && bounds.height >= 15) {
+          parent.postMessage("result-sponsor-rendered", gameOrigin);
+          observer.disconnect();
+          return;
+        }
+      }
+    }
+    const observer = new MutationObserver(checkCreative);
+    observer.observe(document.body, {childList: true, subtree: true, attributes: true});
+    window.addEventListener("load", checkCreative);
+    window.addEventListener("error", event => {
+      if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
+        parent.postMessage("result-sponsor-unavailable", gameOrigin);
+      }
+    }, true);
+  </script>
+  <template id="placement">
+    <!-- admax -->
+    <script src="https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"></script>
+    <!-- admax -->
+  </template>
+  <script>
+    // A direct visit must never execute advertising code with the game's origin.
+    if (parent !== window && window.origin === "null" && document.referrer === gameOrigin + "/") {
+      document.write(document.getElementById("placement").innerHTML);
+    }
+  </script>
+</body>
+</html>

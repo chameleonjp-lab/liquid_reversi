@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./styles/board-hud.css?v=3" />
   <link rel="stylesheet" href="./styles/buttons.css" />
   <link rel="stylesheet" href="./styles/home.css?v=8" />
-  <link rel="stylesheet" href="./styles/dialogs.css?v=3" />
+  <link rel="stylesheet" href="./styles/dialogs.css?v=4" />
   <link rel="stylesheet" href="./styles/responsive.css?v=3" />
   <link rel="stylesheet" href="./styles/cafe.css?v=5" />
   <link rel="stylesheet" href="./styles/low-graphics.css?v=2" />
@@ -266,6 +266,9 @@
 <!-- Result Modal -->
 <div id="resultModal" class="modal-backdrop">
   <div class="modal-box">
+    <aside id="resultSponsor" hidden aria-labelledby="resultSponsorLabel">
+      <span id="resultSponsorLabel">広告</span>
+    </aside>
     <div id="cafeTasting" hidden>
       <div id="cafeNoteNumber"></div>
       <canvas id="cafeResultCup" width="484" height="484" aria-hidden="true"></canvas>
@@ -398,6 +401,7 @@
 <script defer src="./src/game/match.js?v=10"></script>
 <script defer src="./src/ui/results-share.js?v=4"></script>
 <script defer src="./src/ui/results.js?v=7"></script>
+<script defer src="./src/ui/result-sponsor.js"></script>
 <script defer src="./src/ui/peer-link.js"></script>
 <script defer src="./src/i18n/friend-locales.js"></script>
 <script defer src="./src/ui/online-clock.js"></script>
