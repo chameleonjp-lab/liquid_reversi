@@ -118,6 +118,37 @@ def edge_cases(chromium, webkit):
         page.context.close()
 
 
+def retired_invite_and_reopened_rooms(browser):
+    with browser.new_context(locale="ja-JP") as context:
+        context.add_init_script("""if (location.protocol.startsWith('http')) {
+            localStorage.setItem('liquid_reversi_low_graphics', '1');
+            localStorage.setItem('liquid-reversi-daily-limit-until', String(Date.now() + 60000));
+        }""")
+        page = context.new_page()
+        sockets = []
+        statuses = iter([500, 200, 200])
+        page.route("**/rooms?rules=1", lambda route: route.fulfill(status=next(statuses), json=[]))
+        page.on("websocket", lambda ws: sockets.append(ws.url))
+        with page.expect_response("**/rooms?rules=1"):
+            page.goto(HOME + "/?theme=cafe#friend=obsolete")
+        assert page.evaluate("location.hash === '' && !document.querySelector('#cafeThemeLink').hash")
+        expect(page.locator("#friendSection, #friendDialog")).to_have_count(0)
+        expect(page.locator("#roomIdInput")).to_be_visible()
+        expect(page.locator("#createRoomBtn")).to_be_disabled()
+        expect(page.locator("#onlineDailyLimitNote")).to_be_visible()
+        with page.expect_response("**/rooms?rules=1"):
+            page.locator("#refreshRandomIdBtn").click()
+        expect(page.locator("#createRoomBtn")).to_be_enabled()
+        expect(page.locator("#onlineDailyLimitNote")).to_be_hidden()
+        assert page.evaluate("localStorage.getItem('liquid-reversi-daily-limit-until') === null")
+        page.locator('[data-mode="cpu"]').click()
+        with page.expect_response("**/rooms?rules=1"):
+            page.evaluate("location.hash = 'friend=old-reply'")
+        expect(page.locator("#roomIdInput")).to_be_visible()
+        assert page.evaluate("location.hash === ''")
+        assert not sockets
+
+
 def cancel_during_join(chromium, webkit):
     host = home(chromium)
     guest = home(webkit)
@@ -181,6 +212,7 @@ if __name__ == "__main__":
         chromium = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),
             args=["--no-sandbox","--enable-unsafe-swiftshader"])
         webkit = pw.webkit.launch()
+        retired_invite_and_reopened_rooms(webkit)
         limit_while_choosing_color(chromium)
         cancel_during_join(chromium, webkit)
         edge_cases(chromium, webkit)
