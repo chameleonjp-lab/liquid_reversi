@@ -44,3 +44,21 @@
 @media (prefers-reduced-motion: reduce) {
   .friend-playing #onlineTurnClock.urgent strong { animation: none; }
 }
+
+/* Leave room for the actual board while the invited player sends the reply. */
+.friend-preview #gameHud { display: none; }
+.friend-preview #friendDialog[open] {
+  position: relative; inset: auto; z-index: 12; flex: 0 1 auto; pointer-events: auto;
+  margin: 0 auto max(8px, env(safe-area-inset-bottom)); max-height: 52%; padding: 12px;
+}
+.friend-preview #friendDialog .modal-title { margin-bottom: 4px; }
+.friend-preview #friendDialog p { margin: 4px 0; }
+.friend-preview #friendDialog .modal-stack { margin-top: 8px; }
+.short-landscape.friend-preview #friendDialog[open] {
+  grid-area: 1 / 1 / 4 / 2; align-self: center; width: 96%; max-height: 96%; margin: auto;
+}
+#friendManual summary { padding: 8px 0; cursor: pointer; }
+#friendReply {
+  width: 100%; margin: 6px 0; padding: 9px; font-size: 16px;
+  user-select: text; -webkit-user-select: text;
+}

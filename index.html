@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=3" />
   <link rel="stylesheet" href="./styles/cafe.css?v=5" />
   <link rel="stylesheet" href="./styles/low-graphics.css?v=2" />
-  <link rel="stylesheet" href="./styles/friend.css" />
+  <link rel="stylesheet" href="./styles/friend.css?v=2" />
 </head>
 <body>
 
@@ -105,7 +105,7 @@
             <li data-friend-text="friendStep2"></li>
             <li data-friend-text="friendStep3"></li>
           </ol>
-          <p data-friend-text="friendSafari"></p>
+          <p data-friend-text="friendBrowser"></p>
           <div class="friend-options">
             <label><span data-friend-text="hudRules"></span>
               <select id="friendRule"><option value="standard" data-friend-text="standardRule"></option><option value="fair" data-friend-text="fairRule"></option></select>
@@ -212,9 +212,17 @@
 <dialog id="friendDialog" aria-labelledby="friendDialogTitle">
   <h2 id="friendDialogTitle" class="modal-title" data-friend-text="friendTitle"></h2>
   <p id="friendStatus" role="status"></p>
-  <p data-friend-text="friendSafari"></p>
+  <p data-friend-text="friendBrowser"></p>
   <div class="modal-stack">
     <button id="friendShare" type="button" class="game-btn modal-btn liquid-pill-active" hidden></button>
+    <button id="friendRetry" type="button" class="game-btn modal-btn liquid-pill-active" hidden></button>
+    <span id="friendConsentTime" role="timer" hidden></span>
+    <button id="friendOriginal" type="button" class="game-btn modal-btn" data-friend-text="friendOriginal" hidden></button>
+    <details id="friendManual" hidden>
+      <summary data-friend-text="friendManual"></summary>
+      <input id="friendReply" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="26000">
+      <button id="friendApply" type="button" class="game-btn modal-btn" data-friend-text="friendApply"></button>
+    </details>
     <input id="friendCopy" type="text" readonly hidden>
     <button id="friendClose" type="button" class="game-btn modal-btn"></button>
   </div>
@@ -395,15 +403,15 @@
 <script defer src="./src/render/board.js?v=9"></script>
 <script defer src="./src/ui/hud.js?v=8"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js?v=10"></script>
+<script defer src="./src/game/match.js?v=11"></script>
 <script defer src="./src/ui/results-share.js?v=4"></script>
 <script defer src="./src/ui/results.js?v=7"></script>
 <script defer src="./src/ui/peer-link.js"></script>
-<script defer src="./src/i18n/friend-locales.js"></script>
+<script defer src="./src/i18n/friend-locales.js?v=2"></script>
 <script defer src="./src/ui/online-clock.js"></script>
-<script defer src="./src/ui/friend-signal.js"></script>
-<script defer src="./src/ui/friend-match.js"></script>
-<script defer src="./src/ui/friend-room.js"></script>
+<script defer src="./src/ui/friend-signal.js?v=2"></script>
+<script defer src="./src/ui/friend-match.js?v=2"></script>
+<script defer src="./src/ui/friend-room.js?v=2"></script>
 <script defer src="./src/ui/online-room.js?v=8"></script>
 <script defer src="./src/ui/controls.js?v=7"></script>
 <script defer src="./src/game/snapshots.js?v=4"></script>

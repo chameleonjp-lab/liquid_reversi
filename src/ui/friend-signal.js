@@ -21,9 +21,16 @@ const FriendSignal = (() => {
       });
   }
   function validate(data) {
-    if (!data || data.v !== 1 || !["offer", "answer"].includes(data.type) || (typeof data.id !== "string" || !uuid.test(data.id)) ||
+    if (!data || ![1, 2].includes(data.v) || !["offer", "answer"].includes(data.type) || (typeof data.id !== "string" || !uuid.test(data.id)) ||
         !Number.isSafeInteger(data.exp) || data.exp > Date.now() + lifetime + 60_000 ||
         !validSettings(data.settings) || !validDescription(data.sdp)) throw Error("friendInvalid");
+    if (data.retry) {
+      const {parent, until, agreed} = data.retry;
+      if (data.v !== 2 || typeof parent !== "string" || !uuid.test(parent) || parent === data.id ||
+          !Number.isSafeInteger(until) || until !== data.exp - lifetime + 30_000) throw Error("friendInvalid");
+      if (data.type === "offer" ? agreed !== undefined :
+          !Number.isSafeInteger(agreed) || agreed < until - 30_000 || agreed >= until) throw Error("friendInvalid");
+    } else if (data.v !== 1) throw Error("friendInvalid");
     if (data.exp <= Date.now()) throw Error("friendStale");
     return data;
   }
@@ -31,12 +38,25 @@ const FriendSignal = (() => {
     if (!location.hash.startsWith(prefix)) return null;
     const encoded = location.hash.slice(prefix.length);
     history.replaceState(history.state, "", location.pathname + location.search);
+    return decode(encoded);
+  }
+  function decode(encoded) {
     try {
       if (encoded.length > 24_000 || !/^[A-Za-z0-9_-]+$/.test(encoded)) throw Error();
       return validate(JSON.parse(atob(encoded.replace(/-/g, "+").replace(/_/g, "/"))));
     } catch (e) {
       return {error:e.message === "friendStale" ? e.message : "friendInvalid"};
     }
+  }
+  function readReply(text) {
+    try {
+      if (text.length > 26_000) throw Error();
+      const url = new URL(text.trim());
+      if (url.origin !== location.origin || !url.hash.startsWith(prefix)) throw Error();
+      const data = decode(url.hash.slice(prefix.length));
+      if (data.error || data.type === "answer") return data;
+    } catch {}
+    return {error:"friendInvalid"};
   }
   function link(data) {
     validate(data);
@@ -68,5 +88,5 @@ const FriendSignal = (() => {
     if (!validDescription(sdp)) throw Error("friendFailed");
     return sdp;
   }
-  return {read, link, validate, gather, lifetime};
+  return {read, readReply, link, validate, gather, lifetime};
 })();

@@ -6,12 +6,15 @@ const FriendRoom = (() => {
   const busName = "liquid-reversi-friends-v1";
   const retired = new Map(); // IDs only, in this tab, for the invitation lifetime.
   let bus, current, relay, status, shareKey, shareUrl, returnFocus, noticeTimer;
+  let failedHost, incomingLink, retryOffer, consentTick;
   function translate() {
     for (const n of document.querySelectorAll("[data-friend-text]"))
       n.textContent = CafeTheme.text(n.dataset.friendText);
     el("friendStatus").textContent = status ? Language.t(status) : "";
     el("friendShare").textContent = shareKey ? Language.t(shareKey) : "";
     el("friendCopy").setAttribute("aria-label", Language.t(shareKey || "friendCreate"));
+    el("friendRetry").textContent = Language.t(retryOffer ? "friendAgree" : "friendRetry");
+    el("friendReply").setAttribute("aria-label", Language.t("friendManual"));
     el("friendClose").textContent = Language.t(current?.host && !current.started ? "friendCancel" : "backHome");
   }
   function show(message, action = null, url = null) {
@@ -19,16 +22,26 @@ const FriendRoom = (() => {
     shareKey = action;
     shareUrl = url;
     el("friendShare").hidden = !url;
+    el("friendOriginal").hidden = !incomingLink;
+    el("friendRetry").hidden = !(retryOffer || failedHost);
+    el("friendManual").hidden = !(current?.host && !current.accepted && url);
+    if (el("friendManual").hidden) {
+      el("friendManual").open = false;
+      el("friendReply").value = "";
+    }
     el("friendCopy").hidden = true;
     el("friendCopy").value = "";
     translate();
     if (!dialog.open) {
       returnFocus = document.activeElement;
-      dialog.showModal();
+      if (el("gameViewport").classList.contains("friend-preview")) dialog.show();
+      else dialog.showModal();
     }
   }
   function closeDialog() {
     dialog.close();
+    el("friendReply").value = "";
+    el("friendManual").open = false;
     shareUrl = null;
     el("friendCopy").value = "";
     if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
@@ -43,9 +56,14 @@ const FriendRoom = (() => {
     if (!s) return;
     remember(s);
     clearTimeout(s.timer);
+    clearTimeout(s.feedbackTimer);
     s.abort.abort();
     s.match?.close();
     s.pc?.close();
+    if (el("gameViewport").classList.contains("friend-preview")) {
+      el("gameViewport").classList.remove("friend-preview");
+      Match.showHomeScreen();
+    }
   }
   function stopRelay() {
     if (!relay) return;
@@ -57,13 +75,18 @@ const FriendRoom = (() => {
     clearTimeout(noticeTimer);
     el("onlineConnectionNote").classList.remove("visible");
     stopRelay();
+    stopConsentClock();
+    failedHost = retryOffer = incomingLink = null;
     dispose();
     closeDialog();
   }
   function fail(s, key) {
     if (current !== s || s.started) return;
+    if (s.host && key === "friendFailed") failedHost = s.invite;
+    stopConsentClock();
     dispose();
-    show(key);
+    closeDialog();
+    show(key === "friendFailed" && !s.host ? "friendGuestFailed" : key);
   }
   function arm(s, delay, message) {
     clearTimeout(s.timer);
@@ -73,6 +96,7 @@ const FriendRoom = (() => {
     const s = {invite, host, abort:new AbortController(), accepted:false, started:false};
     current = s;
     try {
+      if (!window.RTCPeerConnection) { fail(s, "friendUnsupported"); return s; }
       if (!BoardView.init()) throw Error();
       const pc = s.pc = new RTCPeerConnection({iceServers:[]});
       function available() {
@@ -87,6 +111,10 @@ const FriendRoom = (() => {
         s.started = true;
         remember(s);
         clearTimeout(s.timer);
+        clearTimeout(s.feedbackTimer);
+        stopConsentClock();
+        incomingLink = null;
+        el("gameViewport").classList.remove("friend-preview");
         closeDialog();
       }, onFailure:() => fail(s, "friendFailed")});
       function attach(ch) {
@@ -96,12 +124,15 @@ const FriendRoom = (() => {
           if (current !== s || typeof data !== "string" || data.length > 24_000) return;
           try { s.match.receive(JSON.parse(data)); } catch { if (!s.started) fail(s, "friendFailed"); else s.match.pause(); }
         };
-        ch.onopen = () => {
-          if (current !== s) return;
+        function opened() {
+          if (current !== s || s.opened) return;
           // The inviter’s existing deadline runs from acceptance, including this handshake.
           if (!host) arm(s, 30_000, "friendFailed");
+          s.opened = true;
           s.match.opened();
-        };
+        }
+        ch.onopen = opened;
+        if (ch.readyState === "open") opened();
         ch.onclose = () => {
           if (current !== s) return;
           if (s.started) s.match.pause();
@@ -109,7 +140,9 @@ const FriendRoom = (() => {
         };
       }
       pc.oniceconnectionstatechange = () => {
-        if (current === s && s.started && !available()) s.match.pause();
+        if (current !== s) return;
+        if (s.started && !available()) s.match.pause();
+        else if (!s.started && pc.iceConnectionState === "failed" && (s.accepted || s.sentAt)) fail(s, "friendFailed");
       };
       if (host) attach(pc.createDataChannel("liquid-friend-v1"));
       else pc.ondatachannel = ({channel}) => attach(channel);
@@ -119,15 +152,23 @@ const FriendRoom = (() => {
   }
   async function prepare(invite, host) {
     if (current || session.gameState !== STATE.HOME) return;
-    show("friendPreparing");
     const s = setup(invite, host);
     if (current !== s) return;
     try {
+      if (!host) {
+        if (dialog.open) closeDialog();
+        el("gameViewport").classList.add("friend-preview");
+        s.match.preview();
+      }
+      show("friendPreparing");
+      if (host && invite.retry) watchConsent(invite, true);
       if (!host) await s.pc.setRemoteDescription({type:"offer", sdp:invite.sdp});
       const sdp = await FriendSignal.gather(s.pc, s.abort.signal);
       if (current !== s) return;
       const url = FriendSignal.link({...invite, type:host ? "offer" : "answer", sdp});
-      show(host ? "friendWaitOffer" : "friendWaitAnswer", host ? "friendShareOffer" : "friendShareAnswer", url);
+      const waiting = host ? (invite.retry ? "friendRetryWait" : "friendWaitOffer") : "friendWaitAnswer";
+      show(waiting, invite.retry ? (host ? "friendRetryShare" : "friendAgreeShare") :
+        (host ? "friendShareOffer" : "friendShareAnswer"), url);
     } catch (e) { fail(s, e.message === "friendStale" ? e.message : "friendFailed"); }
   }
   function create() {
@@ -139,6 +180,10 @@ const FriendRoom = (() => {
   async function accept(s, data, token) {
     if (s.accepted || data.exp !== s.invite.exp || data.exp <= Date.now() ||
         ["size", "color", "rule"].some(k => data.settings[k] !== s.invite.settings[k])) return "friendStale";
+    const retry = s.invite.retry;
+    if (Boolean(retry) !== Boolean(data.retry) ||
+        (retry && (retry.parent !== data.retry.parent || retry.until !== data.retry.until))) return "friendStale";
+    stopConsentClock();
     s.accepted = true;
     s.token = token;
     arm(s, 30_000, "friendFailed");
@@ -155,6 +200,7 @@ const FriendRoom = (() => {
       if (relay && m.id === relay.data.id && m.token === relay.token &&
           ["friendAccepted", "friendStale", "friendInvalid"].includes(m.status)) {
         stopRelay();
+        if (m.status === "friendAccepted") incomingLink = null;
         show(m.status);
       }
       return;
@@ -197,6 +243,8 @@ const FriendRoom = (() => {
   }
   function receive(data) {
     if (!data) return;
+    if (data.type === "offer" && data.retry && current && !current.host && !current.started &&
+        data.retry.parent === current.invite.id) reset();
     if (current) {
       const owner = current;
       const matches = data.type === "answer" && owner.host && owner.invite.id === data.id;
@@ -218,24 +266,88 @@ const FriendRoom = (() => {
     }
     if (session.gameState !== STATE.HOME || OnlineRoom.busy) return;
     stopRelay();
+    stopConsentClock();
+    failedHost = retryOffer = incomingLink = null;
     session.gameMode = "online";
     GameUI.refreshHomeSelections();
     if (data.error || retired.has(data.id)) { show(data.error || "friendStale"); return; }
+    incomingLink = FriendSignal.link(data);
     if (data.type === "answer") forward(data);
-    else void prepare(data, false);
+    else if (data.retry) {
+      retryOffer = data;
+      show("friendRetryAsk");
+      watchConsent(data, false);
+    } else void prepare(data, false);
   }
-  async function share() {
-    const url = shareUrl;
-    if (!url) return;
-    if (navigator.share) {
-      try { await navigator.share({url}); return; }
-      catch (e) { if (e.name === "AbortError" || url !== shareUrl) return; }
+  function stopConsentClock() {
+    clearInterval(consentTick);
+    el("friendConsentTime").hidden = true;
+  }
+  function watchConsent(invite, host) {
+    stopConsentClock();
+    const counter = el("friendConsentTime");
+    function tick() {
+      const left = Math.max(0, Math.ceil((invite.retry.until - Date.now()) / 1000));
+      counter.hidden = false;
+      counter.textContent = Language.t("friendConsentTime", {n:left});
+      if (left) return;
+      stopConsentClock();
+      if (host && current?.invite === invite && !current.accepted) {
+        // A reply explicitly agreed to in time can still arrive from the messenger.
+        failedHost = invite;
+        show("friendConsentClosed", null);
+        el("friendManual").hidden = false;
+      } else if (retryOffer === invite) {
+        retryOffer = incomingLink = null;
+        show("friendConsentLate");
+      }
     }
+    consentTick = setInterval(tick, 250);
+    tick();
+  }
+  function retry() {
+    if (retryOffer) {
+      const data = retryOffer;
+      const agreed = Date.now();
+      if (agreed < data.retry.until - 30_000 || agreed >= data.retry.until) {
+        reset(); show("friendConsentLate"); return;
+      }
+      reset();
+      void prepare({...data, retry:{...data.retry, agreed}}, false);
+    } else if (failedHost) {
+      const previous = failedHost;
+      reset();
+      const now = Date.now();
+      void prepare({v:2, id:crypto.randomUUID(), exp:now + FriendSignal.lifetime, settings:previous.settings,
+        retry:{parent:previous.id, until:now + 30_000}}, true);
+    }
+  }
+  function checkGuest(s) {
+    if (!s || current !== s || s.host || s.started || !s.sentAt) return;
+    if (s.pc.iceConnectionState === "failed") { fail(s, "friendFailed"); return; }
+    if (Date.now() - s.sentAt >= 30_000) {
+      status = "friendUnconfirmed";
+      translate();
+    }
+  }
+  function sharedReply(s) {
+    if (!s || s.host || s.started || current !== s || s.sentAt) return;
+    s.sentAt = Date.now();
+    s.feedbackTimer = setTimeout(() => checkGuest(s), 30_000);
+  }
+  async function copy(url, original) {
+    if (!url) return;
+    const active = current;
+    const stillShown = () => url === (original ? incomingLink : shareUrl);
     try {
       await navigator.clipboard.writeText(url);
-      if (url === shareUrl) { status = "friendCopied"; translate(); }
+      if (stillShown()) {
+        status = original ? "friendOriginalCopied" : "friendCopied";
+        translate();
+        if (!original) sharedReply(active);
+      }
     } catch {
-      if (url !== shareUrl) return;
+      if (!stillShown()) return;
       const field = el("friendCopy");
       field.value = url;
       field.hidden = false;
@@ -243,10 +355,40 @@ const FriendRoom = (() => {
       field.select();
     }
   }
+  async function share() {
+    const url = shareUrl, active = current;
+    if (!url) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({url});
+        if (url === shareUrl) sharedReply(active);
+        return;
+      } catch (e) { if (e.name === "AbortError" || url !== shareUrl) return; }
+    }
+    await copy(url, false);
+  }
   function bind() {
     try { bus = new BroadcastChannel(busName); bus.onmessage = onBus; } catch {}
     el("friendCreate").onclick = create;
     el("friendShare").onclick = share;
+    el("friendOriginal").onclick = () => copy(incomingLink, true);
+    el("friendRetry").onclick = retry;
+    el("friendApply").onclick = () => {
+      const field = el("friendReply");
+      const data = FriendSignal.readReply(field.value);
+      field.value = "";
+      receive(data);
+    };
+    el("friendCopy").addEventListener("copy", () => {
+      if (el("friendCopy").value === shareUrl) sharedReply(current);
+    });
+    function wake() {
+      if (document.hidden) return;
+      checkGuest(current);
+      current?.match?.greet();
+    }
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
     el("friendClose").onclick = reset;
     dialog.addEventListener("cancel", e => { e.preventDefault(); reset(); });
     window.addEventListener("hashchange", () => receive(FriendSignal.read()));

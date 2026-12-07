@@ -14,8 +14,8 @@ const Match = (function () {
     }
   }
 
-  function startGame(onlineBoard) {
-    LiquidAudio.ensureAudio();
+  function startGame(onlineBoard, waiting = false) {
+    if (!waiting) LiquidAudio.ensureAudio();
     if (!BoardView.init()) return;
     session.gameSessionId++;
     clearPendingTimers();
@@ -27,10 +27,10 @@ const Match = (function () {
     document.getElementById("resultModal").classList.remove("visible");
 
     BoardView.rebuildBoardMeshes(session.boardSize);
-    resetGame(onlineBoard);
+    resetGame(onlineBoard, waiting);
   }
 
-  function resetGame(onlineBoard) {
+  function resetGame(onlineBoard, waiting = false) {
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
     if (session.themeMode === "cafe") Results.closeBoardReview();
@@ -65,7 +65,7 @@ const Match = (function () {
 
     session.surrenderWinner = null;
     session.currentTurn = session.ruleMode === "fair" ? 0 : 1;
-    session.gameState = STATE.PLAYING;
+    session.gameState = waiting ? STATE.ONLINE_WAIT : STATE.PLAYING;
     document.getElementById("gameHud").classList.remove("hud-hidden-result");
     document.getElementById("pauseModal").classList.remove("visible");
     document.getElementById("resultModal").classList.remove("visible");
@@ -85,6 +85,11 @@ const Match = (function () {
     const wasFriend = Boolean(session.friendMatch);
     if (wasFriend) FriendRoom.reset();
     else if (session.gameMode === "online") OnlineRoom.reset();
+    showHomeScreen();
+    if (session.gameMode === "online") OnlineRoom.refresh();
+  }
+
+  function showHomeScreen() {
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
     if (session.themeMode === "cafe") Results.closeBoardReview();
@@ -107,7 +112,6 @@ const Match = (function () {
     GameUI.updateCanvasInteractivity();
     BoardView.updateCellLabels();
     GameUI.refreshHomeSelections();
-    if (session.gameMode === "online") OnlineRoom.refresh();
   }
 
   function scheduleCpuTurn(sessionId) {
@@ -237,6 +241,7 @@ const Match = (function () {
     startGame,
     resetGame,
     returnToHome,
+    showHomeScreen,
     scheduleCpuTurn,
     executeMove,
     finishDropImpact,

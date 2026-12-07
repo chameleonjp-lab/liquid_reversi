@@ -33,17 +33,30 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       GameUI.updateCanvasInteractivity();
     }
   }
-  function start() {
-    if (phase !== "opening") return;
+  function configureBoard() {
     session.gameMode = "online";
     session.friendMatch = api;
     session.boardSize = size;
     session.humanColor = mine;
+  }
+  function preview() {
+    configureBoard();
+    Match.startGame(board, true);
+  }
+  function start() {
+    if (phase !== "opening") return;
+    const previewing = session.friendMatch === api && session.gameState === STATE.ONLINE_WAIT;
+    configureBoard();
     document.getElementById("gameViewport").classList.add("friend-playing");
     phase = "playing";
     deadline = now() + turnTime;
     onStart();
-    Match.startGame(board);
+    if (previewing) {
+      session.gameState = STATE.PLAYING;
+      BoardView.updateCameraTarget(true);
+      GameUI.updateHud();
+      GameUI.updateCanvasInteractivity();
+    } else Match.startGame(board);
     clock();
     if (host) {
       try { LabPlayCount.record(invite.id); } catch { /* Counting is independent of play. */ }
@@ -159,9 +172,12 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     lastSeen = now();
     if (phase === "opening") {
       if (m.key !== openingKey) { onFailure(); return; }
-      if (host && m.type === "ready") {
+      if (host && m.type === "ready" && !document.hidden) {
         if (send({type:"start", key:openingKey})) start();
-      } else if (!host && m.type === "hello") send({type:"ready", key:openingKey});
+      } else if (!host && m.type === "hello") {
+        heardHello = true;
+        if (!document.hidden) send({type:"ready", key:openingKey});
+      }
       else if (!host && m.type === "start") start();
       return;
     }
@@ -231,8 +247,17 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     } else if (staged && staged.hash === m.hash &&
         ((m.type === "receipt" && host) || (m.type === "commit" && !host))) commit();
   }
+  let heardHello = false;
+  function greet() {
+    if (phase !== "opening" || !available() || document.hidden) return;
+    if (host || heardHello) send({type:host ? "hello" : "ready", key:openingKey});
+  }
   function tick() {
-    if (phase === "opening" || phase === "finished") return;
+    if (phase === "opening") {
+      if (now() - lastBeat >= 1000) { lastBeat = now(); greet(); }
+      return;
+    }
+    if (phase === "finished") return;
     if (phase === "finishing" && (!available() || now() - finishSentAt > silenceLimit)) pause();
     if (phase === "playing" && (!available() || now() - lastSeen > silenceLimit || (staged && now() - stagedAt > silenceLimit))) pause();
     if (phase === "reconnecting" && now() >= recoverBy) { end("abandoned", null); return; }
@@ -245,9 +270,10 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     } else send({type:"beat", hash:board.hash, ms:remaining()});
   }
   function opened() {
-    lastSeen = now();
+    if (interval != null) return;
+    lastBeat = lastSeen = now();
     interval = setInterval(tick, 150);
-    if (host) send({type:"hello", key:openingKey});
+    greet();
   }
   function close() {
     clearInterval(interval);
@@ -257,7 +283,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       document.getElementById("gameViewport").classList.remove("friend-playing");
     }
   }
-  const api = {opened, receive, pause, close, move, canMove, afterImpact:() => sync(),
+  const api = {opened, greet, preview, receive, pause, close, move, canMove, afterImpact:() => sync(),
     get finishReason() { return reason; },
     resign() {
       if (phase !== "playing") return;
