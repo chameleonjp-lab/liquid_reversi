@@ -37,10 +37,12 @@ const Controls = (function () {
       var btn = e.target && e.target.closest ? e.target.closest(".game-btn") : null;
       if (btn) {
         LiquidAudio.playButtonLiquidSound(btn);
-        var cx = e.clientX, cy = e.clientY;
-        requestAnimationFrame(function () {
-          GameUI.triggerButtonLiquidEffect(btn, cx, cy);
-        });
+        if (!session.lowGraphics) {
+          var cx = e.clientX, cy = e.clientY;
+          requestAnimationFrame(function () {
+            GameUI.triggerButtonLiquidEffect(btn, cx, cy);
+          });
+        }
       }
     });
     document.addEventListener("pointermove", function (e) {

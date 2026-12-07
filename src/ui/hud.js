@@ -2,7 +2,7 @@
 
 const GameUI = (function () {
   function triggerButtonLiquidEffect(btn, clientX, clientY) {
-    if (!btn) return;
+    if (!btn || session.lowGraphics) return;
     btn.classList.remove("liquid-jelly");
     void btn.offsetWidth;
     btn.classList.add("liquid-jelly");

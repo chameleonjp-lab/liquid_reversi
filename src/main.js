@@ -1,6 +1,40 @@
 "use strict";
 
 (function () {
+  const graphicsKey = "liquid_reversi_low_graphics";
+  const graphicsInput = document.getElementById("lowGraphics");
+  let homeFluidReady = false;
+
+  function restoreGraphics() {
+    try {
+      graphicsInput.checked = localStorage.getItem(graphicsKey) === "1";
+    } catch {}
+  }
+
+  function applyGraphics() {
+    session.lowGraphics = graphicsInput.checked;
+    document.documentElement.toggleAttribute("data-low-graphics", session.lowGraphics);
+    if (session.lowGraphics) {
+      BoardView.stopAnimation();
+      FlatBoard.drawHome();
+      return;
+    }
+
+    try {
+      if (!homeFluidReady) {
+        HomeFluid.initHomeFluid();
+        homeFluidReady = true;
+      }
+      HomeFluid.resizeHomeFluid();
+    } catch (error) {
+      console.error("[LiquidOthello] Home fluid init failed:", error);
+    }
+
+    BoardView.init();
+    BoardView.syncDataTexture();
+    BoardView.startAnimation();
+  }
+
   function init() {
     BoardRules.initBoardBuffer(session.board, session.boardSize);
     session.displayBoard.set(session.board);
@@ -15,25 +49,21 @@
     CafeTheme.bindLabels();
     GameUI.refreshHomeSelections();
     Controls.bindEvents();
+    BoardView.bind();
     Results.bindCafeReview();
     GameUI.updateHud();
     GameUI.updateCanvasInteractivity();
 
-    try {
-      HomeFluid.initHomeFluid();
-    } catch (fluidErr) {
-      console.error("[LiquidOthello] Home fluid init failed:", fluidErr);
-    }
-
-    try {
-      BoardView.initThreeScene();
-      BoardView.syncDataTexture();
-    } catch (threeErr) {
-      console.error("[LiquidOthello] Three.js init error:", threeErr);
-    }
+    restoreGraphics();
+    applyGraphics();
+    graphicsInput.addEventListener("change", () => {
+      try {
+        localStorage.setItem(graphicsKey, graphicsInput.checked ? "1" : "0");
+      } catch {}
+      applyGraphics();
+    });
 
     OnlineRoom.restore();
-    requestAnimationFrame(BoardView.animate);
   }
 
   if (document.readyState === "loading") {

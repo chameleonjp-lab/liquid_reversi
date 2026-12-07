@@ -22,6 +22,7 @@ const HomeFluid = (function () {
   }
 
   function addHomeRipple(clientX, clientY, strength) {
+    if (session.lowGraphics) return;
     var w = Math.max(1, window.innerWidth);
     var h = Math.max(1, window.innerHeight);
     var nx = Math.max(0, Math.min(1, clientX / w));
@@ -39,6 +40,7 @@ const HomeFluid = (function () {
   }
 
   function updateHomePointerMove(clientX, clientY, isDragging) {
+    if (session.lowGraphics) return;
     var w = Math.max(1, window.innerWidth);
     var h = Math.max(1, window.innerHeight);
     var nx = Math.max(0, Math.min(1, clientX / w));
@@ -206,6 +208,7 @@ const HomeFluid = (function () {
   }
 
   function resizeHomeFluid() {
+    if (session.lowGraphics) return;
     if (!homeCanvas) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     homeCanvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));

@@ -25,7 +25,7 @@ const CafeCup = (() => {
     return true;
   }
   function resizeCup(canvas, cssWidth) {
-    if (!fitBitmap(canvas, cssWidth)) return;
+    if (session.lowGraphics || !fitBitmap(canvas, cssWidth)) return;
     if (canvas === home.canvas) {
       lastHomeFrame = -1;
       renderHome();

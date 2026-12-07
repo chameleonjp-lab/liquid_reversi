@@ -13,6 +13,7 @@ const STATE = {
 
 const session = {
   themeMode: "ink",
+  lowGraphics: false,
   boardSize: 6,
   gameMode: "cpu",      // "cpu" | "pvp" | "online"
   cpuDifficulty: 2,     // 1 | 2 | 3 | 4

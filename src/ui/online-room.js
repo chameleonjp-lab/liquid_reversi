@@ -409,7 +409,7 @@ const OnlineRoom = (() => {
       return;
     }
     if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
-    if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
+    if (!BoardView.init()) return;
     LiquidAudio.ensureAudio();
     seat = {code, requestedRule, role:action === "create" ? "host" : "guest", key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};

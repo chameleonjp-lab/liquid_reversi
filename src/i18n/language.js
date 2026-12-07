@@ -36,6 +36,7 @@ const Language = (function () {
     var map = {
       homeTitle: "title",
       homeSub: "subtitle",
+      lowGraphicsLabel: "lowGraphics",
       secBoardSize: "secBoardSize",
       sizeSub6: "sizeSub6",
       sizeSub8: "sizeSub8",
