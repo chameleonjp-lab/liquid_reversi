@@ -130,6 +130,8 @@ def check_result_tap_is_not_replay(page):
     replay = page.locator("#playAgainBtn")
     target = replay.bounding_box()
     point = [target["x"] + target["width"] / 2, target["y"] + target["height"] / 2]
+    # The share-label fixtures above temporarily use synthetic online results.
+    page.evaluate('session.gameMode = "pvp"')
     replay.tap()
     page.evaluate("""() => {
       session.gameState = STATE.RESULT_WAIT;
