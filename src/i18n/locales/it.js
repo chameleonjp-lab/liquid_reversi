@@ -37,7 +37,9 @@ Language.packs["it"] = {
   "fairBlackOrder": "Casella iniziale · gioca dopo",
   "fairWhiteOrder": "Gioca per primo",
   "fairFinalMove": "Ultima mossa · goccia lieve",
-  "fairRuleHelp": "Il nero parte con una casella in più e il bianco gioca per primo. L’ultima goccia si mescola solo al 25% con le caselle sopra, sotto, a sinistra e a destra, senza propagarsi a due caselle o creare un’onda. Chi crea la stanza sceglie la regola.",
+  "standardRuleHelp": "Si parte dalle quattro caselle centrali e il nero gioca per primo. Scegli una casella vuota. L’inchiostro si mescola in parti uguali con quello delle caselle vicine in orizzontale e in verticale. Se anche la seconda casella contiene inchiostro, ne riceve un po’. L’ultima mossa segue la stessa regola.",
+  "fairRuleHelp": "Il nero riceve una casella aggiuntiva estratta a sorte e il bianco gioca per primo. Nell’ultima mossa la goccia si mescola solo al 25% con le vicine orizzontali e verticali. Non raggiunge la seconda casella e non crea onde lungo le file racchiuse.",
+  "cpuRuleHelp": "Normale guarda una mossa avanti e sceglie tra le quattro migliori. Forte gioca al livello del vecchio Maestro. Il nuovo Maestro cerca di mantenere oltre il 50% del proprio inchiostro negli angoli e valuta come riprenderli giocando nella casella di bordo adiacente.",
   "viewRules": "Regole",
   "hudRules": "Regole",
   "viewTop": "Vista dall'alto",
@@ -59,10 +61,6 @@ Language.packs["it"] = {
   "retire": "Arrenditi",
   "rulesTitle": "Regole di Liquid Reversi",
   "rules": [
-    [
-      "Il nero inizia. ",
-      "A turno, metti una goccia in una casella vuota. Si mescola con l’inchiostro sopra, sotto e ai lati. Se l’inchiostro prosegue nella stessa direzione, il colore arriva un po’ anche alla seconda casella."
-    ],
     [
       "Racchiudi l’inchiostro avversario. ",
       "Se racchiudi tra i tuoi colori una fila di caselle in cui prevale il colore avversario, quelle caselle prendono più del tuo colore. Vale in orizzontale, verticale e diagonale."

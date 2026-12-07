@@ -37,7 +37,9 @@ Language.packs["id"] = {
   "fairBlackOrder": "Petak awal · giliran kedua",
   "fairWhiteOrder": "Giliran pertama",
   "fairFinalMove": "Langkah terakhir · tetes lembut",
-  "fairRuleHelp": "Hitam mulai dengan satu petak tambahan, lalu putih melangkah dulu. Tetes terakhir hanya bercampur 25% dengan petak di atas, bawah, kiri, dan kanan, tanpa menyebar hingga dua petak atau membuat gelombang. Pembuat ruang memilih aturan.",
+  "standardRuleHelp": "Permainan dimulai dengan empat petak tengah terisi. Hitam mendapat giliran pertama. Pilih petak kosong mana saja. Tinta bercampur sama rata dengan tinta di atas, bawah, kiri, dan kanan. Jika petak kedua searah juga berisi tinta, warnanya ikut berubah sedikit. Aturan ini juga berlaku untuk langkah terakhir.",
+  "fairRuleHelp": "Hitam mendapat satu petak tambahan yang dipilih secara acak, lalu putih melangkah lebih dulu. Pada langkah terakhir, tinta hanya bercampur 25% dengan tetangga di atas, bawah, kiri, dan kanan. Tinta tidak mencapai petak kedua atau membuat gelombang di barisan yang terjepit.",
+  "cpuRuleHelp": "Normal melihat satu langkah ke depan dan memilih dari empat langkah terbaik. Kuat setara dengan Master sebelumnya. Master yang baru berusaha mempertahankan lebih dari 50% tintanya di sudut dan mencari cara merebut kembali sudut lewat petak tepi tepat di sebelahnya.",
   "viewRules": "Lihat Aturan",
   "hudRules": "Aturan",
   "viewTop": "Tampak Atas",
@@ -59,10 +61,6 @@ Language.packs["id"] = {
   "retire": "Menyerah",
   "rulesTitle": "Aturan Liquid Reversi",
   "rules": [
-    [
-      "Hitam jalan lebih dulu. ",
-      "Bergiliranlah meneteskan tinta di petak kosong. Tinta bercampur dengan tinta di atas, bawah, kiri, dan kanan. Jika deretan tinta berlanjut, warnanya juga sedikit meresap ke petak kedua."
-    ],
     [
       "Apit tinta lawan. ",
       "Apit deretan petak yang lebih banyak berisi warna lawan dengan warnamu sendiri. Petak di antaranya akan lebih menyerupai warnamu, baik secara mendatar, tegak, maupun diagonal."

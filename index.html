@@ -59,14 +59,14 @@
 
       <div id="secBoardSize" class="sec-label">盤面のマス目</div>
       <div class="opt-grid-3">
-        <button class="game-btn opt-btn" data-size="6"><span>6×6</span><span id="sizeSub6" class="opt-sub">36マス・手軽</span></button>
+        <button class="game-btn opt-btn liquid-pill-active" data-size="6"><span>6×6</span><span id="sizeSub6" class="opt-sub">36マス・手軽</span></button>
         <button class="game-btn opt-btn" data-size="8"><span>8×8</span><span id="sizeSub8" class="opt-sub">64マス・標準</span></button>
         <button class="game-btn opt-btn" data-size="10"><span>10×10</span><span id="sizeSub10" class="opt-sub">100マス・大盤</span></button>
       </div>
 
       <div id="secMode" class="sec-label">対戦モード</div>
       <div class="opt-grid-3">
-        <button class="game-btn opt-btn" data-mode="cpu"><span id="modeCpuTitle">vs CPU</span><span id="modeCpuSub" class="opt-sub">AIと対戦</span></button>
+        <button class="game-btn opt-btn liquid-pill-active" data-mode="cpu"><span id="modeCpuTitle">vs CPU</span><span id="modeCpuSub" class="opt-sub">AIと対戦</span></button>
         <button class="game-btn opt-btn" data-mode="pvp"><span id="modePvpTitle">2P対戦</span><span id="modePvpSub" class="opt-sub">交互にプレイ</span></button>
         <button class="game-btn opt-btn" data-mode="online"><span id="modeOnlineTitle">オンライン</span><span id="modeOnlineSub" class="opt-sub">ルーム対戦</span></button>
       </div>
@@ -77,7 +77,7 @@
         <button id="createRoomBtn" type="button" class="game-btn online-create-btn liquid-pill-active">ルーム作成</button>
         <label class="fair-room-option">
           <input id="onlineFairRule" type="checkbox">
-          <span id="onlineFairRuleLabel">勝利公平ルールを適用する？</span>
+          <span id="onlineFairRuleLabel">勝率公平ルールを適用する？</span>
         </label>
         <div class="online-row">
           <input id="roomIdInput" class="room-id-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="ID (数字4桁)" aria-label="Room ID" />
@@ -97,7 +97,7 @@
         <div id="secDiff" class="sec-label">CPUの強さ</div>
         <div class="opt-grid-3">
           <button class="game-btn opt-btn" data-diff="1"><span id="diffLabel1">普通</span><span class="opt-sub">Lv.1</span></button>
-          <button class="game-btn opt-btn" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
+          <button class="game-btn opt-btn liquid-pill-active" data-diff="2"><span id="diffLabel2">強者</span><span class="opt-sub">Lv.2</span></button>
           <button class="game-btn opt-btn" data-diff="3"><span id="diffLabel3">最強</span><span class="opt-sub">Lv.3</span></button>
         </div>
       </div>
@@ -113,7 +113,7 @@
       <div id="playerColorSection">
         <div id="secColor" class="sec-label">自分の色（先手・後手）</div>
         <div class="opt-grid-2">
-          <button class="game-btn ink-opt-btn" data-color="1">
+          <button class="game-btn ink-opt-btn liquid-ink-black-active" data-color="1">
             <span class="ink-dot black"></span>
             <span class="ink-opt-text"><span id="colorBlackTitle">黒インク</span><span id="colorBlackSub" class="opt-sub">先手</span></span>
           </button>
@@ -200,7 +200,9 @@
   <div class="modal-box">
     <h2 id="rulesModalTitle" class="modal-title">リキッドリバーシのルール</h2>
     <ul id="rulesList" class="rule-list">
-      <li><strong>置き方　</strong>黒から交互に、好きな空きマスにインクを置きます。上下左右のインクと混ざり、インクが続けば2マス先にも少し届きます。</li>
+      <li><strong>リバーシ式ルール　</strong>中央の4マスから黒が先手で始めます。空きマスならどこにでも置けます。上下左右のインクと半分ずつ混ざり、同じ方向にインクが続けば2マス先にも少し届きます。最後の1手も同じように混ざります。</li>
+      <li><strong>勝率公平ルール　</strong>中央の4マスに加え、抽選で選んだ1マスに黒を先に置き、白から始めます。最後の1手だけは上下左右と25%ずつ混ざり、2マス先への広がりも挟んだ列への流れも起きません。</li>
+      <li><strong>CPUの強さ　</strong>普通は次の1手を見て、上位4手から選ぶ入門向けです。強者は従来の最強と同じ強さです。新しい最強は、角で自分の色を50%より多く保てるか、角のすぐ隣の辺に置いて奪い返せるかまで読みます。</li>
       <li><strong>挟み方　</strong>縦・横・斜めに、相手の色が濃いマスを自分の色で挟むと、間のマスが自分の色に近づきます。</li>
       <li><strong>勝ち方　</strong>盤面が埋まったら、盤面全体のインク量が多い色の勝ちです。同じ量なら引き分けです。</li>
       <li><strong>オンライン対戦　</strong>4桁のルームに2人そろうと開始。どの盤面も1手20秒で、時間切れは負けです。残り10秒から毎秒音が鳴り、残り5秒から時計と画面の縁が赤く点滅します。</li>
@@ -234,14 +236,14 @@
       <p id="cafeBaristaComment"></p>
     </div>
     <h2 id="resultTitle" class="modal-title">黒の勝ち</h2>
-    <div id="resultMeta" class="modal-sub">最強 CPU ・ 6×6</div>
+    <div id="resultMeta" class="modal-sub">強者 CPU ・ 6×6</div>
     <div class="result-scores">
       <div class="score-box black">
         <div id="resultBlackLabel" class="score-who">黒インク（あなた）</div>
         <div id="resultBlackVal" class="score-val">54.2%</div>
       </div>
       <div class="score-box white">
-        <div id="resultWhiteLabel" class="score-who">白インク（最強 CPU）</div>
+        <div id="resultWhiteLabel" class="score-who">白インク（強者 CPU）</div>
         <div id="resultWhiteVal" class="score-val">45.8%</div>
       </div>
     </div>
@@ -324,27 +326,27 @@
 
 <script defer src="./vendor/three-r128/three.min.js"></script>
 <script defer src="./src/ui/error-notice.js"></script>
-<script defer src="./src/game/session.js?v=5"></script>
+<script defer src="./src/game/session.js?v=6"></script>
 <script defer src="./src/game/cafe-notes.js"></script>
 <script defer src="./src/game/cafe-theme.js"></script>
 <script defer src="./src/game/rules.js?v=4"></script>
-<script defer src="./src/game/cpu.js?v=4"></script>
-<script defer src="./src/i18n/language.js?v=6"></script>
-<script defer src="./src/i18n/locales/ja.js?v=8"></script>
-<script defer src="./src/i18n/locales/en.js?v=6"></script>
-<script defer src="./src/i18n/locales/es.js?v=6"></script>
-<script defer src="./src/i18n/locales/pt.js?v=6"></script>
-<script defer src="./src/i18n/locales/zh-CN.js?v=6"></script>
-<script defer src="./src/i18n/locales/fr.js?v=6"></script>
-<script defer src="./src/i18n/locales/de.js?v=6"></script>
-<script defer src="./src/i18n/locales/ko.js?v=6"></script>
-<script defer src="./src/i18n/locales/ru.js?v=6"></script>
-<script defer src="./src/i18n/locales/it.js?v=6"></script>
-<script defer src="./src/i18n/locales/zh-TW.js?v=6"></script>
-<script defer src="./src/i18n/locales/id.js?v=6"></script>
-<script defer src="./src/i18n/locales/tr.js?v=6"></script>
-<script defer src="./src/i18n/locales/vi.js?v=6"></script>
-<script defer src="./src/i18n/locales/th.js?v=6"></script>
+<script defer src="./src/game/cpu.js?v=5"></script>
+<script defer src="./src/i18n/language.js?v=7"></script>
+<script defer src="./src/i18n/locales/ja.js?v=9"></script>
+<script defer src="./src/i18n/locales/en.js?v=7"></script>
+<script defer src="./src/i18n/locales/es.js?v=7"></script>
+<script defer src="./src/i18n/locales/pt.js?v=7"></script>
+<script defer src="./src/i18n/locales/zh-CN.js?v=7"></script>
+<script defer src="./src/i18n/locales/fr.js?v=7"></script>
+<script defer src="./src/i18n/locales/de.js?v=7"></script>
+<script defer src="./src/i18n/locales/ko.js?v=7"></script>
+<script defer src="./src/i18n/locales/ru.js?v=7"></script>
+<script defer src="./src/i18n/locales/it.js?v=7"></script>
+<script defer src="./src/i18n/locales/zh-TW.js?v=7"></script>
+<script defer src="./src/i18n/locales/id.js?v=7"></script>
+<script defer src="./src/i18n/locales/tr.js?v=7"></script>
+<script defer src="./src/i18n/locales/vi.js?v=7"></script>
+<script defer src="./src/i18n/locales/th.js?v=7"></script>
 <script defer src="./src/i18n/cafe-locales.js"></script>
 <script defer src="./src/audio/sounds.js"></script>
 <script defer src="./src/render/home-fluid.js?v=2"></script>

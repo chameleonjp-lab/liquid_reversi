@@ -37,7 +37,9 @@ Language.packs["fr"] = {
   "fairBlackOrder": "Case initiale · joue en second",
   "fairWhiteOrder": "Joue en premier",
   "fairFinalMove": "Dernier coup · goutte douce",
-  "fairRuleHelp": "Les noirs commencent avec une case de plus et les blancs jouent en premier. La dernière goutte se mélange à 25 % avec les cases du haut, du bas, de gauche et de droite, sans propagation à deux cases ni vague. La personne qui crée le salon choisit la règle.",
+  "standardRuleHelp": "Les noirs jouent en premier avec quatre cases déjà remplies au centre. Choisissez une case vide. L’encre se mélange à parts égales avec les voisines horizontales et verticales. Si la case suivante contient aussi de l’encre, elle se teinte légèrement. Le dernier coup suit la même règle.",
+  "fairRuleHelp": "Les noirs reçoivent une case supplémentaire tirée au sort et les blancs jouent en premier. Au dernier coup, le mélange avec les voisines horizontales et verticales se limite à 25 %. La goutte n’atteint pas la deuxième case et ne déclenche pas de vague sur les lignes encadrées.",
+  "cpuRuleHelp": "Normal regarde un coup à l’avance et choisit parmi les quatre meilleurs. Fort joue au niveau de l’ancien Maître. Le nouveau Maître cherche à garder plus de 50 % de l’encre dans les coins et à reprendre un coin en jouant sur la case du bord juste à côté.",
   "viewRules": "Règles",
   "hudRules": "Règles",
   "viewTop": "Vue de dessus",
@@ -59,10 +61,6 @@ Language.packs["fr"] = {
   "retire": "Abandonner",
   "rulesTitle": "Règles d'Liquid Reversi",
   "rules": [
-    [
-      "Les noirs commencent. ",
-      "À tour de rôle, déposez une goutte sur une case vide. Elle se mêle à l’encre des quatre cases voisines et atteint un peu la deuxième case si l’encre se prolonge dans cette direction."
-    ],
     [
       "Encadrez l’encre adverse. ",
       "Si votre couleur encadre une suite de cases où domine la couleur adverse, ces cases prennent davantage votre teinte. Cela fonctionne en ligne, en colonne et en diagonale."

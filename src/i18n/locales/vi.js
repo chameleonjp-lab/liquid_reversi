@@ -37,7 +37,9 @@ Language.packs["vi"] = {
   "fairBlackOrder": "Có ô đặt trước · đi sau",
   "fairWhiteOrder": "Đi trước",
   "fairFinalMove": "Nước cuối · giọt nhẹ",
-  "fairRuleHelp": "Đen có sẵn thêm một ô và Trắng đi trước. Giọt cuối chỉ hòa 25% với các ô ở trên, dưới, trái, phải, không lan xa hai ô hay tạo sóng. Người tạo phòng chọn luật khi chơi trực tuyến.",
+  "standardRuleHelp": "Ban đầu bốn ô giữa đã có mực và Đen đi trước. Bạn có thể chọn bất kỳ ô trống nào. Mực hòa theo tỉ lệ 50/50 với các ô liền kề theo chiều ngang và dọc. Nếu ô thứ hai cùng hướng cũng có mực, màu sẽ lan nhẹ tới đó. Nước cuối vẫn theo quy tắc này.",
+  "fairRuleHelp": "Đen được thêm một ô chọn ngẫu nhiên, rồi Trắng đi trước. Ở nước cuối, mực chỉ hòa 25% với các ô liền kề theo chiều ngang và dọc. Mực không lan đến ô thứ hai và không tạo sóng dọc hàng bị kẹp.",
+  "cpuRuleHelp": "Thường nhìn trước một nước rồi chọn trong bốn nước tốt nhất, phù hợp cho người mới. Mạnh chơi ngang cấp Cao thủ trước đây. Cao thủ mới tìm cách giữ hơn 50% mực của mình ở góc và tính cả nước đi vào ô biên ngay cạnh góc để giành lại góc.",
   "viewRules": "Xem luật chơi",
   "hudRules": "Luật",
   "viewTop": "Nhìn từ trên",
@@ -59,10 +61,6 @@ Language.packs["vi"] = {
   "retire": "Đầu hàng",
   "rulesTitle": "Luật chơi Liquid Reversi",
   "rules": [
-    [
-      "Đen đi trước. ",
-      "Hai bên luân phiên nhỏ một giọt mực vào ô trống bất kỳ. Mực hòa với các ô có mực ở trên, dưới, trái và phải. Nếu ô kế tiếp cùng hướng cũng có mực, màu sẽ lan nhẹ tới đó."
-    ],
     [
       "Kẹp mực đối thủ để lan màu. ",
       "Dùng màu của bạn kẹp hai đầu một dãy ô mà màu đối thủ chiếm nhiều hơn. Các ô ở giữa sẽ đậm màu của bạn hơn, dù theo hàng ngang, dọc hay chéo."

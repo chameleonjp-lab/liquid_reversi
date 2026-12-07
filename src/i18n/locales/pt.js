@@ -37,7 +37,9 @@ Language.packs["pt"] = {
   "fairBlackOrder": "Peça inicial · joga depois",
   "fairWhiteOrder": "Joga primeiro",
   "fairFinalMove": "Última jogada · gota suave",
-  "fairRuleHelp": "As pretas começam com uma casa extra, e as brancas jogam primeiro. A última gota se mistura apenas 25% com as casas acima, abaixo, à esquerda e à direita, sem alcançar casas a dois espaços nem gerar onda. Quem cria a sala escolhe a regra.",
+  "standardRuleHelp": "O jogo começa com quatro casas no centro, e as pretas jogam primeiro. Escolha qualquer casa vazia. A tinta se mistura em partes iguais com as casas vizinhas na vertical e na horizontal. Se a próxima casa também tiver tinta, recebe um pouco da cor. A última jogada segue a mesma regra.",
+  "fairRuleHelp": "As pretas recebem uma casa extra sorteada e as brancas jogam primeiro. Na última jogada, a mistura com as casas vizinhas na horizontal e na vertical é de apenas 25%. A tinta não chega à segunda casa nem gera onda nas linhas cercadas.",
+  "cpuRuleHelp": "Normal avalia uma jogada e escolhe entre as quatro melhores. Forte joga no nível do antigo Mestre. O novo Mestre tenta manter mais de 50% da tinta em cada canto e retomar um canto jogando na casa da borda ao lado dele.",
   "viewRules": "Ver regras",
   "hudRules": "Regras",
   "viewTop": "Vista de cima",
@@ -59,10 +61,6 @@ Language.packs["pt"] = {
   "retire": "Render-se",
   "rulesTitle": "Regras de Liquid Reversi",
   "rules": [
-    [
-      "As pretas começam. ",
-      "Na sua vez, coloque uma gota em uma casa vazia. Ela se mistura à tinta acima, abaixo e dos lados. Se a tinta continuar nessa direção, um pouco chega à segunda casa."
-    ],
     [
       "Cerque a tinta adversária. ",
       "Prenda entre casas da sua cor uma sequência em que predomina a cor adversária. Sua cor ganha força nessas casas, na horizontal, vertical ou diagonal."

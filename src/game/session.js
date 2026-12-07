@@ -15,7 +15,7 @@ const session = {
   themeMode: "ink",
   boardSize: 6,
   gameMode: "cpu",      // "cpu" | "pvp" | "online"
-  cpuDifficulty: 3,     // 1 | 2 | 3 (default: 最強)
+  cpuDifficulty: 2,     // 1 | 2 | 3
   humanColor: 1,        // 1=Black, 0=White
   homeRuleMode: "standard",
   ruleMode: "standard",

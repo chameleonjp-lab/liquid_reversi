@@ -37,7 +37,9 @@ Language.packs["tr"] = {
   "fairBlackOrder": "Hazır kare · ikinci oynar",
   "fairWhiteOrder": "İlk oynar",
   "fairFinalMove": "Son hamle · hafif damla",
-  "fairRuleHelp": "Siyah bir kare önde başlar, ilk hamleyi beyaz yapar. Son damla sadece üst, alt, sol ve sağdaki karelerle %25 karışır. İki kare uzağa yayılmaz ve dalga oluşturmaz. Çevrimiçi kuralı odayı kuran oyuncu seçer.",
+  "standardRuleHelp": "Başlangıçta ortadaki dört kare doludur ve ilk hamleyi siyah yapar. Boş bir kare seç. Mürekkep yatay ve dikey komşularıyla yarı yarıya karışır. Aynı yöndeki ikinci karede de mürekkep varsa oraya da biraz renk ulaşır. Son hamlede de bu kural geçerlidir.",
+  "fairRuleHelp": "Siyah rastgele seçilen bir kareyi fazladan alır ve ilk hamleyi beyaz yapar. Son hamlede damla yalnızca yatay ve dikey komşularla %25 oranında karışır. İkinci kareye yayılmaz ve arada kalan sıralarda dalga oluşturmaz.",
+  "cpuRuleHelp": "Normal bir hamle sonrasına bakar ve en iyi dört hamleden birini seçer. Güçlü eski Usta düzeyinde oynar. Yeni Usta köşelerde kendi rengini %50’nin üzerinde tutmaya ve köşenin hemen yanındaki kenar karesine oynayarak köşeyi geri almaya çalışır.",
   "viewRules": "Kurallar",
   "hudRules": "Kurallar",
   "viewTop": "Üst Bakış",
@@ -59,10 +61,6 @@ Language.packs["tr"] = {
   "retire": "Teslim Ol",
   "rulesTitle": "Liquid Reversi Kuralları",
   "rules": [
-    [
-      "Önce siyah oynar. ",
-      "Sırayla boş bir kareye bir damla mürekkep bırakın. Damla üst, alt, sağ ve soldaki mürekkeple karışır. O yönde mürekkep devam ediyorsa ikinci kareye de biraz renk yayılır."
-    ],
     [
       "Rakibin rengini araya alın. ",
       "Rakibin renginin baskın olduğu kareleri yatay, dikey veya çapraz olarak kendi renginizin arasına alırsanız bu kareler sizin renginize yaklaşır."

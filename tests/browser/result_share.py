@@ -122,11 +122,11 @@ def check(browser):
 
 def check_player_labels(page, share):
     cases = [
-        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（最強 CPU）", "白（私）"),
-        ("cpu", 1, 0.75, 0, None, "白（最強 CPU）の勝ち", "黒（私）", "白（最強 CPU）"),
+        ("cpu", 0, 0.25, None, None, "白（私）の勝ち", "黒（強者 CPU）", "白（私）"),
+        ("cpu", 1, 0.75, 0, None, "白（強者 CPU）の勝ち", "黒（私）", "白（強者 CPU）"),
         ("online", 1, 0.25, 1, "clock", "黒（私）の勝ち", "黒（私）", "白（相手）"),
         ("online", 0, 0.25, 1, "clock", "黒（相手）の勝ち", "黒（相手）", "白（私）"),
-        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（最強 CPU）"),
+        ("cpu", 1, 0.5, None, None, "引き分け", "黒（私）", "白（強者 CPU）"),
         ("online", 0, 0.25, None, "abandoned", "対局不成立", "黒（相手）", "白（私）"),
     ]
     for mode, color, ratio, winner, reason, outcome, black, white in cases:

@@ -37,7 +37,9 @@ Language.packs["de"] = {
   "fairBlackOrder": "Vorgelegt · zieht als Zweites",
   "fairWhiteOrder": "Zieht zuerst",
   "fairFinalMove": "Letzter Zug · sanfter Tropfen",
-  "fairRuleHelp": "Schwarz startet mit einem zusätzlichen Feld, danach zieht Weiß zuerst. Der letzte Tropfen mischt sich nur zu 25 % mit den Feldern oben, unten, links und rechts. Er reicht keine zwei Felder weit und löst keine Welle aus. Beim Erstellen des Raums wird die Regel ausgewählt.",
+  "standardRuleHelp": "Zu Beginn sind die vier mittleren Felder belegt. Schwarz zieht zuerst. Spiele auf ein beliebiges freies Feld. Die Tinte mischt sich je zur Hälfte mit den waagerechten und senkrechten Nachbarn. Ist auch das zweite Feld belegt, wird es leicht mitgefärbt. Das gilt auch beim letzten Zug.",
+  "fairRuleHelp": "Schwarz erhält ein zusätzliches, zufällig ausgewähltes Feld. Weiß macht den ersten Zug. Beim letzten Zug mischt sich der Tropfen nur zu 25 % mit den waagerechten und senkrechten Nachbarn. Er erreicht weder das zweite Feld noch löst er eine Welle entlang eingeschlossener Reihen aus.",
+  "cpuRuleHelp": "Normal schaut einen Zug voraus und wählt aus den vier besten Zügen. Stark spielt auf dem Niveau des früheren Meisters. Der neue Meister versucht, in den Ecken über 50 % seiner Farbe zu halten und eine Ecke durch einen Zug auf das direkt benachbarte Randfeld zurückzugewinnen.",
   "viewRules": "Regeln ansehen",
   "hudRules": "Regeln",
   "viewTop": "Draufsicht",
@@ -59,10 +61,6 @@ Language.packs["de"] = {
   "retire": "Aufgeben",
   "rulesTitle": "Liquid Reversi Regeln",
   "rules": [
-    [
-      "Schwarz beginnt. ",
-      "Setzt abwechselnd einen Tropfen auf ein freies Feld. Er mischt sich mit der Tinte oben, unten, links und rechts. Liegt dahinter ebenfalls Tinte, färbt sich auch das zweite Feld leicht."
-    ],
     [
       "Schließe gegnerische Tinte ein. ",
       "Schließt du waagerecht, senkrecht oder diagonal eine Reihe überwiegend gegnerischer Felder mit deiner Farbe ein, nehmen diese Felder mehr von deiner Farbe an."

@@ -250,7 +250,7 @@ def check(browser):
     page.set_viewport_size({"width": 402, "height": 700})
     page.locator('[data-mode="online"]').tap()
     expect(page.locator("#homeRuleChoices")).to_be_hidden()
-    expect(page.get_by_role("checkbox", name="勝利公平ルールを適用する？")).to_be_visible()
+    expect(page.get_by_role("checkbox", name="勝率公平ルールを適用する？")).to_be_visible()
     page.locator('[data-mode="cpu"]').tap()
     expect(standard_choice).to_be_in_viewport(ratio=1)
     expect(fair_choice).to_be_in_viewport(ratio=1)
