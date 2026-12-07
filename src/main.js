@@ -4,6 +4,7 @@
   const graphicsKey = "liquid_reversi_low_graphics";
   const graphicsButton = document.getElementById("homeGraphicsBtn");
   let homeFluidReady = false;
+  let highTopDown = session.isTopDownView;
 
   function savedLowGraphics() {
     try {
@@ -14,6 +15,8 @@
   }
 
   function applyGraphics(low) {
+    if (low && !session.lowGraphics) highTopDown = session.isTopDownView;
+    session.isTopDownView = low || highTopDown;
     session.lowGraphics = low;
     document.documentElement.toggleAttribute("data-low-graphics", low);
     GameUI.updateGraphicsLabel();

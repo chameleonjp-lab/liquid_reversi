@@ -110,58 +110,58 @@ const FlatBoard = (() => {
     const step = layout.size / size;
     ctx.save();
     ctx.translate(layout.x, layout.y);
-    ctx.scale(step, step * layout.tilt);
+    ctx.scale(1, layout.tilt);
     if (layout.depth) {
       ctx.fillStyle = session.themeMode === "cafe" ? "#dcd0bf" : "#145239";
-      ctx.fillRect(0, size, size, layout.depth / (step * layout.tilt));
+      ctx.fillRect(0, layout.size, layout.size, layout.depth / layout.tilt);
     }
 
     ctx.fillStyle = "#176641";
-    ctx.fillRect(0, 0, size, size);
-    ctx.lineWidth = Math.max(.025, 1 / step);
+    ctx.fillRect(0, 0, layout.size, layout.size);
+    ctx.lineWidth = Math.max(1, .025 * step);
     ctx.strokeStyle = "#0a3925";
     ctx.beginPath();
     for (let i = 1; i < size; i++) {
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, size);
-      ctx.moveTo(0, i);
-      ctx.lineTo(size, i);
+      const edge = i * step;
+      ctx.moveTo(edge, 0);
+      ctx.lineTo(edge, layout.size);
+      ctx.moveTo(0, edge);
+      ctx.lineTo(layout.size, edge);
     }
     ctx.stroke();
-    ctx.strokeRect(0, 0, size, size);
-    ctx.font = "700 .30px system-ui, sans-serif";
+    ctx.strokeRect(0, 0, layout.size, layout.size);
+    ctx.font = "700 " + .28 * step + "px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = .035;
+    ctx.lineWidth = .035 * step;
     for (let i = 0; i < size * size; i++) {
-      const x = i % size + .5, y = Math.floor(i / size) + .5;
+      const x = (i % size + .5) * step;
+      const y = (Math.floor(i / size) + .5) * step;
       const ratio = session.board[i];
       if (ratio < 0) {
         if (i === hovered) {
           ctx.strokeStyle = "#d0f3dd";
           ctx.beginPath();
-          ctx.arc(x, y, .3, 0, 2 * Math.PI);
+          ctx.arc(x, y, .3 * step, 0, 2 * Math.PI);
           ctx.stroke();
         } else {
-          disk(ctx, x, y, .035, "#5ea483");
+          disk(ctx, x, y, .035 * step, "#5ea483");
         }
         continue;
       }
 
+      disk(ctx, x, y, .5 * step, blend(ratio, colors));
+      if (!showPercentages) continue;
+
       const mixed = ratio > 0 && ratio < 1;
-      disk(ctx, x, y, .42, blend(ratio, colors));
-      ctx.strokeStyle = "#0a3925";
-      ctx.stroke();
       if (mixed) {
-        const barY = y + (showPercentages ? .10 : -.053);
         ctx.fillStyle = solid(colors.light);
-        ctx.fillRect(x - .265, barY - .013, .53, .132);
-        ratioBar(ctx, x - .25, barY, .5, .106, ratio, colors);
+        ctx.fillRect(x - .265 * step, y + .087 * step, .53 * step, .1 * step);
+        ratioBar(ctx, x - .25 * step, y + .10 * step, .5 * step, .074 * step, ratio, colors);
       }
-      if (showPercentages) {
-        ctx.fillStyle = ratio > .60 ? "#fff" : "#101612";
-        ctx.fillText(Math.round(ratio * 100) + "%", x, y - (mixed ? .075 : 0), .78);
-      }
+      ctx.fillStyle = ratio > .60 ? "#fff" : "#101612";
+      const labelY = mixed ? y - .1 * step : y;
+      ctx.fillText(Math.round(ratio * 100) + "%", x, labelY, .65 * step);
     }
     ctx.restore();
   }
