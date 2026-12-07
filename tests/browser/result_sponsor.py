@@ -23,6 +23,7 @@ def check(browser, cafe=False):
                     route.fulfill(content_type="application/javascript", body=(
                         """document.write('<a href="https://example.invalid/"><img """
                         """width="300" height="250" src="https://example.invalid/missing"></a>');"""
+                        """document.write('<iframe width="300" height="250" src="about:blank"></iframe>');"""
                     ))
                 elif response == "delayed":
                     route.fulfill(content_type="application/javascript", body=(
@@ -144,7 +145,9 @@ def check(browser, cafe=False):
             page.locator("#retireBtn").tap()
             expect(slot.locator("iframe")).to_have_count(1)
             expect(slot).to_have_attribute("data-pending", "true")
+            expect(frame.locator("iframe[src='about:blank']")).to_be_attached()
             expect(home).to_be_in_viewport(ratio=1)
+            assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1")
             expect(slot).to_be_hidden(timeout=21000)
             assert len(requests) == 3
             page.locator("#playAgainBtn").tap()

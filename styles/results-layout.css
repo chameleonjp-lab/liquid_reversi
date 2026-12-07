@@ -72,6 +72,7 @@
 #resultSponsorLabel { line-height: 1; }
 
 @media (max-width: 380px) {
+  :root:not([data-theme="cafe"]) #gameViewport #resultModal.visible,
   #gameViewport #resultModal.visible {
     padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
   }

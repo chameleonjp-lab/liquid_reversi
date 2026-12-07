@@ -37,7 +37,8 @@
           // A reserved link around a failed image still has the full banner size.
           if (element.tagName === "A" && !element.textContent.trim() && style.backgroundImage === "none") continue;
           const bounds = element.getBoundingClientRect();
-          if (style.visibility === "visible" && bounds.width >= 30 && bounds.height >= 15) {
+          if (style.visibility === "visible" && Number(style.opacity) > 0 &&
+              element.getClientRects().length && bounds.width >= 30 && bounds.height >= 15) {
             parent.postMessage("result-sponsor-rendered", gameOrigin);
             observer.disconnect();
             document.removeEventListener("load", onCreativeLoad, true);
