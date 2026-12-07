@@ -46,7 +46,6 @@ const Results = (function () {
       reopenButton.focus({preventScroll: true});
     } else {
       openResultPanel();
-      reviewButton.focus({preventScroll: true});
     }
     BoardView.updateCameraTarget(true);
     BoardView.updateCellLabels();

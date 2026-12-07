@@ -33,6 +33,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-gutter: stable; /* Prevent ad visibility from changing the available width. */
   padding: 5px 6px;
   border-radius: 14px;
   animation: none;
@@ -137,18 +138,23 @@
 }
 #resultSponsorLabel { line-height: 1; }
 
-@media (orientation: landscape) and (min-width: 580px) and (max-height: 500px) {
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 500px) {
   :root #gameViewport #resultModal.visible {
-    grid-template-columns: minmax(0, 1fr) minmax(min(322px, 58%), 46%);
+    grid-template-columns: minmax(0, 1fr) minmax(min(326px, 60%), 46%);
     grid-template-rows: minmax(0, 1fr);
     align-items: center;
     gap: 5px;
   }
+  :root #gameViewport #resultModal .modal-box { padding-inline: 4px; }
 }
 
 @media (max-width: 340px) {
   :root #gameViewport #resultModal.visible {
     padding-inline: max(3px, env(safe-area-inset-left)) max(3px, env(safe-area-inset-right));
   }
-  :root #gameViewport #resultModal .modal-box { padding-inline: 2px; }
+  :root #gameViewport #resultModal .modal-box {
+    padding-inline: 2px;
+    scrollbar-width: none; /* Keep the full-size creative when the viewport is 320px. */
+    scrollbar-gutter: auto;
+  }
 }

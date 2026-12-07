@@ -119,12 +119,18 @@ def check(browser, theme="ink"):
         page.set_viewport_size({"width": 320, "height": 568})
         expect(creative).to_be_visible()
         assert slot.evaluate("element => element.scrollWidth <= element.clientWidth")
-        page.set_viewport_size({"width": 700, "height": 402})
-        expect(creative).to_be_visible()
-        board_box, card_box = board.bounding_box(), panel.bounding_box()
-        assert board_box["width"] >= 350, board_box
-        assert board_box["x"] + board_box["width"] <= card_box["x"]
-        expect(home).to_be_in_viewport(ratio=1)
+        # A temporary narrow viewport may hide the creative, not request a new one.
+        page.set_viewport_size({"width": 290, "height": 568})
+        expect(slot).to_be_hidden()
+        expect(slot.locator("iframe")).to_have_count(1)
+        assert len(requests) == 1
+        for width, height, minimum_board in ((568, 320, 225), (700, 402, 350)):
+            page.set_viewport_size({"width": width, "height": height})
+            expect(creative).to_be_visible()
+            board_box, card_box = board.bounding_box(), panel.bounding_box()
+            assert board_box["width"] >= minimum_board, board_box
+            assert board_box["x"] + board_box["width"] <= card_box["x"]
+            expect(home).to_be_in_viewport(ratio=1)
         def current_result():
             return [page.locator(selector).text_content() for selector in ("#resultTitle", "#resultBlackVal", "#resultWhiteVal")]
         before_review = current_result()
@@ -134,7 +140,7 @@ def check(browser, theme="ink"):
         expect(slot.locator("iframe")).to_have_count(1)
         page.locator("#cafeReopenResultBtn").tap()
         expect(creative).to_be_visible()
-        expect(review).to_be_focused()
+        expect(panel).to_be_focused()
         assert current_result() == before_review
         assert len(requests) == 1, "Reviewing the same result must not request another ad"
         page.locator("#playAgainBtn").tap()
