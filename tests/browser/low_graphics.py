@@ -41,6 +41,18 @@ def assert_idle(page):
     assert page.evaluate("graphicsTrace.boardDraws") == before
 
 
+def assert_header(page):
+    lang, graphics, cafe = [
+        page.locator(selector).bounding_box()
+        for selector in ("#langBtn", "#homeGraphicsBtn", "#cafeThemeLink")
+    ]
+    emblem = page.locator(".emblem-wrap").bounding_box()
+    assert lang["x"] + lang["width"] < graphics["x"]
+    assert 0 < cafe["x"] - (graphics["x"] + graphics["width"]) <= 8
+    assert cafe["x"] + cafe["width"] <= page.viewport_size["width"]
+    assert max(box["y"] + box["height"] for box in (lang, graphics, cafe)) <= emblem["y"]
+
+
 def check(browser):
     context = browser.new_context(
         viewport={"width": 402, "height": 700}, device_scale_factor=3,
@@ -52,25 +64,33 @@ def check(browser):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(HOME)
-    expect(page.locator("#lowGraphics")).not_to_be_checked()
-    page.locator("#lowGraphicsLabel").tap()
-    expect(page.locator("#lowGraphics")).to_be_checked()
+    quality = page.locator("#homeGraphicsBtn")
+    expect(quality).to_have_text("画質：高")
+    assert_header(page)
+    quality.tap()
+    expect(quality).to_have_text("画質：低")
     page.reload()
-    expect(page.locator("#lowGraphics")).to_be_checked()
+    expect(quality).to_have_text("画質：低")
     expect(page.locator("#homeFluidCanvas")).to_be_hidden()
     assert page.evaluate("graphicsTrace.gl") == 0
     assert page.locator("#homeTitle").evaluate("(el) => getComputedStyle(el).animationName") == "none"
 
     page.locator("#langBtn").tap()
     page.locator('[data-lang="en"]').tap()
-    expect(page.locator("#lowGraphicsLabel")).to_have_text("Low graphics")
+    expect(quality).to_have_text("Quality: Low")
+    page.set_viewport_size({"width": 320, "height": 640})
+    assert_header(page)
     for theme, size, viewport in [("ink", 6, (402, 700)), ("cafe", 10, (852, 393))]:
         page.set_viewport_size({"width": viewport[0], "height": viewport[1]})
         page.goto(urljoin(HOME, f"?theme={theme}"))
-        expect(page.locator("#lowGraphics")).to_be_checked()
+        expect(quality).to_have_text("Quality: Low")
+        assert_header(page)
         page.locator(f'[data-size="{size}"]').tap()
         page.locator('[data-mode="pvp"]').tap()
         page.locator("#startGameBtn").tap()
+        expect(quality).to_be_hidden()
+        quality.evaluate("(button) => button.click()")
+        assert page.evaluate("session.lowGraphics")
         page.locator("#viewToggleBtn").tap()
         canvas = page.locator("#canvas-container canvas")
         expect(canvas).to_be_visible()
@@ -121,7 +141,8 @@ def check(browser):
     page.locator("#retireBtn").click()
     page.locator("#resultHomeBtn").click()
 
-    page.locator("#lowGraphics").uncheck()
+    quality.tap()
+    expect(quality).to_have_text("Quality: High")
     page.wait_for_function("graphicsTrace.gl > 0")
     expect(page.locator("#homeFluidCanvas")).to_be_visible()
     page.locator('[data-mode="pvp"]').click()

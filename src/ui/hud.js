@@ -30,6 +30,10 @@ const GameUI = (function () {
     setTimeout(cleanup, 650);
   }
 
+  function updateGraphicsLabel() {
+    document.getElementById("homeGraphicsBtn").textContent = Language.t(session.lowGraphics ? "graphicsLow" : "graphicsHigh");
+  }
+
   function refreshHomeSelections() {
     var sizeBtns = document.querySelectorAll("[data-size]");
     for (var i = 0; i < sizeBtns.length; i++) {
@@ -151,6 +155,7 @@ const GameUI = (function () {
 
   return {
     triggerButtonLiquidEffect,
+    updateGraphicsLabel,
     refreshHomeSelections,
     updateHud,
     updateCanvasInteractivity

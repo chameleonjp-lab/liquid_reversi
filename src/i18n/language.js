@@ -36,7 +36,6 @@ const Language = (function () {
     var map = {
       homeTitle: "title",
       homeSub: "subtitle",
-      lowGraphicsLabel: "lowGraphics",
       secBoardSize: "secBoardSize",
       sizeSub6: "sizeSub6",
       sizeSub8: "sizeSub8",
@@ -136,6 +135,7 @@ const Language = (function () {
       lBtns[j].classList.toggle("liquid-pill-active", lBtns[j].getAttribute("data-lang") === currentLang);
     }
 
+    GameUI.updateGraphicsLabel();
     GameUI.refreshHomeSelections();
     OnlineRoom.refreshRuleLabels();
     OnlineRoom.refreshDailyLimitNotice();

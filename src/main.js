@@ -2,19 +2,22 @@
 
 (function () {
   const graphicsKey = "liquid_reversi_low_graphics";
-  const graphicsInput = document.getElementById("lowGraphics");
+  const graphicsButton = document.getElementById("homeGraphicsBtn");
   let homeFluidReady = false;
 
-  function restoreGraphics() {
+  function savedLowGraphics() {
     try {
-      graphicsInput.checked = localStorage.getItem(graphicsKey) === "1";
-    } catch {}
+      return localStorage.getItem(graphicsKey) === "1";
+    } catch {
+      return false;
+    }
   }
 
-  function applyGraphics() {
-    session.lowGraphics = graphicsInput.checked;
-    document.documentElement.toggleAttribute("data-low-graphics", session.lowGraphics);
-    if (session.lowGraphics) {
+  function applyGraphics(low) {
+    session.lowGraphics = low;
+    document.documentElement.toggleAttribute("data-low-graphics", low);
+    GameUI.updateGraphicsLabel();
+    if (low) {
       BoardView.stopAnimation();
       FlatBoard.drawHome();
       return;
@@ -54,13 +57,14 @@
     GameUI.updateHud();
     GameUI.updateCanvasInteractivity();
 
-    restoreGraphics();
-    applyGraphics();
-    graphicsInput.addEventListener("change", () => {
+    applyGraphics(savedLowGraphics());
+    graphicsButton.addEventListener("click", () => {
+      if (session.gameState !== STATE.HOME) return;
+      const low = !session.lowGraphics;
+      applyGraphics(low);
       try {
-        localStorage.setItem(graphicsKey, graphicsInput.checked ? "1" : "0");
+        localStorage.setItem(graphicsKey, low ? "1" : "0");
       } catch {}
-      applyGraphics();
     });
 
     OnlineRoom.restore();
