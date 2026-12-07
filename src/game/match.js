@@ -82,7 +82,9 @@ const Match = (function () {
   }
 
   function returnToHome() {
-    if (session.gameMode === "online") OnlineRoom.reset();
+    const wasFriend = Boolean(session.friendMatch);
+    if (wasFriend) FriendRoom.reset();
+    else if (session.gameMode === "online") OnlineRoom.reset();
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
     if (session.themeMode === "cafe") Results.closeBoardReview();

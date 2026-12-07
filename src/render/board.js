@@ -710,7 +710,7 @@ const BoardView = (function () {
       return;
     }
     const canPlace = session.gameState === STATE.PLAYING &&
-      (session.gameMode !== "online" || OnlineRoom.canMove()) &&
+      (session.gameMode !== "online" || (session.friendMatch || OnlineRoom).canMove()) &&
       (session.gameMode !== "cpu" || session.currentTurn === session.humanColor);
     const cell = canPlace ? cellAtPointer(e) : -1;
     const emptyCell = cell >= 0 && session.board[cell] < 0;
@@ -741,7 +741,7 @@ const BoardView = (function () {
     if (cell < 0 || session.board[cell] >= 0) return;
     if (startCell !== undefined && startCell !== cell) return;
     const row = Math.floor(cell / session.boardSize), col = cell % session.boardSize;
-    if (session.gameMode === "online") OnlineRoom.move(row, col);
+    if (session.gameMode === "online") (session.friendMatch || OnlineRoom).move(row, col);
     else Match.executeMove(row, col, session.currentTurn, session.gameSessionId);
   }
 
@@ -764,7 +764,7 @@ const BoardView = (function () {
     const finished = dropAnim;
     clearDrop();
     Match.finishDropImpact(finished);
-    if (session.gameMode === "online") OnlineRoom.afterImpact();
+    if (session.gameMode === "online") (session.friendMatch || OnlineRoom).afterImpact();
   }
 
   function scheduleFlatImpact() {

@@ -11,10 +11,9 @@ const OnlineRoom = (() => {
   let started = false, attempts = 0, listRequest = 0, listController;
 
   const lastSeatKey = storageKey + "-recent";
-  let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
+  let heartbeat, lastReply = 0, reconnectAt = null;
 
   let directMove, receipt, recoveryTimer;
-  let warningTurn, lowestAlertSecond = 11;
   let leaving = false, leaveTimer, listedRoom;
   let dailyLimitUntil = 0, dailyLimitTimer, dailyLimitReturnFocus;
 
@@ -154,46 +153,7 @@ const OnlineRoom = (() => {
     return null;
   }
   function showCountdown(state) {
-    clearInterval(countdown);
-    const panel = el("reconnectPanel");
-    panel.hidden = state?.phase !== "reconnecting";
-    const clock = el("onlineTurnClock");
-    clock.hidden = state?.turnMs == null;
-    turnEndsAt = state?.phase === "playing" && !clock.hidden ? performance.now() + state.turnMs : null;
-    const turn = state && state.round + ":" + state.board.moveIndex;
-    if (state && turn !== warningTurn) {
-      warningTurn = turn;
-      lowestAlertSecond = 11;
-    }
-    const frame = el("turnWarningFrame");
-    if (turnEndsAt == null) {
-      clock.classList.remove("urgent", "critical");
-      frame.hidden = true;
-    }
-    if (panel.hidden && clock.hidden) return;
-    const until = performance.now() + (state.remainingMs ?? 0);
-    function tick() {
-      if (!panel.hidden) {
-        const seconds = Math.max(0, Math.ceil((until - performance.now()) / 1000));
-        el("reconnectSeconds").textContent = Language.t("reconnectSeconds", {n:seconds});
-      }
-      if (!clock.hidden) {
-        const ms = turnEndsAt == null ? state.turnMs : turnEndsAt - performance.now();
-        const secs = Math.max(0, Math.ceil(ms / 1000));
-        el("turnClockValue").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
-        clock.classList.toggle("urgent", turnEndsAt != null && secs <= 10 && secs > 0);
-        const critical = turnEndsAt != null && secs > 0 && secs <= 5;
-        clock.classList.toggle("critical", critical);
-        frame.hidden = !critical;
-        if (turnEndsAt != null && secs > 0 && secs < lowestAlertSecond) {
-          lowestAlertSecond = secs;
-          if (!document.hidden) LiquidAudio.playTurnAlert();
-        }
-        if (secs === 0) GameUI.updateCanvasInteractivity();
-      }
-    }
-    tick();
-    countdown = setInterval(tick, 200);
+    OnlineClock.show(state?.phase, state?.turnMs, state && state.round + ":" + state.board.moveIndex, state?.remainingMs);
   }
   function saveSeat(value) {
     try {
@@ -281,13 +241,12 @@ const OnlineRoom = (() => {
     clearTimeout(leaveTimer);
     leaving = pending = connected = started = false;
     attempts = 0;
-    warningTurn = null;
     refreshDailyLimitNotice();
     notice(null);
   }
   function canMove() {
     return connected && !pending && !leaving && latest?.phase === "playing" &&
-      (turnEndsAt == null || performance.now() < turnEndsAt) &&
+      OnlineClock.hasTime() &&
       latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
   }
   function sync(animate) {
@@ -526,6 +485,7 @@ const OnlineRoom = (() => {
   return {bind, restore, refresh, refreshRuleLabels, reset, move, resign, canMove, canStay,
     refreshDailyLimitNotice,
     get stayPending() { return Boolean(seat?.again); },
+    get busy() { return Boolean(seat); },
     get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
 })();

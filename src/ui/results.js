@@ -56,7 +56,7 @@ const Results = (function () {
     var diff = stats.blackPct - stats.whitePct;
 
     var titleEl = document.getElementById("resultTitle");
-    const reason = session.gameMode === "online" ? OnlineRoom.finishReason : null;
+    const reason = session.gameMode === "online" ? (session.friendMatch || OnlineRoom).finishReason : null;
     const winner = reason === "abandoned" ? null : session.surrenderWinner ??
       (Math.abs(diff) < BoardRules.DRAW_EPS ? null : diff > 0 ? 1 : 0);
     if (reason === "abandoned") {
@@ -81,7 +81,7 @@ const Results = (function () {
       bLabel.textContent = CafeTheme.text("blackInk") + " (" + (session.humanColor === 1 ? Language.t("you") : cpuLabel) + ")";
       wLabel.textContent = CafeTheme.text("whiteInk") + " (" + (session.humanColor === 0 ? Language.t("you") : cpuLabel) + ")";
     } else {
-      metaEl.textContent = Language.t(session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
+      metaEl.textContent = Language.t(session.friendMatch ? "friendTitle" : session.gameMode === "online" ? "modeOnlineTitle" : "modePvpTitle") + " · " + session.boardSize + "×" + session.boardSize + surrSuffix;
       bLabel.textContent = CafeTheme.text("blackInk");
       wLabel.textContent = CafeTheme.text("whiteInk");
       if (session.gameMode === "online") (session.humanColor === 1 ? bLabel : wLabel).textContent += " (" + Language.t("you") + ")";
@@ -102,7 +102,7 @@ const Results = (function () {
   }
 
   function showResultModal() {
-    if (session.gameState === STATE.GAMEOVER) return;
+    if (session.gameState === STATE.GAMEOVER || (session.friendMatch && !session.friendMatch.finishReason)) return;
     session.gameState = STATE.GAMEOVER;
     BoardView.hideHover();
     if (session.gameMode === "online") {

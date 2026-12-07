@@ -45,8 +45,9 @@
     session.cellAge.fill(10.0);
     session.cellMixProgress.fill(1.0);
 
+    const friendLink = FriendSignal.read();
     CafeTheme.restore();
-    Language.restoreLanguage();
+    Language.restoreLanguage(Boolean(friendLink));
     Language.buildLanguageGrid();
     Language.applyLanguage();
     CafeTheme.bindLabels();
@@ -67,7 +68,9 @@
       } catch {}
     });
 
-    OnlineRoom.restore();
+    FriendRoom.bind();
+    if (friendLink) FriendRoom.receive(friendLink);
+    else OnlineRoom.restore();
   }
 
   if (document.readyState === "loading") {

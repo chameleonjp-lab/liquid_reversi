@@ -31,6 +31,7 @@ const session = {
   isTopDownView: false,
   rulesOpen: false,
   surrenderWinner: null, // null | 0 | 1 when ended via surrender
+  friendMatch: null,
   onlineRoomId: "0000",
 
   // Board buffers

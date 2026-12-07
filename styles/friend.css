@@ -1,0 +1,46 @@
+#friendSection {
+  border-top: 1px solid var(--glass-border);
+  margin-top: 14px;
+  padding-top: 12px;
+  text-align: start;
+}
+#friendSection h2 { margin: 0; font-size: 1.05rem; }
+#friendSection ol { margin: 8px 0; padding-inline-start: 1.6em; }
+#friendSection li, #friendSection p, #friendDialog p { font-size: .87rem; line-height: 1.5; }
+#friendSection li + li { margin-top: 4px; }
+.friend-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.friend-options label { flex: 1 1 8rem; min-width: 0; font-size: .8rem; }
+.friend-options select, #friendCopy {
+  display: block; width: 100%; font: inherit; padding: 8px; border-radius: 8px;
+  background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--glass-border);
+}
+.friend-options select {
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: dark;
+  padding-inline-end: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-position: right 13px center, right 8px center;
+  background-repeat: no-repeat;
+}
+#friendDialog {
+  width: min(90vw, 390px); max-height: 85dvh; overflow: auto; padding: 18px;
+  background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--glass-border); border-radius: 18px;
+}
+#friendDialog::backdrop { background: rgba(0,0,0,.72); }
+#friendDialog [hidden] { display: none; }
+#friendCopy { user-select: text; -webkit-user-select: text; }
+.friend-playing #turnClockValue { font-size: 1.875em; }
+.friend-playing #onlineTurnClock.urgent strong { color: #ff7185; animation: friend-clock 1s steps(1,end) infinite; }
+.friend-playing #onlineTurnClock.urgent { animation: none; background: #32121b; }
+@keyframes friend-clock { 50% { color: #fff0f1; } }
+.friend-playing #reconnectPanel {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: max-content; max-width: 85%; margin: 0; grid-area: auto;
+}
+.friend-playing #reconnectSeconds { font-size: 1.8rem; }
+@media (prefers-reduced-motion: reduce) {
+  .friend-playing #onlineTurnClock.urgent strong { animation: none; }
+}
