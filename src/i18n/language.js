@@ -5,11 +5,21 @@ const Language = (function () {
   var LANG_ORDER = ["ja","en","es","pt","zh-CN","fr","de","ko","ru","it","zh-TW","id","tr","vi","th"];
   var currentLang = "ja";
 
-  function restoreLanguage() {
+  function restoreLanguage(useBrowserLanguage = false) {
     try {
       var savedLang = localStorage.getItem("othellol_water_lang");
-      if (savedLang && I18N[savedLang]) currentLang = savedLang;
+      if (savedLang && I18N[savedLang]) { currentLang = savedLang; return; }
     } catch (e) {}
+    if (useBrowserLanguage) {
+      for (const tag of navigator.languages || [navigator.language]) {
+        try {
+          const locale = new Intl.Locale(tag);
+          const code = locale.language === "zh" ?
+            (locale.maximize().script === "Hant" ? "zh-TW" : "zh-CN") : locale.language;
+          if (I18N[code]) { currentLang = code; return; }
+        } catch {}
+      }
+    }
   }
 
   function t(key, vars) {
@@ -135,6 +145,7 @@ const Language = (function () {
       lBtns[j].classList.toggle("liquid-pill-active", lBtns[j].getAttribute("data-lang") === currentLang);
     }
 
+    GameUI.updateGraphicsLabel();
     GameUI.refreshHomeSelections();
     OnlineRoom.refreshRuleLabels();
     OnlineRoom.refreshDailyLimitNotice();

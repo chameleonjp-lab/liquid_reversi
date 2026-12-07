@@ -2,7 +2,7 @@
 
 const GameUI = (function () {
   function triggerButtonLiquidEffect(btn, clientX, clientY) {
-    if (!btn) return;
+    if (!btn || session.lowGraphics) return;
     btn.classList.remove("liquid-jelly");
     void btn.offsetWidth;
     btn.classList.add("liquid-jelly");
@@ -28,6 +28,10 @@ const GameUI = (function () {
     }
     rip.addEventListener("animationend", cleanup);
     setTimeout(cleanup, 650);
+  }
+
+  function updateGraphicsLabel() {
+    document.getElementById("homeGraphicsBtn").textContent = Language.t(session.lowGraphics ? "graphicsLow" : "graphicsHigh");
   }
 
   function refreshHomeSelections() {
@@ -151,6 +155,7 @@ const GameUI = (function () {
 
   return {
     triggerButtonLiquidEffect,
+    updateGraphicsLabel,
     refreshHomeSelections,
     updateHud,
     updateCanvasInteractivity

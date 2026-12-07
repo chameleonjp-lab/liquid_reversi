@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="origin">
+  <title>忍者AdMax</title>
+  <style>
+    html, body { margin: 0; overflow: hidden; }
+    body { line-height: 0; }
+  </style>
+</head>
+<body>
+  <template id="placement">
+    <!-- admax -->
+    <script src="https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"></script>
+    <!-- admax -->
+  </template>
+  <script>
+    (() => {
+      const gameOrigin = "https://chameleonjp-lab.github.io";
+      // Only execute the tag inside the game's sandboxed frame.
+      if (parent === window || window.origin !== "null" || document.referrer !== gameOrigin + "/") return;
+
+      function checkCreative() {
+        const creatives = document.querySelectorAll("img, iframe, video, canvas, object, a[href]");
+        for (const element of creatives) {
+          if (element instanceof HTMLImageElement && !element.naturalWidth) continue;
+          const style = getComputedStyle(element);
+          // A reserved link around a failed image still has the full banner size.
+          if (element.tagName === "A" && !element.textContent.trim() && style.backgroundImage === "none") continue;
+          const bounds = element.getBoundingClientRect();
+          if (style.visibility === "visible" && bounds.width >= 30 && bounds.height >= 15) {
+            parent.postMessage("result-sponsor-rendered", gameOrigin);
+            observer.disconnect();
+            document.removeEventListener("load", checkCreative, true);
+            return;
+          }
+        }
+      }
+
+      const observer = new MutationObserver(checkCreative);
+      observer.observe(document.body, {childList: true, subtree: true, attributes: true});
+      // Image loads do not bubble and need not change any DOM attributes.
+      document.addEventListener("load", checkCreative, true);
+      window.addEventListener("error", event => {
+        if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
+          parent.postMessage("result-sponsor-unavailable", gameOrigin);
+        }
+      }, true);
+      document.write(document.getElementById("placement").innerHTML);
+    })();
+  </script>
+</body>
+</html>

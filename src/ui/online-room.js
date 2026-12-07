@@ -11,10 +11,9 @@ const OnlineRoom = (() => {
   let started = false, attempts = 0, listRequest = 0, listController;
 
   const lastSeatKey = storageKey + "-recent";
-  let heartbeat, countdown, lastReply = 0, reconnectAt = null, turnEndsAt = null;
+  let heartbeat, lastReply = 0, reconnectAt = null;
 
   let directMove, receipt, recoveryTimer;
-  let warningTurn, lowestAlertSecond = 11;
   let leaving = false, leaveTimer, listedRoom;
   let dailyLimitUntil = 0, dailyLimitTimer, dailyLimitReturnFocus;
 
@@ -154,46 +153,7 @@ const OnlineRoom = (() => {
     return null;
   }
   function showCountdown(state) {
-    clearInterval(countdown);
-    const panel = el("reconnectPanel");
-    panel.hidden = state?.phase !== "reconnecting";
-    const clock = el("onlineTurnClock");
-    clock.hidden = state?.turnMs == null;
-    turnEndsAt = state?.phase === "playing" && !clock.hidden ? performance.now() + state.turnMs : null;
-    const turn = state && state.round + ":" + state.board.moveIndex;
-    if (state && turn !== warningTurn) {
-      warningTurn = turn;
-      lowestAlertSecond = 11;
-    }
-    const frame = el("turnWarningFrame");
-    if (turnEndsAt == null) {
-      clock.classList.remove("urgent", "critical");
-      frame.hidden = true;
-    }
-    if (panel.hidden && clock.hidden) return;
-    const until = performance.now() + (state.remainingMs ?? 0);
-    function tick() {
-      if (!panel.hidden) {
-        const seconds = Math.max(0, Math.ceil((until - performance.now()) / 1000));
-        el("reconnectSeconds").textContent = Language.t("reconnectSeconds", {n:seconds});
-      }
-      if (!clock.hidden) {
-        const ms = turnEndsAt == null ? state.turnMs : turnEndsAt - performance.now();
-        const secs = Math.max(0, Math.ceil(ms / 1000));
-        el("turnClockValue").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
-        clock.classList.toggle("urgent", turnEndsAt != null && secs <= 10 && secs > 0);
-        const critical = turnEndsAt != null && secs > 0 && secs <= 5;
-        clock.classList.toggle("critical", critical);
-        frame.hidden = !critical;
-        if (turnEndsAt != null && secs > 0 && secs < lowestAlertSecond) {
-          lowestAlertSecond = secs;
-          if (!document.hidden) LiquidAudio.playTurnAlert();
-        }
-        if (secs === 0) GameUI.updateCanvasInteractivity();
-      }
-    }
-    tick();
-    countdown = setInterval(tick, 200);
+    OnlineClock.show(state?.phase, state?.turnMs, state && state.round + ":" + state.board.moveIndex, state?.remainingMs);
   }
   function saveSeat(value) {
     try {
@@ -221,7 +181,7 @@ const OnlineRoom = (() => {
     el("randomRoomBtn").title = listedRoom ? Language.t(listedRoom.ruleMode === "fair" ? "fairRule" : "standardRule") : "";
     el("randomIdLabel").textContent = Language.t(listedRoom?.ruleMode === "fair" ? "fairRule" : "randomIdLabel");
   }
-  async function refresh() {
+  async function refresh(recheckLimit = false) {
     const id = ++listRequest;
     listController?.abort();
     el("resumeOnlineBtn").hidden = !recentSeat() || Boolean(seat);
@@ -229,7 +189,7 @@ const OnlineRoom = (() => {
     button.disabled = true;
     listedRoom = null;
     refreshRuleLabels();
-    if (dailyLimitActive()) {
+    if (dailyLimitActive() && !recheckLimit) {
       el("randomIdValue").textContent = "—";
       return;
     }
@@ -254,6 +214,12 @@ const OnlineRoom = (() => {
       if (id !== listRequest || seat || session.gameMode !== "online") return;
       listedRoom = rooms.map(room => typeof room === "string" ? {code:room} : room)
         .find(room => /^\d{4}$/.test(room?.code));
+      if (recheckLimit && dailyLimitActive()) {
+        dailyLimitUntil = 0;
+        clearTimeout(dailyLimitTimer);
+        try { localStorage.removeItem(dailyLimitKey); } catch {}
+        refreshDailyLimitNotice();
+      }
       button.disabled = !listedRoom || dailyLimitActive();
       refreshRuleLabels();
       el("randomIdValue").textContent = listedRoom?.code || Language.t("noRooms");
@@ -281,13 +247,12 @@ const OnlineRoom = (() => {
     clearTimeout(leaveTimer);
     leaving = pending = connected = started = false;
     attempts = 0;
-    warningTurn = null;
     refreshDailyLimitNotice();
     notice(null);
   }
   function canMove() {
     return connected && !pending && !leaving && latest?.phase === "playing" &&
-      (turnEndsAt == null || performance.now() < turnEndsAt) &&
+      OnlineClock.hasTime() &&
       latest.color === latest.board.turn && session.canonicalMoveLog.length === latest.board.moveIndex;
   }
   function sync(animate) {
@@ -409,7 +374,7 @@ const OnlineRoom = (() => {
       return;
     }
     if (action === "join" && !/^\d{4}$/.test(code)) { notice("roomIdPlaceholder"); return; }
-    if (!BoardView.threeReady && !BoardView.initThreeScene()) return;
+    if (!BoardView.init()) return;
     LiquidAudio.ensureAudio();
     seat = {code, requestedRule, role:action === "create" ? "host" : "guest", key:"seat-" + Array.from(crypto.getRandomValues(new Uint8Array(16)),
       n => n.toString(16).padStart(2,"0")).join("")};
@@ -479,7 +444,7 @@ const OnlineRoom = (() => {
     el("randomRoomBtn").onclick = () => {
       if (listedRoom) begin("join", listedRoom.code, undefined, listedRoom.ruleMode ?? "standard");
     };
-    el("refreshRandomIdBtn").onclick = refresh;
+    el("refreshRandomIdBtn").onclick = () => refresh(true);
   }
   function restore() {
     try { noteDailyLimit(Number(localStorage.getItem(dailyLimitKey))); } catch {}
@@ -526,6 +491,7 @@ const OnlineRoom = (() => {
   return {bind, restore, refresh, refreshRuleLabels, reset, move, resign, canMove, canStay,
     refreshDailyLimitNotice,
     get stayPending() { return Boolean(seat?.again); },
+    get busy() { return Boolean(seat); },
     get isGuest() { return seat?.role === "guest"; },
     get finishReason() { return latest?.reason; }, afterImpact:() => sync(false)};
 })();

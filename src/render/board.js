@@ -5,6 +5,7 @@ const BoardView = (function () {
   // 3D Scene, Melting Pedestal, Analytic 2.5D Metaball Fluid
   // =========================================================
   var scene, camera, renderer;
+  const container = document.getElementById("canvas-container");
   const gameViewport = document.getElementById("gameViewport");
   const boardArea = document.getElementById("boardArea");
   let viewportWidth = 1;
@@ -40,6 +41,7 @@ const BoardView = (function () {
   var threeReady = false;
   var clockStart = performance.now();
   var lastFrameTime = performance.now();
+  let animationFrame, flatImpactFrame;
   var pausedElapsedOffset = 0;
   var pauseStartedAt = 0;
 
@@ -51,7 +53,7 @@ const BoardView = (function () {
   }
 
   function addRipple(gridX, gridZ, strength) {
-    if (!rippleUniforms.length) return;
+    if (session.lowGraphics || !rippleUniforms.length) return;
     rippleUniforms[ripplePtr].set(gridX, gridZ, getSimTime(), strength || 1.0);
     ripplePtr = (ripplePtr + 1) % MAX_RIPPLES;
   }
@@ -116,6 +118,26 @@ const BoardView = (function () {
     return tex;
   }
 
+  function init() {
+    try {
+      if (session.lowGraphics) {
+        if (!FlatBoard.init(container)) throw new Error("2D canvas unavailable");
+        resizeBoard();
+      } else {
+        if (!initThreeScene()) return false;
+        if (renderer.domElement.parentElement !== container) {
+          container.replaceChildren(renderer.domElement);
+          resizeBoard();
+        }
+      }
+      return true;
+    } catch (error) {
+      const type = session.lowGraphics ? "2D" : "3D";
+      ErrorNotice.showError(type + "描画の初期化に失敗しました: " + error.message);
+      return false;
+    }
+  }
+
   function initThreeScene() {
     if (threeReady) return true;
     if (typeof THREE === "undefined") {
@@ -134,7 +156,6 @@ const BoardView = (function () {
     hitVec = new THREE.Vector3();
     projVec = new THREE.Vector3();
 
-    var container = document.getElementById("canvas-container");
     scene = new THREE.Scene();
     const cafe = session.themeMode === "cafe";
     scene.background = new THREE.Color(cafe ? 0x1b100b : 0x06130d);
@@ -144,12 +165,13 @@ const BoardView = (function () {
       antialias: true, powerPreference: "high-performance"
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     renderer.domElement.addEventListener("webglcontextlost", function (e) {
       e.preventDefault();
-      ErrorNotice.showError("WebGLコンテキストが失われました。ページを再読み込みしてください。");
+      if (!session.lowGraphics) {
+        ErrorNotice.showError("WebGLコンテキストが失われました。ページを再読み込みしてください。");
+      }
     });
 
     // Lighting
@@ -202,44 +224,50 @@ const BoardView = (function () {
       });
     }
 
+    rebuildBoardMeshes(session.boardSize);
+    resizeBoard();
+    threeReady = true;
+    return true;
+  }
+
+  function bind() {
     // Commit touch taps on release, so a second finger cancels the whole gesture.
     let boardTap = null;
     document.addEventListener("pointerdown", e => {
       if (e.pointerType === "touch" && !e.isPrimary) boardTap = null;
     }, true);
-    renderer.domElement.addEventListener("pointerdown", e => {
+    container.addEventListener("pointerdown", e => {
       if (e.pointerType !== "touch") return onCanvasPointerDown(e);
       if (e.isPrimary) boardTap = {id:e.pointerId, x:e.clientX, y:e.clientY, cell:cellAtPointer(e)};
     });
-    renderer.domElement.addEventListener("pointercancel", () => { boardTap = null; });
-    renderer.domElement.addEventListener("pointerup", e => {
+    container.addEventListener("pointercancel", () => { boardTap = null; });
+    container.addEventListener("pointerup", e => {
       const tap = boardTap;
       boardTap = null;
       if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12)
         onCanvasPointerDown(e, tap.cell);
     });
-    renderer.domElement.addEventListener("pointermove", onCanvasPointerMove);
-    renderer.domElement.addEventListener("pointerleave", function () {
-      if (hoverRingMesh) hoverRingMesh.visible = false;
-      renderer.domElement.style.cursor = "default";
+    container.addEventListener("pointermove", onCanvasPointerMove);
+    container.addEventListener("pointerleave", () => {
+      hideHover();
+      container.style.cursor = "default";
     });
-    threeReady = true;
-    rebuildBoardMeshes(session.boardSize);
-    resizeBoard();
-
     const visibleViewport = window.visualViewport;
     visibleViewport?.addEventListener("resize", resizeBoard);
     visibleViewport?.addEventListener("scroll", resizeBoard);
     if (typeof ResizeObserver === "function") {
-      new ResizeObserver(() => {
-        if (!session.homeActive && session.gameState !== STATE.GAMEOVER) updateCameraTarget(true);
-      }).observe(boardArea);
+      const observer = new ResizeObserver(() => {
+        if (session.lowGraphics || (!session.homeActive && session.gameState !== STATE.GAMEOVER)) {
+          updateCameraTarget(true);
+        }
+      });
+      observer.observe(boardArea);
+      observer.observe(document.querySelector("#resultModal .modal-box"));
     }
-    return true;
   }
 
   function rebuildBoardMeshes(N) {
-    if (!boardGroup) return;
+    if (session.lowGraphics || !boardGroup) return;
     var disposedGeos = [];
     while (boardGroup.children.length > 0) {
       var child = boardGroup.children[0];
@@ -356,6 +384,10 @@ const BoardView = (function () {
   }
 
   function updateCameraTarget(immediate) {
+    if (session.lowGraphics) {
+      FlatBoard.invalidate();
+      return;
+    }
     if (!camera) return;
     var aspect = viewportWidth / viewportHeight;
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
@@ -468,6 +500,7 @@ const BoardView = (function () {
   }
 
   function captureResultBoard(context, width, top, blackRatio) {
+    if (session.lowGraphics) return FlatBoard.capture(context, width, top);
     if (!threeReady || !fluidMat || renderer.getContext().isContextLost()) return false;
 
     const shareCamera = camera.clone();
@@ -525,6 +558,7 @@ const BoardView = (function () {
   }
 
   function spawnSplash(wx, wz, player) {
+    if (session.lowGraphics) return;
     const cafe = session.themeMode === "cafe";
     var col = player === 1 ? (cafe ? 0x36180d : 0x111518) : (cafe ? 0xffe9d0 : 0xf1f5f9);
     var count = 10;
@@ -548,6 +582,11 @@ const BoardView = (function () {
   }
 
   function syncDataTexture() {
+    if (session.lowGraphics) {
+      session.displayBoard.set(session.board);
+      FlatBoard.invalidate();
+      return;
+    }
     if (!boardDataTex) return;
     writeBoardPixels(boardDataArray, false);
     boardDataTex.needsUpdate = true;
@@ -597,6 +636,11 @@ const BoardView = (function () {
   }
 
   function updateCellLabels() {
+    if (session.lowGraphics) {
+      labelsContainer.style.display = "none";
+      FlatBoard.invalidate();
+      return;
+    }
     if (!session.showPercentages || session.gameState === STATE.HOME || (session.gameState === STATE.GAMEOVER && !Results.isReviewingBoard()) || !camera || !projVec) {
       labelsContainer.style.display = "none";
       return;
@@ -647,6 +691,8 @@ const BoardView = (function () {
   // Input Handling
   // =========================================================
   function cellAtPointer(e) {
+    if (session.lowGraphics) return FlatBoard.cellAtPointer(e);
+    if (!renderer) return -1;
     const rect = renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return -1;
     ndcVec.set((e.clientX - rect.left) / rect.width * 2 - 1,
@@ -659,36 +705,26 @@ const BoardView = (function () {
   }
 
   function onCanvasPointerMove(e) {
-    if (!hoverRingMesh || !renderer || !camera || !raycaster) return;
-    if (e.pointerType === "touch") {
-      hoverRingMesh.visible = false;
+    if (e.pointerType === "touch" || session.rulesOpen || session.langModalOpen) {
+      hideHover();
       return;
     }
-    if (session.rulesOpen || session.langModalOpen) {
-      hoverRingMesh.visible = false;
-      return;
-    }
-    if (session.gameState === STATE.RESULT_WAIT) {
-      hoverRingMesh.visible = false;
-      renderer.domElement.style.cursor = "pointer";
-      return;
-    }
-    if (session.gameState !== STATE.PLAYING || (session.gameMode === "online" && !OnlineRoom.canMove()) || (session.gameMode === "cpu" && session.currentTurn !== session.humanColor)) {
-      hoverRingMesh.visible = false;
-      renderer.domElement.style.cursor = "default";
-      return;
-    }
-    const cell = cellAtPointer(e);
-    if (cell >= 0 && session.board[cell] < 0) {
+    const canPlace = session.gameState === STATE.PLAYING &&
+      (session.gameMode !== "online" || OnlineRoom.canMove()) &&
+      (session.gameMode !== "cpu" || session.currentTurn === session.humanColor);
+    const cell = canPlace ? cellAtPointer(e) : -1;
+    const emptyCell = cell >= 0 && session.board[cell] < 0;
+    container.style.cursor = emptyCell || session.gameState === STATE.RESULT_WAIT ? "pointer" : "default";
+    if (!emptyCell) {
+      hideHover();
+    } else if (session.lowGraphics) {
+      FlatBoard.setHover(cell);
+    } else if (hoverRingMesh) {
       const N = session.boardSize;
       const c = cell % N, r = Math.floor(cell / N);
       hoverRingMesh.position.set((c + 0.5) - N * 0.5, 0.04, (r + 0.5) - N * 0.5);
       hoverRingMesh.material.color.setHex(session.currentTurn === 1 ? 0x34d399 : 0xf8fafc);
       hoverRingMesh.visible = true;
-      renderer.domElement.style.cursor = "pointer";
-    } else {
-      hoverRingMesh.visible = false;
-      renderer.domElement.style.cursor = "default";
     }
   }
 
@@ -712,8 +748,37 @@ const BoardView = (function () {
   // =========================================================
   // Animation Loop
   // =========================================================
+  function startAnimation() {
+    if (animationFrame !== undefined) return;
+    lastFrameTime = performance.now();
+    animationFrame = requestAnimationFrame(animate);
+  }
+
+  function stopAnimation() {
+    if (animationFrame === undefined) return;
+    cancelAnimationFrame(animationFrame);
+    animationFrame = undefined;
+  }
+
+  function finishDrop() {
+    const finished = dropAnim;
+    clearDrop();
+    Match.finishDropImpact(finished);
+    if (session.gameMode === "online") OnlineRoom.afterImpact();
+  }
+
+  function scheduleFlatImpact() {
+    if (flatImpactFrame !== undefined) return;
+    flatImpactFrame = requestAnimationFrame(() => {
+      flatImpactFrame = undefined;
+      if (!dropAnim || session.gameState !== STATE.ANIMATING) return;
+      finishDrop();
+      syncDataTexture();
+    });
+  }
+
   function animate(nowMs) {
-    requestAnimationFrame(animate);
+    animationFrame = requestAnimationFrame(animate);
     var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) * 0.001));
     lastFrameTime = nowMs;
 
@@ -734,13 +799,7 @@ const BoardView = (function () {
         var ease = p * p;
         dropMesh.position.y = 4.2 * (1.0 - ease) + 0.12;
         dropMesh.scale.set(1.0 - 0.16 * p, 1.0 + 0.35 * p, 1.0 - 0.16 * p);
-        if (p >= 1.0) {
-          var finished = dropAnim;
-          dropAnim = null;
-          dropMesh.visible = false;
-          Match.finishDropImpact(finished);
-          if (session.gameMode === "online") OnlineRoom.afterImpact();
-        }
+        if (p >= 1.0) finishDrop();
       }
 
       // Per-cell fluid diffusion & spring decay
@@ -832,15 +891,21 @@ const BoardView = (function () {
   }
 
   function clearDrop() {
+    if (flatImpactFrame !== undefined) {
+      cancelAnimationFrame(flatImpactFrame);
+      flatImpactFrame = undefined;
+    }
     dropAnim = null;
     if (dropMesh) dropMesh.visible = false;
   }
 
   function resetRipples() {
-    for (var i = 0; i < MAX_RIPPLES; i++) rippleUniforms[i].set(0, 0, -100, 0);
+    if (session.lowGraphics) return;
+    for (const uniform of rippleUniforms) uniform.set(0, 0, -100, 0);
   }
 
   function hideHover() {
+    if (session.lowGraphics) FlatBoard.setHover(-1);
     if (hoverRingMesh) hoverRingMesh.visible = false;
   }
 
@@ -850,11 +915,10 @@ const BoardView = (function () {
 
   function resumeClock() {
     pausedElapsedOffset += performance.now() - pauseStartedAt;
+    if (session.lowGraphics && dropAnim) scheduleFlatImpact();
   }
 
   function resizeBoard() {
-    if (!camera || !renderer) return;
-
     const viewport = window.visualViewport;
     if (viewport?.width > 0 && viewport.height > 0) {
       gameViewport.style.left = viewport.pageLeft + "px";
@@ -866,6 +930,11 @@ const BoardView = (function () {
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
     gameViewport.classList.toggle("short-landscape", width >= 540 && height <= 500 && width >= height * 1.4);
+    if (session.lowGraphics) {
+      FlatBoard.invalidate();
+      return;
+    }
+    if (!camera || !renderer) return;
     if (width !== viewportWidth || height !== viewportHeight) {
       viewportWidth = width;
       viewportHeight = height;
@@ -882,13 +951,6 @@ const BoardView = (function () {
   function startDrop(r, c, player, sessionId, N) {
     var wx = (c + 0.5) - N * 0.5;
     var wz = (r + 0.5) - N * 0.5;
-    const cafe = session.themeMode === "cafe";
-    dropMesh.material.color.setHex(player === 1 ? (cafe ? 0x36170b : 0x0b0e11) : (cafe ? 0xffedda : 0xf8fafc));
-    dropMesh.material.roughness = cafe ? 0.72 : 0.12;
-    dropMesh.position.set(wx, 4.2, wz);
-    dropMesh.scale.set(1, 1, 1);
-    dropMesh.visible = true;
-
     dropAnim = {
       r: r,
       c: c,
@@ -899,19 +961,30 @@ const BoardView = (function () {
       elapsed: 0,
       duration: 0.22
     };
+    if (session.lowGraphics) {
+      scheduleFlatImpact();
+      return;
+    }
+    const cafe = session.themeMode === "cafe";
+    dropMesh.material.color.setHex(player === 1 ? (cafe ? 0x36170b : 0x0b0e11) : (cafe ? 0xffedda : 0xf8fafc));
+    dropMesh.material.roughness = cafe ? 0.72 : 0.12;
+    dropMesh.position.set(wx, 4.2, wz);
+    dropMesh.scale.set(1, 1, 1);
+    dropMesh.visible = true;
   }
 
   return {
-    get threeReady() { return threeReady; },
+    init,
+    bind,
     addRipple,
-    initThreeScene,
     rebuildBoardMeshes,
     updateCameraTarget,
     captureResultBoard,
     spawnSplash,
     syncDataTexture,
     updateCellLabels,
-    animate,
+    startAnimation,
+    stopAnimation,
     clearDrop,
     resetRipples,
     hideHover,

@@ -1,0 +1,62 @@
+"use strict";
+
+(() => {
+  // Only the registered game should request paid impressions.
+  const published = new URL(document.querySelector('link[rel="canonical"]').href);
+  if (location.origin !== published.origin || new URL(".", location.href).pathname !== published.pathname) return;
+
+  const modal = document.getElementById("resultModal");
+  const slot = document.getElementById("resultSponsor");
+  const panel = slot.parentElement;
+  const label = document.getElementById("resultSponsorLabel");
+  const labels = {
+    ja: "広告", en: "Advertisement", es: "Publicidad", pt: "Publicidade", "zh-CN": "广告",
+    fr: "Publicité", de: "Werbung", ko: "광고", ru: "Реклама", it: "Pubblicità",
+    "zh-TW": "廣告", id: "Iklan", tr: "Reklam", vi: "Quảng cáo", th: "โฆษณา"
+  };
+  let shownForGame = null;
+  let frame = null;
+  let loadTimeout;
+
+  function removeFrame() {
+    clearTimeout(loadTimeout);
+    frame?.remove();
+    frame = null;
+    slot.hidden = true;
+  }
+
+  function update() {
+    const style = getComputedStyle(panel);
+    const width = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (!modal.classList.contains("visible") || width < 300) {
+      removeFrame();
+      return;
+    }
+    label.textContent = labels[document.documentElement.lang] || labels.en;
+    if (frame) frame.title = label.textContent;
+    if (document.hidden || shownForGame === session.gameSessionId) return;
+
+    shownForGame = session.gameSessionId;
+    frame = document.createElement("iframe");
+    frame.title = label.textContent;
+    frame.width = 300;
+    frame.height = 250;
+    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+    frame.referrerPolicy = "origin";
+    frame.src = "./assets/result-sponsor.html";
+    slot.hidden = false;
+    slot.append(frame);
+    panel.scrollTop = 0;
+    loadTimeout = setTimeout(removeFrame, 15000);
+  }
+
+  window.addEventListener("message", event => {
+    if (!frame || event.source !== frame.contentWindow || event.origin !== "null") return;
+    if (event.data === "result-sponsor-rendered") clearTimeout(loadTimeout);
+    if (event.data === "result-sponsor-unavailable") removeFrame();
+  });
+  new MutationObserver(update).observe(modal, {attributes: true, attributeFilter: ["class"]});
+  new MutationObserver(update).observe(document.documentElement, {attributes: true, attributeFilter: ["lang"]});
+  new ResizeObserver(update).observe(panel);
+  document.addEventListener("visibilitychange", update);
+})();
