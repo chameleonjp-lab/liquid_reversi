@@ -111,7 +111,7 @@ const GameUI = (function () {
     pill.classList.toggle("online-their-turn", online && !finished && session.currentTurn !== session.humanColor);
     document.getElementById("restartBtn").hidden = online;
     document.getElementById("playAgainBtn").hidden = online;
-    document.getElementById("stayRoomBtn").hidden = !online || !OnlineRoom.canStay();
+    document.getElementById("stayRoomBtn").hidden = !online || Boolean(session.friendMatch) || !OnlineRoom.canStay();
     document.getElementById("stayRoomBtn").disabled = online && OnlineRoom.stayPending;
     document.getElementById("retireBtn").textContent = Language.t(online && OnlineRoom.isGuest ? "resignExit" : "retire");
     if (finished) {
@@ -148,7 +148,7 @@ const GameUI = (function () {
 
   function updateCanvasInteractivity() {
     var container = document.getElementById("canvas-container");
-    var canTap = !session.rulesOpen && !session.langModalOpen && ((session.gameState === STATE.PLAYING && (session.gameMode !== "online" || OnlineRoom.canMove())) || session.gameState === STATE.RESULT_WAIT);
+    var canTap = !session.rulesOpen && !session.langModalOpen && ((session.gameState === STATE.PLAYING && (session.gameMode !== "online" || (session.friendMatch || OnlineRoom).canMove())) || session.gameState === STATE.RESULT_WAIT);
     container.classList.toggle("interactive", canTap);
     if (!canTap) BoardView.hideHover();
   }

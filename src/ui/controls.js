@@ -204,7 +204,7 @@ const Controls = (function () {
       }
     });
     document.getElementById("restartBtn").addEventListener("click", Match.resetGame);
-    document.getElementById("retireBtn").addEventListener("click", () => session.gameMode === "online" ? OnlineRoom.resign() : Match.surrenderGame());
+    document.getElementById("retireBtn").addEventListener("click", () => session.gameMode === "online" ? (session.friendMatch || OnlineRoom).resign() : Match.surrenderGame());
     document.getElementById("playAgainBtn").addEventListener("click", Match.resetGame);
     document.getElementById("resultHomeBtn").addEventListener("click", Match.returnToHome);
     document.getElementById("resultShareBtn").addEventListener("click", ResultsShare.share);

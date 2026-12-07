@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=3" />
   <link rel="stylesheet" href="./styles/cafe.css?v=5" />
   <link rel="stylesheet" href="./styles/low-graphics.css?v=2" />
+  <link rel="stylesheet" href="./styles/friend.css" />
 </head>
 <body>
 
@@ -97,6 +98,24 @@
           <button id="refreshRandomIdBtn" type="button" class="game-btn online-side-btn">↻ 更新</button>
         </div>
         <div role="status" id="onlineStatusNote" class="online-status-note"></div>
+        <section id="friendSection" aria-labelledby="friendHeading">
+          <h2 id="friendHeading" data-friend-text="friendTitle"></h2>
+          <ol>
+            <li data-friend-text="friendStep1"></li>
+            <li data-friend-text="friendStep2"></li>
+            <li data-friend-text="friendStep3"></li>
+          </ol>
+          <p data-friend-text="friendSafari"></p>
+          <div class="friend-options">
+            <label><span data-friend-text="hudRules"></span>
+              <select id="friendRule"><option value="standard" data-friend-text="standardRule"></option><option value="fair" data-friend-text="fairRule"></option></select>
+            </label>
+            <label><span data-friend-text="secColor"></span>
+              <select id="friendColor"><option value="1" data-friend-text="blackInk"></option><option value="0" data-friend-text="whiteInk"></option></select>
+            </label>
+          </div>
+          <button id="friendCreate" type="button" class="game-btn online-create-btn" data-friend-text="friendCreate"></button>
+        </section>
       </div>
 
       <div id="cpuDiffSection">
@@ -189,6 +208,17 @@
 
 <!-- Result Wait Guide Banner -->
 <div id="resultWaitBanner">画面をタップして結果を見る</div>
+
+<dialog id="friendDialog" aria-labelledby="friendDialogTitle">
+  <h2 id="friendDialogTitle" class="modal-title" data-friend-text="friendTitle"></h2>
+  <p id="friendStatus" role="status"></p>
+  <p data-friend-text="friendSafari"></p>
+  <div class="modal-stack">
+    <button id="friendShare" type="button" class="game-btn modal-btn liquid-pill-active" hidden></button>
+    <input id="friendCopy" type="text" readonly hidden>
+    <button id="friendClose" type="button" class="game-btn modal-btn"></button>
+  </div>
+</dialog>
 
 <!-- Pause Modal -->
 <div id="pauseModal" class="modal-backdrop">
@@ -338,7 +368,7 @@
 <script defer src="./src/game/cafe-theme.js"></script>
 <script defer src="./src/game/rules.js?v=5"></script>
 <script defer src="./src/game/cpu.js?v=7"></script>
-<script defer src="./src/i18n/language.js?v=9"></script>
+<script defer src="./src/i18n/language.js?v=10"></script>
 <script defer src="./src/i18n/locales/ja.js?v=10"></script>
 <script defer src="./src/i18n/locales/en.js?v=8"></script>
 <script defer src="./src/i18n/locales/es.js?v=8"></script>
@@ -362,16 +392,21 @@
 <script defer src="./src/render/cafe-cup.js?v=4"></script>
 <script defer src="./src/render/board-shaders.js?v=4"></script>
 <script defer src="./src/render/flat-board.js"></script>
-<script defer src="./src/render/board.js?v=8"></script>
-<script defer src="./src/ui/hud.js?v=7"></script>
+<script defer src="./src/render/board.js?v=9"></script>
+<script defer src="./src/ui/hud.js?v=8"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js?v=9"></script>
+<script defer src="./src/game/match.js?v=10"></script>
 <script defer src="./src/ui/results-share.js?v=4"></script>
-<script defer src="./src/ui/results.js?v=6"></script>
+<script defer src="./src/ui/results.js?v=7"></script>
 <script defer src="./src/ui/peer-link.js"></script>
-<script defer src="./src/ui/online-room.js?v=7"></script>
-<script defer src="./src/ui/controls.js?v=6"></script>
+<script defer src="./src/i18n/friend-locales.js"></script>
+<script defer src="./src/ui/online-clock.js"></script>
+<script defer src="./src/ui/friend-signal.js"></script>
+<script defer src="./src/ui/friend-match.js"></script>
+<script defer src="./src/ui/friend-room.js"></script>
+<script defer src="./src/ui/online-room.js?v=8"></script>
+<script defer src="./src/ui/controls.js?v=7"></script>
 <script defer src="./src/game/snapshots.js?v=4"></script>
-<script defer src="./src/main.js?v=4"></script>
+<script defer src="./src/main.js?v=5"></script>
 </body>
 </html>
