@@ -7,6 +7,7 @@ const BoardView = (function () {
   var scene, camera, renderer;
   const container = document.getElementById("canvas-container");
   const gameViewport = document.getElementById("gameViewport");
+  const resultWindow = document.getElementById("resultBoardWindow");
   const boardArea = document.getElementById("boardArea");
   let viewportWidth = 1;
   let viewportHeight = 1;
@@ -257,12 +258,12 @@ const BoardView = (function () {
     visibleViewport?.addEventListener("scroll", resizeBoard);
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(() => {
-        if (session.lowGraphics || (!session.homeActive && session.gameState !== STATE.GAMEOVER)) {
+        if (session.lowGraphics || (!session.homeActive && (session.gameState !== STATE.GAMEOVER || session.themeMode === "ink"))) {
           updateCameraTarget(true);
         }
       });
       observer.observe(boardArea);
-      observer.observe(document.querySelector("#resultModal .modal-box"));
+      if (resultWindow) observer.observe(resultWindow);
     }
   }
 
@@ -394,16 +395,19 @@ const BoardView = (function () {
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
     if (session.gameState === STATE.GAMEOVER && session.themeMode === "ink") {
-      camera.clearViewOffset();
-      var upperFrac = aspect >= 1.0 ? 0.48 : 0.45;
-      var resultSpan = session.boardSize + 1.55;
-      var rDistH = (resultSpan * 0.56) / Math.tan(hFovRad * 0.5);
-      var rDistV = (resultSpan * 0.5 / upperFrac) / Math.tan(vFovRad * 0.5);
-      var resDist = Math.max(rDistH, rDistV);
-      var visH = 2.0 * resDist * Math.tan(vFovRad * 0.5);
-      var zShift = visH * (aspect >= 1.0 ? 0.215 : 0.235);
-      camTargetPos.set(0, resDist, zShift + 0.01);
-      camTargetLookAt.set(0, 0, zShift);
+      const viewport = gameViewport.getBoundingClientRect();
+      const area = resultWindow?.getBoundingClientRect();
+      const width = area?.width || viewportWidth;
+      const height = area?.height || viewportHeight * .46;
+      const centerX = area?.width ? area.left - viewport.left + width * .5 : viewportWidth * .5;
+      const centerY = area?.height ? area.top - viewport.top + height * .5 : height * .5;
+      camera.setViewOffset(viewportWidth, viewportHeight, viewportWidth * .5 - centerX,
+        viewportHeight * .5 - centerY, viewportWidth, viewportHeight);
+      const resultSpan = session.boardSize + 1.55;
+      const rDistH = (resultSpan * .56) / (Math.tan(hFovRad * .5) * width / viewportWidth);
+      const rDistV = (resultSpan * .56) / (Math.tan(vFovRad * .5) * height / viewportHeight);
+      camTargetPos.set(0, Math.max(rDistH, rDistV), .01);
+      camTargetLookAt.set(0, 0, 0);
     } else {
       const areaWidth = Math.max(1, boardArea.clientWidth);
       const areaHeight = Math.max(1, boardArea.clientHeight);

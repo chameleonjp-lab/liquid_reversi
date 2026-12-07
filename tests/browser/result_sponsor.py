@@ -74,13 +74,34 @@ def check(browser, cafe=False):
         slot = page.locator("#resultSponsor")
         frame = page.frame_locator("#resultSponsor iframe")
         creative = frame.get_by_text("Test creative") if cafe else frame.locator("img[aria-label='Test creative']")
+        board = page.locator("#resultBoardWindow")
+        panel = page.locator("#resultModal .modal-box")
+        home = page.locator("#resultHomeBtn")
+        share = page.locator("#resultShareBtn")
+        expect(home).to_be_in_viewport(ratio=1)
+        expect(share).to_be_in_viewport(ratio=1)
+        board_before = board.bounding_box() if not cafe else None
         if not cafe:
             expect(creative).to_be_attached()
+            expect(slot).to_have_attribute("data-pending", "true")
+            assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
             assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
             creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
         page.wait_for_function("creativeReady", timeout=5000)
         expect(creative).to_be_visible()
-        expect(slot).to_be_in_viewport(ratio=1)
+        expect(slot).not_to_have_attribute("data-pending", "true")
+        assert slot.evaluate("""ad => {
+          const buttons = document.querySelector('#resultShareBtn').parentElement;
+          return Boolean(buttons.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING)
+            && ad.getBoundingClientRect().top >= buttons.getBoundingClientRect().bottom;
+        }""")
+        if not cafe:
+            assert board.bounding_box() == board_before
+            assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
+            expect(home).to_be_in_viewport(ratio=1)
+        slot.scroll_into_view_if_needed()
+        expect(creative).to_be_in_viewport(ratio=0.95)
+        panel.evaluate("e => e.scrollTop = 0")
         expect(page.locator("#resultSponsorLabel")).to_have_text("広告")
         assert creative.evaluate("""() => {
           try { return parent.document === null; } catch (error) { return error.name === "SecurityError"; }
@@ -91,6 +112,10 @@ def check(browser, cafe=False):
         assert slot.evaluate("element => element.scrollWidth <= element.clientWidth")
         page.set_viewport_size({"width": 874, "height": 402})
         expect(creative).to_be_visible()
+        if not cafe:
+            board_box, card_box = board.bounding_box(), panel.bounding_box()
+            assert board_box["x"] + board_box["width"] <= card_box["x"]
+            expect(home).to_be_in_viewport(ratio=1)
         if cafe:
             page.locator("#cafeShowBoardBtn").tap()
             expect(slot.locator("iframe")).to_have_count(0)
@@ -118,6 +143,8 @@ def check(browser, cafe=False):
             page.locator("#pauseBtn").tap()
             page.locator("#retireBtn").tap()
             expect(slot.locator("iframe")).to_have_count(1)
+            expect(slot).to_have_attribute("data-pending", "true")
+            expect(home).to_be_in_viewport(ratio=1)
             expect(slot).to_be_hidden(timeout=21000)
             assert len(requests) == 3
             page.locator("#playAgainBtn").tap()
@@ -127,7 +154,7 @@ def check(browser, cafe=False):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         for engine in (pw.chromium, pw.webkit):
-            options = {"executable_path": os.getenv("CHROMIUM_PATH")} if engine == pw.chromium else {}
+            options = {"executable_path": os.getenv("CHROMIUM_PATH"), "args": ["--no-sandbox"]} if engine == pw.chromium else {}
             with engine.launch(**options) as browser:
                 check(browser)
                 check(browser, cafe=True)

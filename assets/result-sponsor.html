@@ -22,10 +22,17 @@
       // Only execute the tag inside the game's sandboxed frame.
       if (parent === window || window.origin !== "null" || document.referrer !== gameOrigin + "/") return;
 
+      const loadedFrames = new WeakSet();
       function checkCreative() {
         const creatives = document.querySelectorAll("img, iframe, video, canvas, object, a[href]");
         for (const element of creatives) {
           if (element instanceof HTMLImageElement && !element.naturalWidth) continue;
+          if (element instanceof HTMLIFrameElement) {
+            const src = element.getAttribute("src");
+            // Ad scripts sometimes insert empty iframe placeholders before delivery.
+            if (!src || /^(?:about:blank|javascript:)/i.test(src.trim()) || !loadedFrames.has(element)) continue;
+          }
+          if (element instanceof HTMLVideoElement && element.readyState < 2) continue;
           const style = getComputedStyle(element);
           // A reserved link around a failed image still has the full banner size.
           if (element.tagName === "A" && !element.textContent.trim() && style.backgroundImage === "none") continue;
@@ -33,7 +40,7 @@
           if (style.visibility === "visible" && bounds.width >= 30 && bounds.height >= 15) {
             parent.postMessage("result-sponsor-rendered", gameOrigin);
             observer.disconnect();
-            document.removeEventListener("load", checkCreative, true);
+            document.removeEventListener("load", onCreativeLoad, true);
             return;
           }
         }
@@ -42,7 +49,11 @@
       const observer = new MutationObserver(checkCreative);
       observer.observe(document.body, {childList: true, subtree: true, attributes: true});
       // Image loads do not bubble and need not change any DOM attributes.
-      document.addEventListener("load", checkCreative, true);
+      function onCreativeLoad(event) {
+        if (event.target instanceof HTMLIFrameElement) loadedFrames.add(event.target);
+        checkCreative();
+      }
+      document.addEventListener("load", onCreativeLoad, true);
       window.addEventListener("error", event => {
         if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
           parent.postMessage("result-sponsor-unavailable", gameOrigin);
