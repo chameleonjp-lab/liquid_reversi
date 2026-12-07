@@ -30,10 +30,18 @@
   function update() {
     const style = getComputedStyle(panel);
     const width = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    if (!modal.classList.contains("visible") || width < 300) {
-      removeFrame();
+    if (!modal.classList.contains("visible")) {
+      // Moving between the finished board and its results is not a new ad request.
+      if (!Results.isReviewingBoard()) removeFrame();
       return;
     }
+    if (frame && shownForGame !== session.gameSessionId) removeFrame();
+    if (width < 300) {
+      // Keep an already loaded creative off-screen, not squeezed into a smaller box.
+      slot.hidden = true;
+      return;
+    }
+    if (frame) slot.hidden = false;
     label.textContent = labels[document.documentElement.lang] || labels.en;
     if (frame) frame.title = label.textContent;
     if (document.hidden || shownForGame === session.gameSessionId) return;

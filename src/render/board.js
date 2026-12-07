@@ -298,7 +298,7 @@ const BoardView = (function () {
     visibleViewport?.addEventListener("scroll", resizeBoard);
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(() => {
-        if (session.lowGraphics || (!session.homeActive && (session.gameState !== STATE.GAMEOVER || session.themeMode === "ink"))) {
+        if (session.lowGraphics || (!session.homeActive && (session.gameState !== STATE.GAMEOVER || resultWindow?.getBoundingClientRect().height || Results.isReviewingBoard()))) {
           updateCameraTarget(true);
         }
       });
@@ -437,16 +437,16 @@ const BoardView = (function () {
     var vFovRad = THREE.MathUtils.degToRad(camera.fov);
     var hFovRad = 2 * Math.atan(Math.tan(vFovRad * 0.5) * aspect);
 
-    if (session.gameState === STATE.GAMEOVER && session.themeMode === "ink") {
+    if (session.gameState === STATE.GAMEOVER) {
       const viewport = gameViewport.getBoundingClientRect();
       const area = resultWindow?.getBoundingClientRect();
       const width = area?.width || viewportWidth;
-      const height = area?.height || viewportHeight * .46;
+      const height = area?.height || Math.max(1, viewportHeight - 64);
       const centerX = area?.width ? area.left - viewport.left + width * .5 : viewportWidth * .5;
       const centerY = area?.height ? area.top - viewport.top + height * .5 : height * .5;
       camera.setViewOffset(viewportWidth, viewportHeight, viewportWidth * .5 - centerX,
         viewportHeight * .5 - centerY, viewportWidth, viewportHeight);
-      const resultSpan = session.boardSize + 1.55;
+      const resultSpan = session.boardSize + 1.45;
       const rDistH = (resultSpan * .56) / (Math.tan(hFovRad * .5) * width / viewportWidth);
       const rDistV = (resultSpan * .56) / (Math.tan(vFovRad * .5) * height / viewportHeight);
       camTargetPos.set(0, Math.max(rDistH, rDistV), .01);

@@ -53,7 +53,7 @@ const CafeTheme = (function () {
       }
     }
     document.getElementById("emblemCanvas").hidden = isDrink();
-    for (const id of ["cafeEmblemCanvas","cafeCurrentBlend","cafeTasting","cafeShowBoardBtn"])
+    for (const id of ["cafeEmblemCanvas","cafeCurrentBlend","cafeTasting"])
       document.getElementById(id).hidden = !isDrink();
   }
 

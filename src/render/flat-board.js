@@ -93,9 +93,9 @@ const FlatBoard = (() => {
   }
 
   function placement(rect) {
-    if (session.gameState === STATE.GAMEOVER && session.themeMode === "ink") {
+    if (session.gameState === STATE.GAMEOVER) {
       const area = resultWindow?.getBoundingClientRect();
-      if (!area?.width || !area.height) return fit(rect.width, rect.height * .46, true);
+      if (!area?.width || !area.height) return fit(rect.width, Math.max(1, rect.height - 64), true);
       const layout = fit(area.width, area.height, true);
       layout.x += area.left - rect.left;
       layout.y += area.top - rect.top;

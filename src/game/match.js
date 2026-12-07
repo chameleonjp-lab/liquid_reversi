@@ -33,7 +33,7 @@ const Match = (function () {
   function resetGame(onlineBoard) {
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
-    if (CafeTheme.isDrink()) Results.closeBoardReview();
+    Results.closeBoardReview();
     session.gameSessionId++;
     clearPendingTimers();
     BoardView.clearDrop();
@@ -85,7 +85,7 @@ const Match = (function () {
     if (session.gameMode === "online") OnlineRoom.reset();
     LiquidAudio.stopResultAudio();
     ResultsShare.clear();
-    if (CafeTheme.isDrink()) Results.closeBoardReview();
+    Results.closeBoardReview();
     session.gameSessionId++;
     clearPendingTimers();
     BoardView.clearDrop();

@@ -10,9 +10,10 @@ GAME = "https://chameleonjp-lab.github.io/liquid_reversi/"
 TAG = "https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"
 
 
-def check(browser, cafe=False):
+def check(browser, theme="ink"):
+    cafe = theme != "ink"
     requests = []
-    response = "filled" if cafe else "delayed"
+    response = "delayed"
     with browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True) as context:
         def serve(route):
             url = route.request.url
@@ -66,7 +67,7 @@ def check(browser, cafe=False):
         # Opening or sharing the wrapper directly must not run the provider's code.
         page.goto(GAME + "assets/result-sponsor.html")
         assert not requests
-        page.goto(GAME + ("?theme=cafe" if cafe else ""))
+        page.goto(GAME + "?theme=" + theme)
         page.locator('[data-mode="pvp"]').tap()
         page.locator("#startGameBtn").tap()
         page.locator("#pauseBtn").tap()
@@ -74,32 +75,39 @@ def check(browser, cafe=False):
         page.locator("#retireBtn").tap()
         slot = page.locator("#resultSponsor")
         frame = page.frame_locator("#resultSponsor iframe")
-        creative = frame.get_by_text("Test creative") if cafe else frame.locator("img[aria-label='Test creative']")
+        creative = frame.locator("img[aria-label='Test creative']")
         board = page.locator("#resultBoardWindow")
         panel = page.locator("#resultModal .modal-box")
         home = page.locator("#resultHomeBtn")
         share = page.locator("#resultShareBtn")
         expect(home).to_be_in_viewport(ratio=1)
         expect(share).to_be_in_viewport(ratio=1)
-        board_before = board.bounding_box() if not cafe else None
-        if not cafe:
-            expect(creative).to_be_attached()
-            expect(slot).to_have_attribute("data-pending", "true")
-            assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
-            assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
-            creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
+        board_before = board.bounding_box()
+        card_before = panel.bounding_box()
+        assert board_before["height"] >= 315, board_before
+        assert card_before["height"] <= 270, card_before
+        review = page.locator("#cafeShowBoardBtn")
+        expect(review).to_be_in_viewport(ratio=1)
+        if cafe:
+            assert 46 <= page.locator("#cafeResultCup").bounding_box()["width"] <= 72
+        expect(creative).to_be_attached()
+        expect(slot).to_have_attribute("data-pending", "true")
+        assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
+        assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
+        creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
         page.wait_for_function("creativeReady", timeout=5000)
         expect(creative).to_be_visible()
         expect(slot).not_to_have_attribute("data-pending", "true")
         assert slot.evaluate("""ad => {
-          const buttons = document.querySelector('#resultShareBtn').parentElement;
-          return Boolean(buttons.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING)
-            && ad.getBoundingClientRect().top >= buttons.getBoundingClientRect().bottom;
+          const buttons = ['resultShareBtn','resultHomeBtn','cafeShowBoardBtn','playAgainBtn']
+            .map(id => document.getElementById(id));
+          return buttons.every(button =>
+            Boolean(button.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING)
+            && ad.getBoundingClientRect().top - button.getBoundingClientRect().bottom >= 16);
         }""")
-        if not cafe:
-            assert board.bounding_box() == board_before
-            assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
-            expect(home).to_be_in_viewport(ratio=1)
+        assert board.bounding_box() == board_before
+        assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
+        expect(home).to_be_in_viewport(ratio=1)
         slot.scroll_into_view_if_needed()
         expect(creative).to_be_in_viewport(ratio=0.95)
         panel.evaluate("e => e.scrollTop = 0")
@@ -111,19 +119,24 @@ def check(browser, cafe=False):
         page.set_viewport_size({"width": 320, "height": 568})
         expect(creative).to_be_visible()
         assert slot.evaluate("element => element.scrollWidth <= element.clientWidth")
-        page.set_viewport_size({"width": 874, "height": 402})
+        page.set_viewport_size({"width": 700, "height": 402})
         expect(creative).to_be_visible()
-        if not cafe:
-            board_box, card_box = board.bounding_box(), panel.bounding_box()
-            assert board_box["x"] + board_box["width"] <= card_box["x"]
-            expect(home).to_be_in_viewport(ratio=1)
-        if cafe:
-            page.locator("#cafeShowBoardBtn").tap()
-            expect(slot.locator("iframe")).to_have_count(0)
-            page.locator("#cafeReopenResultBtn").tap()
-            expect(slot).to_be_hidden()
-        else:
-            expect(page.locator("#resultHomeBtn")).to_be_in_viewport(ratio=1)
+        board_box, card_box = board.bounding_box(), panel.bounding_box()
+        assert board_box["width"] >= 350, board_box
+        assert board_box["x"] + board_box["width"] <= card_box["x"]
+        expect(home).to_be_in_viewport(ratio=1)
+        def current_result():
+            return [page.locator(selector).text_content() for selector in ("#resultTitle", "#resultBlackVal", "#resultWhiteVal")]
+        before_review = current_result()
+        review.tap()
+        expect(page.locator("#cafeReopenResultBtn")).to_be_in_viewport(ratio=1)
+        expect(slot).to_be_hidden()
+        expect(slot.locator("iframe")).to_have_count(1)
+        page.locator("#cafeReopenResultBtn").tap()
+        expect(creative).to_be_visible()
+        expect(review).to_be_focused()
+        assert current_result() == before_review
+        assert len(requests) == 1, "Reviewing the same result must not request another ad"
         page.locator("#playAgainBtn").tap()
         expect(slot.locator("iframe")).to_have_count(0)
         response = "blocked"
@@ -160,5 +173,6 @@ if __name__ == "__main__":
             options = {"executable_path": os.getenv("CHROMIUM_PATH"), "args": ["--no-sandbox"]} if engine == pw.chromium else {}
             with engine.launch(**options) as browser:
                 check(browser)
-                check(browser, cafe=True)
+                check(browser, theme="cafe")
+                check(browser, theme="matcha")
                 print(engine.name, "result ads, blocked ads, replay, home and sharing passed", flush=True)

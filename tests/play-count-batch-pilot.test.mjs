@@ -34,7 +34,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   const context = vm.createContext({
     window, document:{visibilityState:"visible",getElementById:()=>element,addEventListener:(k,cb)=>documentListeners[k]=cb},
     STATE:state, LiquidAudio:{ensureAudio(){},stopResultAudio(){}}, HomeFluid:{setVisible(){},resizeHomeFluid(){}},
-    ErrorNotice:{showError(){}}, ResultsShare:{clear(){}},
+    ErrorNotice:{showError(){}}, Results:{closeBoardReview(){}}, ResultsShare:{clear(){}},
     BoardRules:{initBoardBuffer(){}},
     GameUI:{updateHud(){},updateCanvasInteractivity(){},refreshHomeSelections(){}},
     BoardView:{ready:true,init(){return this.ready;},rebuildBoardMeshes(){},clearDrop(){},resetRipples(){},
