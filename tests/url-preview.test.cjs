@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -6,11 +7,17 @@ const test = require('node:test');
 test('URL preview points to the shipped JPEG without private metadata', () => {
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1];
+  assert.ok(head, 'the preview must be in the initial HTML head');
+  const tags = [...head.matchAll(/<meta\b[^>]*>/gi)].map(([markup]) => Object.fromEntries(
+    [...markup.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+      .map(([, key, double, single, bare]) => [key.toLowerCase(), double ?? single ?? bare]),
+  ));
   const tag = key => {
-    const results = [...html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"\s*\/?\s*>/g)]
-      .filter(match => match[1] === key);
+    const results = tags.filter(attrs => attrs.name === key || attrs.property === key);
     assert.equal(results.length, 1, key);
-    return results[0][2];
+    assert.ok(results[0].content, key + ' must have content');
+    return results[0].content;
   };
   const preview = new URL(tag('og:image'));
   assert.equal(preview.href, tag('twitter:image'));
@@ -51,4 +58,7 @@ test('URL preview points to the shipped JPEG without private metadata', () => {
   }
   assert.ok(finished && scans > 0, 'complete JPEG image');
   assert.deepEqual(size, ['og:image:width', 'og:image:height'].map(key => Number(tag(key))));
+  // Update the digest deliberately when replacing the approved image.
+  assert.equal(createHash('sha256').update(jpeg).digest('hex'),
+    '8169e2801917584e755969953d6b7029fab3066259cda70d23572123180f9b04', 'approved preview bytes');
 });
