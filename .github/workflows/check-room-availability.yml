@@ -1,0 +1,48 @@
+name: Check production room creation
+on:
+  push:
+    branches: [checks/room-availability-30]
+permissions:
+  contents: read
+jobs:
+  private-room:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Install WebSocket test client
+        run: python -m pip install websocket-client==1.8.0
+      - name: Open one new room and verify both seats
+        shell: python
+        run: |
+          import json
+          import secrets
+          from contextlib import ExitStack
+          from datetime import datetime, timezone
+          import websocket
+
+          def connect(path):
+              return websocket.create_connection("wss://liquid-reversi-online.chameleonjp-lab.workers.dev" + path,
+                  subprotocols=["liquid-v1", "seat-" + secrets.token_hex(16)],
+                  origin="https://chameleonjp-lab.github.io", timeout=8)
+
+          def read(sock):
+              frame = json.loads(sock.recv())
+              if frame.get("type") == "daily-limit":
+                  reset = datetime.fromtimestamp(frame["resetAt"] / 1000, timezone.utc).isoformat()
+                  raise SystemExit("New room rejected by production daily write quota until " + reset)
+              return frame
+
+          with ExitStack() as cleanup:
+              host = connect("/create?size=6&color=1&rules=1")
+              cleanup.callback(host.close)
+              room = read(host)
+              assert room["phase"] == "waiting"
+              guest = connect("/join/" + room["code"] + "?rules=1")
+              cleanup.callback(guest.close)
+              assert read(guest)["phase"] == read(host)["phase"] == "playing"
+              host.send(json.dumps({"type":"move","index":0,"r":0,"c":0}))
+              first, second = read(host)["board"], read(guest)["board"]
+              assert first == second and first["moveIndex"] == 1
+              guest.send(json.dumps({"type":"resign"}))
+              assert read(host)["phase"] == read(guest)["phase"] == "finished"
+              print("A fresh room accepted both seats, synchronized a move and reported the result.")
