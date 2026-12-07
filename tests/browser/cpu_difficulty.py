@@ -9,7 +9,7 @@ def check(browser):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(HOME)
-        for key, value in {"size": "6", "mode": "cpu", "diff": "2", "rule": "standard", "color": "1"}.items():
+        for key, value in {"size": "6", "mode": "cpu", "diff": "3", "rule": "standard", "color": "1"}.items():
             active = "liquid-ink-black-active" if key == "color" else "liquid-pill-active"
             expect(page.locator(f".{active}[data-{key}]")).to_have_count(1)
             expect(page.locator(f".{active}[data-{key}]")).to_have_attribute(f"data-{key}", value)
@@ -17,7 +17,7 @@ def check(browser):
         page.locator("#startGameBtn").tap()
         wait_board(page, 0)
         assert page.evaluate("""[session.boardSize, session.gameMode, session.cpuDifficulty,
-            session.ruleMode, session.humanColor, session.currentTurn]""") == [6, "cpu", 2, "standard", 1, 1]
+            session.ruleMode, session.humanColor, session.currentTurn]""") == [6, "cpu", 3, "standard", 1, 1]
         page.locator("#viewToggleBtn").tap()
         wait_top_view(page)
         with page.expect_worker():
@@ -50,6 +50,11 @@ def check(browser):
                         rows.every(row => !/undefined|\\{\\w+\\}/.test(row)) &&
                         box.scrollWidth <= box.clientWidth + 1;
                 }""", code), (code, size)
+                if code == "en":
+                    expect(page.locator("#diffLabel4")).to_have_text("Devil")
+                    rules = page.locator("#rulesModal li")
+                    expect(rules.nth(1)).to_contain_text("Devil")
+                    expect(rules.nth(2)).to_contain_text("Devil")
                 close = page.locator("#closeRulesBtn")
                 close.scroll_into_view_if_needed()
                 expect(close).to_be_in_viewport(ratio=0.99)
@@ -57,6 +62,8 @@ def check(browser):
                 expect(page.locator("#rulesModal")).to_be_hidden()
         for theme in ["ink", "cafe"]:
             page.goto(HOME.rstrip("/") + "/?theme=" + theme)
+            expect(page.locator('.liquid-pill-active[data-diff]')).to_have_attribute("data-diff", "3")
+            assert page.evaluate("session.cpuDifficulty") == 3
             page.locator('[data-diff="4"]').tap()
             page.locator('[data-rule="fair"]').tap()
             page.locator('[data-color="0"]').tap()

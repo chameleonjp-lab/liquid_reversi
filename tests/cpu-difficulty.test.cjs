@@ -62,7 +62,7 @@ for (const ruleMode of ["standard", "fair"]) {
     }
   });
 
-  test(ruleMode + " Demon retakes a weak corner from the adjoining edge", () => {
+  test(ruleMode + " Devil retakes a weak corner from the adjoining edge", () => {
     const seed = ruleMode === "standard" ? 52 : 6;
     const {board, turn} = position(6, ruleMode, 9, seed);
     assert.equal(turn, 0);

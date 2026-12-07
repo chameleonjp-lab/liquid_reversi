@@ -14,11 +14,30 @@ def seconds(page):
 
 def exercise(a, b, size, limit, landscape=False, ready=None):
     host, guest = home(a), home(b)
+    # The 10x10 case checks the clock in low graphics; 6x6 and 8x8 still
+    # exercise both browsers with the original high-graphics path.
+    if size == 10:
+        for p in (host, guest):
+            p.evaluate("localStorage.setItem('liquid_reversi_low_graphics', '1')")
+            p.reload()
+            assert p.evaluate("session.lowGraphics")
+            p.locator('[data-mode="online"]').click()
     if landscape:
         host.set_viewport_size({"width":874,"height":402})
     for p in (host, guest):
         p.evaluate("""() => {
           window.alertSeconds = [];
+          window.criticalFrameHistory = [];
+          const frame = document.getElementById("turnWarningFrame");
+          const clock = document.getElementById("onlineTurnClock");
+          const value = document.getElementById("turnClockValue");
+          new MutationObserver(() => {
+            if (frame.hidden || !frame.getClientRects().length) return;
+            const [m, s] = value.textContent.split(":").map(Number);
+            criticalFrameHistory.push({seconds: m * 60 + s,
+              critical: clock.classList.contains("critical"),
+              pointerEvents: getComputedStyle(frame).pointerEvents});
+          }).observe(frame, {attributes: true, attributeFilter: ["hidden"]});
           const alert = LiquidAudio.playTurnAlert;
           LiquidAudio.playTurnAlert = () => {
             alertSeconds.push(Number(document.querySelector('#turnClockValue').textContent.split(':')[1]));
@@ -52,10 +71,10 @@ def exercise(a, b, size, limit, landscape=False, ready=None):
         assert seconds(p) <= 10
         assert p.locator("#onlineTurnClock").evaluate("e=>getComputedStyle(e).animationName") == "turn-clock-pulse"
     for p in (host, guest):
-        expect(p.locator("#turnWarningFrame")).to_be_visible(timeout=7000)
-        assert 1 <= seconds(p) <= 5
-        expect(p.locator("#onlineTurnClock")).to_have_class(re.compile(r"critical"))
-        assert p.locator("#turnWarningFrame").evaluate("e => getComputedStyle(e).pointerEvents") == "none"
+        p.wait_for_function("criticalFrameHistory.length > 0", timeout=7000)
+        first = p.evaluate("criticalFrameHistory[0]")
+        assert 1 <= first["seconds"] <= 5, first
+        assert first["critical"] and first["pointerEvents"] == "none", first
     for p in [host,guest]:
         expect(p.locator("#resultModal")).to_be_visible(timeout=15000)
         expect(p.locator("#rulesModal")).to_be_hidden()

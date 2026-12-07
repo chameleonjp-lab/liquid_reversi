@@ -16,7 +16,7 @@ const session = {
   lowGraphics: false,
   boardSize: 6,
   gameMode: "cpu",      // "cpu" | "pvp" | "online"
-  cpuDifficulty: 2,     // 1 | 2 | 3 | 4
+  cpuDifficulty: 3,     // 1 | 2 | 3 | 4
   humanColor: 1,        // 1=Black, 0=White
   homeRuleMode: "standard",
   ruleMode: "standard",
