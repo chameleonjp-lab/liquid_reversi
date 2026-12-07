@@ -1,0 +1,79 @@
+[data-low-graphics] {
+  --flat-panel: #173629;
+  --flat-button: #1a3d2e;
+  --flat-dark: #13181d;
+  --flat-light: #f4f7f9;
+}
+[data-low-graphics][data-theme="cafe"] {
+  --flat-panel: #342419;
+  --flat-button: #483021;
+  --flat-dark: #381b0e;
+  --flat-light: #fff1d7;
+}
+
+[data-low-graphics] #homeFluidCanvas {
+  display: none !important;
+}
+[data-low-graphics]:has(#homeScreen:not(.hidden)) #canvas-container {
+  display: none;
+}
+[data-low-graphics] .home-title {
+  background: none;
+  color: var(--text-main);
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+  filter: none;
+}
+[data-low-graphics] :is(#emblemCanvas, #cafeEmblemCanvas, #cafeResultCup, .liquid-pause-svg) {
+  filter: none;
+}
+
+[data-low-graphics] :is(.game-btn, .hud-card, .rem-badge, .ratio-bar, .ratio-fill-black, .ink-dot,
+  .score-box, #resultWaitBanner, .wait-liquid-dots span, #resultModal .modal-box) {
+  animation: none;
+  box-shadow: none !important;
+}
+[data-low-graphics] :is(.game-btn, .hud-card, .modal-backdrop, #resultModal .modal-box,
+  #resultWaitBanner, .online-daily-limit-dialog) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-low-graphics] :is(.game-btn, .hud-card, .rem-badge, .score-box)::before,
+[data-low-graphics] .ratio-bar::after {
+  content: none;
+}
+[data-low-graphics] .btn-liquid-ripple {
+  display: none;
+}
+
+[data-low-graphics] :is(.game-btn:not(.danger), #onlineSection, .rem-badge,
+  .room-id-input, .random-id-box, #resultWaitBanner) {
+  background: var(--flat-button);
+}
+[data-low-graphics] :is(.hud-card, .modal-box, #resultModal .modal-box) {
+  background: var(--flat-panel);
+}
+[data-low-graphics] :is(.liquid-pill-active, .start-btn, .wait-liquid-dots span) {
+  background: var(--emerald-bright) !important;
+}
+[data-low-graphics] :is(.liquid-ink-black-active, .ratio-fill-black, .ink-dot.black, .score-box.black) {
+  background: var(--flat-dark) !important;
+}
+[data-low-graphics] :is(.liquid-ink-white-active, .ratio-bar, .ink-dot.white, .score-box.white) {
+  background: var(--flat-light) !important;
+}
+[data-low-graphics] :is(.ratio-fill-black, #gameHud) {
+  transition: none;
+}
+[data-low-graphics] .liquid-pause-svg rect {
+  fill: currentColor;
+}
+[data-low-graphics] #resultModal {
+  background: none;
+}
+[data-low-graphics][data-theme="cafe"] #resultModal {
+  background: var(--bg-dark);
+}
+[data-low-graphics][data-theme="cafe"] #resultModal .score-box {
+  background: transparent !important;
+}

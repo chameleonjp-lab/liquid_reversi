@@ -13,6 +13,39 @@
   pointer-events: none;
 }
 
+.home-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: max(8px, env(safe-area-inset-top) + 4px)
+    max(14px, env(safe-area-inset-right) + 12px) 4px
+    max(14px, env(safe-area-inset-left) + 12px);
+}
+.home-top-actions {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
+.home-top-actions > .game-btn {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.home-top-actions > a {
+  text-decoration: none;
+}
+
 #homeFluidCanvas {
   position: fixed;
   inset: 0;
@@ -33,15 +66,6 @@
   -webkit-overflow-scrolling: touch;
   padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   padding-bottom: max(8px, env(safe-area-inset-bottom));
-}
-
-@media (orientation: portrait) and (max-height: 740px) {
-  #homeScreen > #langBtn {
-    z-index: 1;
-  }
-  .home-scroll {
-    margin-top: -24px;
-  }
 }
 
 .home-controls {

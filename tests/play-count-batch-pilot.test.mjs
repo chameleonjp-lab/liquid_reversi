@@ -37,7 +37,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
     ErrorNotice:{showError(){}}, ResultsShare:{clear(){}},
     BoardRules:{initBoardBuffer(){}},
     GameUI:{updateHud(){},updateCanvasInteractivity(){},refreshHomeSelections(){}},
-    BoardView:{threeReady:true,initThreeScene(){return false;},rebuildBoardMeshes(){},clearDrop(){},resetRipples(){},
+    BoardView:{ready:true,init(){return this.ready;},rebuildBoardMeshes(){},clearDrop(){},resetRipples(){},
       syncDataTexture(){},updateCameraTarget(){},updateCellLabels(){}},
     session:{gameMode:"cpu",cpuTimerId:null,gameSessionId:0,boardSize:6,homeRuleMode:"standard",humanColor:1,
       board:new Int8Array(36),displayBoard:new Int8Array(36),prevBoard:new Int8Array(36),cellAge:new Float32Array(36),
@@ -157,10 +157,10 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   const matchSource=await readFile(new URL("../src/game/match.js",import.meta.url),"utf8");
   const a=tab({active:true,online:false}); const c=a.context;
   vm.runInContext(matchSource + "\nglobalThis.match=Match;",c);
-  c.BoardView.threeReady=false;
+  c.BoardView.ready=false;
   c.match.startGame();await drain();
   assert.equal(a.durable.size,0,"failed renderer init never counts");
-  c.BoardView.threeReady=true;
+  c.BoardView.ready=true;
   c.match.startGame();await drain();
   assert.equal(a.durable.size,1,"CPU actual startup once");
   c.match.returnToHome();await drain();

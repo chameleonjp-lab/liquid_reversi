@@ -135,6 +135,7 @@ const Language = (function () {
       lBtns[j].classList.toggle("liquid-pill-active", lBtns[j].getAttribute("data-lang") === currentLang);
     }
 
+    GameUI.updateGraphicsLabel();
     GameUI.refreshHomeSelections();
     OnlineRoom.refreshRuleLabels();
     OnlineRoom.refreshDailyLimitNotice();

@@ -24,8 +24,11 @@
 }
 
 @media (min-width: 860px) {
-  #langBtn {
-    margin-left: max(22px, env(safe-area-inset-left) + 12px);
+  .home-header {
+    padding-inline: max(22px, env(safe-area-inset-left) + 12px)
+      max(22px, env(safe-area-inset-right) + 12px);
+  }
+  #langBtn, .home-top-actions > .game-btn {
     padding: 9px 16px;
     font-size: 14px;
   }
@@ -113,6 +116,18 @@
   }
   .home-links {
     gap: 6px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 740px) {
+  .home-controls .sec-label {
+    margin: 4px 0 3px;
+  }
+  .home-controls .home-sub {
+    margin-bottom: 4px;
+  }
+  .home-controls .start-btn {
+    margin-top: 10px;
   }
 }
 

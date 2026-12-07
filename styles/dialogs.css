@@ -294,7 +294,6 @@
 #langBtn {
   flex: none;
   align-self: flex-start;
-  margin: max(8px, env(safe-area-inset-top) + 4px) 0 4px max(14px, env(safe-area-inset-left) + 12px);
   min-height: 44px;
   padding: 8px 13px;
   font-size: 13px;

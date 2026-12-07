@@ -1,6 +1,43 @@
 "use strict";
 
 (function () {
+  const graphicsKey = "liquid_reversi_low_graphics";
+  const graphicsButton = document.getElementById("homeGraphicsBtn");
+  let homeFluidReady = false;
+
+  function savedLowGraphics() {
+    try {
+      return localStorage.getItem(graphicsKey) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function applyGraphics(low) {
+    session.lowGraphics = low;
+    document.documentElement.toggleAttribute("data-low-graphics", low);
+    GameUI.updateGraphicsLabel();
+    if (low) {
+      BoardView.stopAnimation();
+      FlatBoard.drawHome();
+      return;
+    }
+
+    try {
+      if (!homeFluidReady) {
+        HomeFluid.initHomeFluid();
+        homeFluidReady = true;
+      }
+      HomeFluid.resizeHomeFluid();
+    } catch (error) {
+      console.error("[LiquidOthello] Home fluid init failed:", error);
+    }
+
+    BoardView.init();
+    BoardView.syncDataTexture();
+    BoardView.startAnimation();
+  }
+
   function init() {
     BoardRules.initBoardBuffer(session.board, session.boardSize);
     session.displayBoard.set(session.board);
@@ -15,25 +52,22 @@
     CafeTheme.bindLabels();
     GameUI.refreshHomeSelections();
     Controls.bindEvents();
+    BoardView.bind();
     Results.bindCafeReview();
     GameUI.updateHud();
     GameUI.updateCanvasInteractivity();
 
-    try {
-      HomeFluid.initHomeFluid();
-    } catch (fluidErr) {
-      console.error("[LiquidOthello] Home fluid init failed:", fluidErr);
-    }
-
-    try {
-      BoardView.initThreeScene();
-      BoardView.syncDataTexture();
-    } catch (threeErr) {
-      console.error("[LiquidOthello] Three.js init error:", threeErr);
-    }
+    applyGraphics(savedLowGraphics());
+    graphicsButton.addEventListener("click", () => {
+      if (session.gameState !== STATE.HOME) return;
+      const low = !session.lowGraphics;
+      applyGraphics(low);
+      try {
+        localStorage.setItem(graphicsKey, low ? "1" : "0");
+      } catch {}
+    });
 
     OnlineRoom.restore();
-    requestAnimationFrame(BoardView.animate);
   }
 
   if (document.readyState === "loading") {

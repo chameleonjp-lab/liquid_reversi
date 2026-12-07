@@ -16,14 +16,7 @@ const Match = (function () {
 
   function startGame(onlineBoard) {
     LiquidAudio.ensureAudio();
-    if (!BoardView.threeReady) {
-      try {
-        if (!BoardView.initThreeScene()) return;
-      } catch (err) {
-        ErrorNotice.showError("3D描画の初期化に失敗しました: " + (err && err.message ? err.message : err));
-        return;
-      }
-    }
+    if (!BoardView.init()) return;
     session.gameSessionId++;
     clearPendingTimers();
     HomeFluid.setVisible(false);
