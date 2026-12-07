@@ -65,6 +65,7 @@ jobs:
           python tests/browser/low_graphics.py
           python tests/browser/cafe_theme.py
           python tests/browser/result_share.py
+          python tests/browser/result_sponsor.py
           python tests/browser/room_edges.py
           python tests/browser/transports.py direct game
           python tests/browser/transports.py relay game
