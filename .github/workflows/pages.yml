@@ -39,7 +39,7 @@ jobs:
     container:
       # Keep the driver and browsers on the same version and avoid apt
       # installation consuming the timeout before the full suite starts.
-      image: mcr.microsoft.com/playwright:v1.62.0-noble
+      image: mcr.microsoft.com/playwright/python:v1.62.0-noble
       options: --ipc=host
     # The disconnect and turn-clock tests wait for the real deadlines.
     timeout-minutes: 30
@@ -47,14 +47,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Install test browsers and local Worker runtime
         run: |
+          # The image's own Python is built against its OpenSSL, unlike a runner toolcache build.
+          python -c 'import ssl; print(ssl.OPENSSL_VERSION)'
           python -m pip install playwright==1.62.0
           python - <<'PY'
           from pathlib import Path
