@@ -1,4 +1,6 @@
 """Play through invite, reply in a second tab, moves and results over native WebRTC."""
+import base64
+import json
 import os
 import re
 from playwright.sync_api import sync_playwright, expect
@@ -79,7 +81,6 @@ def run(pw):
             page.wait_for_function("n=>session.canonicalMoveLog.length===n", arg=index + 1)
         assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
     expect(host.locator("#onlineTurnClock")).to_have_class(re.compile("urgent"), timeout=14_000)
-    expect(host.locator("#turnWarningFrame")).to_be_visible(timeout=6500)
     contexts[1].set_offline(True)
     for page in (guest, host):
         expect(page.locator("#reconnectPanel")).to_be_visible(timeout=6500)
@@ -91,6 +92,7 @@ def run(pw):
     for page in (host, guest):
         expect(page.locator("#reconnectPanel")).to_be_hidden(timeout=5000)
     assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
+    expect(host.locator("#turnWarningFrame")).to_be_visible(timeout=6500)
     guest.locator("#pauseBtn").click()
     guest.locator("#retireBtn").click()
     for page in (host, guest):
@@ -100,6 +102,69 @@ def run(pw):
     assert host.locator("#resultTitle").inner_text() == guest.locator("#resultTitle").inner_text()
     assert host.evaluate("starts.length") == 1
     assert not [r for r in requests[before_join:] if not r.startswith(HOME) or "/rooms" in r]
+    assert not errors, errors
+    # Reuse the actual link data only in memory. Never print link contents.
+    def edited(url, **changes):
+        base, raw = url.split("#friend=")
+        data = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        encoded = base64.urlsafe_b64encode(json.dumps({**data, **changes}).encode()).decode().rstrip("=")
+        return base + "#friend=" + encoded
+
+    foreign = contexts[1].new_page()
+    foreign.clock.install()
+    foreign.goto(answer)
+    foreign.clock.fast_forward(13_000)
+    expect(foreign.locator("#friendStatus")).to_contain_text("招待を作った端末")
+    foreign.goto(edited(offer, exp=1))
+    expect(foreign.locator("#friendStatus")).to_contain_text("この招待は使えません")
+    foreign.goto(HOME + "/#friend=broken")
+    expect(foreign.locator("#friendStatus")).to_contain_text("リンクを読み込めませんでした")
+    foreign.close()
+
+    host.locator("#resultHomeBtn").click()
+    host.locator('[data-size="6"]').click()
+    host.locator("#friendRule").select_option("standard")
+    host.locator("#friendColor").select_option("1")
+    host.locator("#friendCreate").click()
+    second_offer = shared(host)
+    guest.locator("#resultHomeBtn").click()
+    guest.goto(second_offer)
+    second_answer = shared(guest)
+    host.locator("#friendClose").click()
+    tab.goto(second_answer)
+    expect(tab.locator("#friendStatus")).to_contain_text("この招待は使えません")
+    assert host.evaluate("starts.length") == 1
+
+    host.locator("#friendCreate").click()
+    guest.locator("#friendClose").click()
+    guest.goto(shared(host))
+    third_answer = shared(guest)
+    # Hash navigation into the original tab exercises the same-tab answer path.
+    host.evaluate("url => { location.hash = new URL(url).hash; }", third_answer)
+    for page in (host, guest):
+        expect(page.locator("#gameHud")).to_be_visible(timeout=32_000)
+    for n in range(32):
+        active = (host, guest)[n % 2]
+        active.wait_for_function("session.friendMatch.canMove()")
+        if n == 0:
+            target = active.evaluate("""() => {
+              const b = document.querySelector('#boardArea').getBoundingClientRect();
+              for (let y=b.top+4; y<b.bottom; y+=6) for (let x=b.left+4; x<b.right; x+=6)
+                if (FlatBoard.cellAtPointer({clientX:x, clientY:y}) === 0) return [x,y];
+            }""")
+            active.mouse.click(*target)
+        else:
+            active.evaluate("""() => {
+              const i=session.board.indexOf(-1); session.friendMatch.move(Math.floor(i/6),i%6);
+            }""")
+        for page in (host,guest):
+            page.wait_for_function("n=>session.canonicalMoveLog.length===n", arg=n + 1)
+    for page in (host, guest):
+        expect(page.locator("#resultModal")).to_be_visible()
+        assert page.evaluate("session.friendMatch.finishReason") == "board"
+    assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
+    assert host.locator("#resultTitle").inner_text() == guest.locator("#resultTitle").inner_text()
+    assert host.evaluate("starts.length") == 2 and guest.evaluate("starts.length") == 0
     assert not errors, errors
     webkit.close()
     browser.close()

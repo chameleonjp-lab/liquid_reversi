@@ -15,10 +15,13 @@ const FriendSignal = (() => {
     const candidates = sdp.match(/^a=candidate:.+/gm) || [];
     return media.length === 1 && /^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel\s*$/i.test(media[0]) &&
       /^a=fingerprint:sha-256 ([0-9A-F]{2}:){31}[0-9A-F]{2}\s*$/im.test(sdp) &&
-      candidates.length > 0 && candidates.length <= 64 && candidates.every(c => / typ host(?:\s|$)/.test(c));
+      candidates.length > 0 && candidates.length <= 64 && candidates.every(c => {
+        const fields = c.trim().split(/\s+/);
+        return fields[6] === "typ" && fields[7] === "host";
+      });
   }
   function validate(data) {
-    if (!data || data.v !== 1 || !["offer", "answer"].includes(data.type) || !uuid.test(data.id) ||
+    if (!data || data.v !== 1 || !["offer", "answer"].includes(data.type) || (typeof data.id !== "string" || !uuid.test(data.id)) ||
         !Number.isSafeInteger(data.exp) || data.exp > Date.now() + lifetime + 60_000 ||
         !validSettings(data.settings) || !validDescription(data.sdp)) throw Error("friendInvalid");
     if (data.exp <= Date.now()) throw Error("friendStale");

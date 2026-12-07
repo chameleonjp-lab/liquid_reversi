@@ -174,7 +174,11 @@ const FriendRoom = (() => {
     if (!bus) { show("friendMissing"); return; }
     const r = relay = {data, token:crypto.randomUUID(), until:Date.now() + 12_000};
     function attempt() {
-      if (Date.now() >= r.until) { stopRelay(); show("friendMissing"); return; }
+      if (Date.now() >= r.data.exp) { stopRelay(); show("friendStale"); return; }
+      if (Date.now() >= r.until) {
+        if (status !== "friendMissing") show("friendMissing");
+        return;
+      }
       bus.postMessage({kind:"answer", data:r.data, token:r.token});
     }
     show("connecting");
@@ -194,6 +198,7 @@ const FriendRoom = (() => {
       return;
     }
     if (current || session.gameState !== STATE.HOME || OnlineRoom.busy) return;
+    stopRelay();
     session.gameMode = "online";
     GameUI.refreshHomeSelections();
     if (data.error || retired.has(data.id)) { show(data.error || "friendStale"); return; }

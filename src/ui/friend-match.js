@@ -8,7 +8,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   const boardOptions = {ruleMode:rule, seed:rule === "fair" ? BoardRules.fixedFairSeed(size) : 0};
   let board = BoardRules.createCanonicalState(size, boardOptions);
   let phase = "opening", reason = null, winner = null, staged = null, requested = false;
-  let wantedMove = null;
+  let wantedMove = null, outcome = null, finishSentAt = 0;
   let deadline = 0, frozen = turnTime, recoverBy = 0, lastSeen = 0, lastBeat = 0, interval;
   let recovery = 0, snapshotSent = 0, stagedAt = 0;
   const mine = host ? color : 1 - color;
@@ -51,7 +51,6 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   }
   function end(why, side) {
     if (phase === "finished") return;
-    if (host && why !== "abandoned") send({type:"end", reason:why, winner:side, hash:board.hash});
     phase = "finished";
     reason = why;
     winner = side;
@@ -60,6 +59,20 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     sync();
     session.surrenderWinner = winner;
     Results.showResultModal();
+  }
+  function offerResult(why, side) {
+    outcome = {reason:why, winner:side, hash:board.hash};
+    frozen = remaining();
+    phase = "finishing";
+    finishSentAt = now();
+    clock();
+    GameUI.updateCanvasInteractivity();
+    send({type:"outcome", ...outcome});
+  }
+  function validOutcome(m) {
+    return m.hash === board.hash && (m.reason === "board" ?
+      !board.cells.includes(-1) && m.winner === null :
+      ["clock", "resign"].includes(m.reason) && [0, 1].includes(m.winner));
   }
   function canMove() {
     return phase === "playing" && available() && !staged && !requested && remaining() > 0 &&
@@ -73,7 +86,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     return true;
   }
   function propose(r, c) {
-    if (remaining() <= 0) { end("clock", 1 - board.turn); return; }
+    if (remaining() <= 0) { offerResult("clock", 1 - board.turn); return; }
     if (staged || !stage(r, c)) return;
     frozen = remaining();
     send({type:"proposal", base:board.hash, index:board.moveIndex, r, c, hash:staged.hash});
@@ -96,7 +109,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     deadline = now() + turnTime;
     if (host) send({type:"commit", hash:board.hash});
     if (!board.cells.includes(-1)) {
-      if (host) end("board", null);
+      if (host) offerResult("board", null);
       else { sync(); OnlineClock.show(); }
     } else {
       clock();
@@ -104,8 +117,8 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     }
   }
   function pause(announce = true) {
-    if (phase !== "playing") return;
-    frozen = host && staged ? frozen : remaining();
+    if (phase !== "playing" && phase !== "finishing") return;
+    if (phase === "playing" && !(host && staged)) frozen = remaining();
     phase = "reconnecting";
     recoverBy = now() + recoveryTime;
     staged = null;
@@ -122,6 +135,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     lastSeen = now();
     clock();
     GameUI.updateCanvasInteractivity();
+    if (host && outcome) offerResult(outcome.reason, outcome.winner);
   }
   function checkBoard(other) {
     return other && other.boardSize === size && other.ruleMode === rule &&
@@ -134,7 +148,13 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   }
   function validTime(ms) { return Number.isFinite(ms) && ms >= 0 && ms <= turnTime; }
   function receive(m) {
-    if (!available() || !m || typeof m.type !== "string" || phase === "finished") return;
+    if (!available() || !m || typeof m.type !== "string") return;
+    if (phase === "finished") {
+      // A disconnect may hide the final confirmation after the peer acknowledged it.
+      if (host && outcome && reason !== "abandoned" && ["recover", "receiptResult", "beat"].includes(m.type))
+        send({type:"end", ...outcome});
+      return;
+    }
     if (phase === "reconnecting" && now() >= recoverBy) { end("abandoned", null); return; }
     lastSeen = now();
     if (phase === "opening") {
@@ -145,12 +165,30 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       else if (!host && m.type === "start") start();
       return;
     }
-    if (m.type === "end" && !host && ["clock", "resign", "board"].includes(m.reason) &&
-        m.hash === board.hash && (m.reason === "board" ? !board.cells.includes(-1) && m.winner === null :
-          [0, 1].includes(m.winner))) { end(m.reason, m.winner); return; }
+    if (m.type === "end" && !host && outcome && validOutcome(m) &&
+        m.reason === outcome.reason && m.winner === outcome.winner) {
+      end(m.reason, m.winner);
+      return;
+    }
+    if (m.type === "outcome" && !host && phase !== "reconnecting" && validOutcome(m)) {
+      outcome = {reason:m.reason, winner:m.winner, hash:m.hash};
+      frozen = remaining();
+      phase = "finishing";
+      finishSentAt = now();
+      clock();
+      GameUI.updateCanvasInteractivity();
+      send({type:"receiptResult", ...outcome});
+      return;
+    }
+    if (host && phase === "finishing" && m.type === "receiptResult" && validOutcome(m) &&
+        m.reason === outcome.reason && m.winner === outcome.winner) {
+      send({type:"end", ...outcome});
+      end(outcome.reason, outcome.winner);
+      return;
+    }
     if (m.type === "pause" && !host && m.recovery > recovery) { pause(false); return; }
     if (m.type === "recover" && host) {
-      if (phase === "playing" && m.recovery > recovery) pause(false);
+      if (phase !== "reconnecting" && m.recovery > recovery) pause(false);
       if (phase === "reconnecting") sendSnapshot();
       return;
     }
@@ -175,6 +213,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       }
       return;
     }
+    if (phase !== "playing") return;
     if (m.type === "beat") {
       if (!host && m.hash === board.hash && validTime(m.ms) && !staged) {
         deadline = now() + m.ms;
@@ -182,7 +221,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
       }
       return;
     }
-    if (m.type === "resign" && host) { end("resign", mine); return; }
+    if (m.type === "resign" && host) { offerResult("resign", mine); return; }
     if (m.type === "request" && host && board.turn !== mine && m.index === board.moveIndex && m.base === board.hash) {
       propose(m.r, m.c);
     } else if (m.type === "proposal" && !host && !staged && m.index === board.moveIndex && m.base === board.hash) {
@@ -194,9 +233,10 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   }
   function tick() {
     if (phase === "opening" || phase === "finished") return;
+    if (phase === "finishing" && (!available() || now() - finishSentAt > silenceLimit)) pause();
     if (phase === "playing" && (!available() || now() - lastSeen > silenceLimit || (staged && now() - stagedAt > silenceLimit))) pause();
     if (phase === "reconnecting" && now() >= recoverBy) { end("abandoned", null); return; }
-    if (phase === "playing" && host && !staged && remaining() <= 0) { end("clock", 1 - board.turn); return; }
+    if (phase === "playing" && host && !staged && remaining() <= 0) { offerResult("clock", 1 - board.turn); return; }
     if (!available() || now() - lastBeat < 800) return;
     lastBeat = now();
     if (phase === "reconnecting") {
@@ -221,7 +261,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     get finishReason() { return reason; },
     resign() {
       if (phase !== "playing") return;
-      if (host) end("resign", 1 - mine);
+      if (host) offerResult("resign", 1 - mine);
       else send({type:"resign"});
     }};
   return api;

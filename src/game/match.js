@@ -107,7 +107,7 @@ const Match = (function () {
     GameUI.updateCanvasInteractivity();
     BoardView.updateCellLabels();
     GameUI.refreshHomeSelections();
-    if (session.gameMode === "online" && !wasFriend) OnlineRoom.refresh();
+    if (session.gameMode === "online") OnlineRoom.refresh();
   }
 
   function scheduleCpuTurn(sessionId) {
