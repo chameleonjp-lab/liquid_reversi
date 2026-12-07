@@ -16,10 +16,47 @@ TRACE = """() => {
         if (type.includes('webgl')) graphicsTrace.gl++;
         return getContext.call(this, type, ...args);
     };
-    const fill = CanvasRenderingContext2D.prototype.fillRect;
-    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
-        if (this.canvas.parentElement?.id === 'canvas-container') graphicsTrace.boardDraws++;
-        return fill.apply(this, args);
+    const ctx = CanvasRenderingContext2D.prototype;
+    const isBoard = context => context.canvas.parentElement?.id === 'canvas-container';
+    const {arc, beginPath, fillRect, fillText, stroke} = ctx;
+    let piece;
+    ctx.fillRect = function (x, y, width, height) {
+        if (isBoard(this)) {
+            graphicsTrace.boardDraws++;
+            if (width === this.canvas.width && height === this.canvas.height) {
+                Object.assign(graphicsTrace, {pieces: [], gauges: 0, labels: [], outlines: 0});
+            } else if (piece && width < piece.radius * 1.5 && height < piece.radius) {
+                graphicsTrace.gauges++;
+            }
+        }
+        return fillRect.call(this, x, y, width, height);
+    };
+    ctx.beginPath = function () {
+        if (isBoard(this)) piece = null;
+        return beginPath.call(this);
+    };
+    ctx.arc = function (x, y, radius, ...args) {
+        if (isBoard(this) && radius > 6) {
+            piece = {x, y, radius};
+            graphicsTrace.pieces.push(piece);
+        }
+        return arc.call(this, x, y, radius, ...args);
+    };
+    ctx.stroke = function () {
+        if (isBoard(this) && piece) graphicsTrace.outlines++;
+        return stroke.call(this);
+    };
+    ctx.fillText = function (text, x, y, ...args) {
+        if (isBoard(this) && piece) {
+            const m = this.measureText(text);
+            const halfWidth = Math.min(m.width, args[0]) / 2;
+            const halfHeight = Math.max(m.actualBoundingBoxAscent, m.actualBoundingBoxDescent);
+            graphicsTrace.labels.push({
+                text, inside: Math.hypot(halfWidth + Math.abs(piece.x - x),
+                    halfHeight + Math.abs(piece.y - y)) <= piece.radius
+            });
+        }
+        return fillText.call(this, text, x, y, ...args);
     };
 }"""
 
@@ -89,7 +126,9 @@ def check(browser):
     expect(quality).to_have_text("Quality: Low")
     page.set_viewport_size({"width": 320, "height": 640})
     assert_header(page)
-    for theme, size, viewport in [("ink", 6, (402, 700)), ("cafe", 10, (852, 393))]:
+    for theme, size, viewport in [
+        ("ink", 6, (402, 700)), ("ink", 8, (375, 667)), ("cafe", 10, (852, 393)),
+    ]:
         page.set_viewport_size({"width": viewport[0], "height": viewport[1]})
         page.goto(urljoin(HOME, f"?theme={theme}"))
         expect(quality).to_have_text("Quality: Low")
@@ -99,8 +138,7 @@ def check(browser):
         page.locator("#startGameBtn").tap()
         expect(quality).to_be_hidden()
         quality.evaluate("(button) => button.click()")
-        assert page.evaluate("session.lowGraphics")
-        page.locator("#viewToggleBtn").tap()
+        assert page.evaluate("session.lowGraphics && session.isTopDownView")
         canvas = page.locator("#canvas-container canvas")
         expect(canvas).to_be_visible()
         page.wait_for_function("graphicsTrace.boardDraws > 0")
@@ -117,9 +155,21 @@ def check(browser):
         assert actual["hash"] == expected["hash"]
         scale = page.evaluate("OthellolCore.SCALE")
         assert any(0 < q < scale for q in actual["cells"])
-        before = page.evaluate("graphicsTrace.boardDraws")
-        page.locator("#pctToggleBtn").tap()
-        page.wait_for_function("count => graphicsTrace.boardDraws > count", arg=before)
+        page.wait_for_function("graphicsTrace.pieces?.length === 5")
+        layers = page.evaluate("graphicsTrace")
+        cell_width = point(page, 0, 1)[0] - point(page, 0, 0)[0]
+        assert all(abs(piece["radius"] * 2 - cell_width) < .01 for piece in layers["pieces"]), layers
+        assert layers["outlines"] == 0
+        assert layers["gauges"] > 0
+        assert len(layers["labels"]) == 5 and all(label["inside"] for label in layers["labels"]), layers
+        assert "100%" in [label["text"] for label in layers["labels"]]
+
+        for visible in (False, True):
+            before = page.evaluate("graphicsTrace.boardDraws")
+            page.locator("#pctToggleBtn").tap()
+            page.wait_for_function("count => graphicsTrace.boardDraws > count", arg=before)
+            layers = page.evaluate("graphicsTrace")
+            assert (layers["gauges"] > 0) == visible and bool(layers["labels"]) == visible
         assert_idle(page)
 
         page.locator("#pauseBtn").tap()
@@ -156,8 +206,8 @@ def check(browser):
     expect(page.locator("#homeFluidCanvas")).to_be_visible()
     page.locator('[data-mode="pvp"]').click()
     page.locator("#startGameBtn").click()
-    if not page.evaluate("session.isTopDownView"):
-        page.locator("#viewToggleBtn").click()
+    assert not page.evaluate("session.isTopDownView")
+    page.locator("#viewToggleBtn").click()
     if not page.evaluate("session.showPercentages"):
         page.locator("#pctToggleBtn").click()
     wait_top_view(page)
@@ -188,7 +238,8 @@ def check_mixed_online(browser):
         guest.locator("#joinRoomBtn").click()
         for page in (host, guest):
             expect(page.locator("#gameHud")).to_be_visible(timeout=20000)
-            page.locator("#viewToggleBtn").click()
+        assert host.evaluate("session.isTopDownView")
+        guest.locator("#viewToggleBtn").click()
         wait_top_view(guest)
 
         for move, (page, coordinates) in enumerate([(host, point(host, 0, 0)), (guest, cell(guest, 0, 1))], 1):
