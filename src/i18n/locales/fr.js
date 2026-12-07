@@ -38,7 +38,7 @@ Language.packs["fr"] = {
   "fairWhiteOrder": "Joue en premier",
   "fairFinalMove": "Dernier coup · goutte douce",
   "standardRuleHelp": "Les noirs jouent en premier avec quatre cases déjà remplies au centre. Choisissez une case vide. L’encre se mélange à parts égales avec les voisines horizontales et verticales. Si la case suivante contient aussi de l’encre, elle se teinte légèrement. Le dernier coup suit la même règle.",
-  "fairRuleHelp": "Les noirs reçoivent une case supplémentaire tirée au sort et les blancs jouent en premier. Au dernier coup, le mélange avec les voisines horizontales et verticales se limite à 25 %. La goutte n’atteint pas la deuxième case et ne déclenche pas de vague sur les lignes encadrées.",
+  "fairRuleHelp": "Les noirs reçoivent une case supplémentaire tirée au sort et les blancs jouent en premier. Au dernier coup, le mélange avec les voisines horizontales et verticales se limite à 25 %. La goutte n’atteint pas la deuxième case et ne déclenche pas de vague sur les lignes encadrées. La personne qui crée le salon choisit la règle.",
   "cpuRuleHelp": "Normal regarde un coup à l’avance et choisit parmi les quatre meilleurs. Fort joue au niveau de l’ancien Maître. Le nouveau Maître cherche à garder plus de 50 % de l’encre dans les coins et à reprendre un coin en jouant sur la case du bord juste à côté.",
   "viewRules": "Règles",
   "hudRules": "Règles",

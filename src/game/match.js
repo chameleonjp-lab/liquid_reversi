@@ -1,7 +1,13 @@
 "use strict";
 
 const Match = (function () {
+  let cpuWorker = null;
+
   function clearPendingTimers() {
+    if (cpuWorker) {
+      cpuWorker.terminate();
+      cpuWorker = null;
+    }
     if (session.cpuTimerId !== null) {
       clearTimeout(session.cpuTimerId);
       session.cpuTimerId = null;
@@ -104,14 +110,48 @@ const Match = (function () {
   }
 
   function scheduleCpuTurn(sessionId) {
-    clearPendingTimers();
+    if (session.cpuTimerId !== null || cpuWorker?.onmessage) clearPendingTimers();
     session.cpuTimerId = setTimeout(function () {
       session.cpuTimerId = null;
-      if (sessionId !== session.gameSessionId || session.gameState !== STATE.PLAYING) return;
-      if (session.gameMode !== "cpu" || session.currentTurn === session.humanColor) return;
-      var move = CpuOpponent.computeBestCpuMove(session.board, session.boardSize, session.currentTurn, session.cpuDifficulty, session.ruleMode);
-      if (move) {
-        executeMove(move.r, move.c, session.currentTurn, sessionId);
+      const player = session.currentTurn;
+      function canPlay() {
+        return sessionId === session.gameSessionId && session.gameState === STATE.PLAYING &&
+          session.gameMode === "cpu" && player !== session.humanColor && session.currentTurn === player;
+      }
+      function play(move) {
+        if (move && canPlay()) executeMove(move.r, move.c, player, sessionId);
+      }
+      function playLocally() {
+        if (canPlay()) play(CpuOpponent.computeBestCpuMove(
+          session.board, session.boardSize, player, session.cpuDifficulty, session.ruleMode));
+      }
+      if (!canPlay()) return;
+      if (session.cpuDifficulty === 1 || typeof Worker !== "function") {
+        playLocally();
+        return;
+      }
+
+      // Reuse the search buffers across turns; cancellation discards any in-flight reply.
+      try {
+        cpuWorker ??= new Worker("./src/game/cpu-worker.js?v=1");
+        const worker = cpuWorker;
+        worker.onmessage = ({data}) => {
+          if (worker !== cpuWorker) return;
+          worker.onmessage = null;
+          worker.onerror = null;
+          play(data);
+        };
+        worker.onerror = event => {
+          event.preventDefault();
+          if (worker !== cpuWorker) return;
+          clearPendingTimers();
+          playLocally();
+        };
+        worker.postMessage({board: session.board, size: session.boardSize, player,
+          difficulty: session.cpuDifficulty, ruleMode: session.ruleMode});
+      } catch {
+        clearPendingTimers();
+        playLocally();
       }
     }, 340);
   }

@@ -38,7 +38,7 @@ Language.packs["en"] = {
   "fairWhiteOrder": "Goes first",
   "fairFinalMove": "Final move · gentle drop",
   "standardRuleHelp": "Start with four center squares. Black moves first. Drop on any empty square. Ink mixes 50/50 with its orthogonal neighbors and spreads a little farther along an unbroken line of ink. The last move follows the same rules.",
-  "fairRuleHelp": "Black gets one extra square chosen at random. White takes the first turn. On the last move, adjacent squares exchange only 25% of their ink with the drop. There is no two-square spread or surge along a bracketed line.",
+  "fairRuleHelp": "Black gets one extra square chosen at random. White takes the first turn. On the last move, adjacent squares exchange only 25% of their ink with the drop. There is no two-square spread or surge along a bracketed line. Online hosts choose the rule when creating a room.",
   "cpuRuleHelp": "Normal looks one move ahead and picks from the best four. Strong plays like the former Master. The new Master fights to keep more than 50% of the ink in a corner and looks for chances to retake it from the edge square next to it.",
   "viewRules": "How to Play",
   "hudRules": "Rules",

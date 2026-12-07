@@ -38,7 +38,7 @@ Language.packs["tr"] = {
   "fairWhiteOrder": "İlk oynar",
   "fairFinalMove": "Son hamle · hafif damla",
   "standardRuleHelp": "Başlangıçta ortadaki dört kare doludur ve ilk hamleyi siyah yapar. Boş bir kare seç. Mürekkep yatay ve dikey komşularıyla yarı yarıya karışır. Aynı yöndeki ikinci karede de mürekkep varsa oraya da biraz renk ulaşır. Son hamlede de bu kural geçerlidir.",
-  "fairRuleHelp": "Siyah rastgele seçilen bir kareyi fazladan alır ve ilk hamleyi beyaz yapar. Son hamlede damla yalnızca yatay ve dikey komşularla %25 oranında karışır. İkinci kareye yayılmaz ve arada kalan sıralarda dalga oluşturmaz.",
+  "fairRuleHelp": "Siyah rastgele seçilen bir kareyi fazladan alır ve ilk hamleyi beyaz yapar. Son hamlede damla yalnızca yatay ve dikey komşularla %25 oranında karışır. İkinci kareye yayılmaz ve arada kalan sıralarda dalga oluşturmaz. Çevrimiçi kuralı odayı kuran oyuncu seçer.",
   "cpuRuleHelp": "Normal bir hamle sonrasına bakar ve en iyi dört hamleden birini seçer. Güçlü eski Usta düzeyinde oynar. Yeni Usta köşelerde kendi rengini %50’nin üzerinde tutmaya ve köşenin hemen yanındaki kenar karesine oynayarak köşeyi geri almaya çalışır.",
   "viewRules": "Kurallar",
   "hudRules": "Kurallar",

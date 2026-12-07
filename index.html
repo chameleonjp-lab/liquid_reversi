@@ -201,7 +201,7 @@
     <h2 id="rulesModalTitle" class="modal-title">リキッドリバーシのルール</h2>
     <ul id="rulesList" class="rule-list">
       <li><strong>リバーシ式ルール　</strong>中央の4マスから黒が先手で始めます。空きマスならどこにでも置けます。上下左右のインクと半分ずつ混ざり、同じ方向にインクが続けば2マス先にも少し届きます。最後の1手も同じように混ざります。</li>
-      <li><strong>勝率公平ルール　</strong>中央の4マスに加え、抽選で選んだ1マスに黒を先に置き、白から始めます。最後の1手だけは上下左右と25%ずつ混ざり、2マス先への広がりも挟んだ列への流れも起きません。</li>
+      <li><strong>勝率公平ルール　</strong>中央の4マスに加え、抽選で選んだ1マスに黒を先に置き、白から始めます。最後の1手だけは上下左右と25%ずつ混ざり、2マス先への広がりも挟んだ列への流れも起きません。オンラインではルーム作成時に選べます。</li>
       <li><strong>CPUの強さ　</strong>普通は次の1手を見て、上位4手から選ぶ入門向けです。強者は従来の最強と同じ強さです。新しい最強は、角で自分の色を50%より多く保てるか、角のすぐ隣の辺に置いて奪い返せるかまで読みます。</li>
       <li><strong>挟み方　</strong>縦・横・斜めに、相手の色が濃いマスを自分の色で挟むと、間のマスが自分の色に近づきます。</li>
       <li><strong>勝ち方　</strong>盤面が埋まったら、盤面全体のインク量が多い色の勝ちです。同じ量なら引き分けです。</li>
@@ -330,7 +330,7 @@
 <script defer src="./src/game/cafe-notes.js"></script>
 <script defer src="./src/game/cafe-theme.js"></script>
 <script defer src="./src/game/rules.js?v=4"></script>
-<script defer src="./src/game/cpu.js?v=5"></script>
+<script defer src="./src/game/cpu.js?v=6"></script>
 <script defer src="./src/i18n/language.js?v=7"></script>
 <script defer src="./src/i18n/locales/ja.js?v=9"></script>
 <script defer src="./src/i18n/locales/en.js?v=7"></script>
@@ -356,7 +356,7 @@
 <script defer src="./src/render/board.js?v=7"></script>
 <script defer src="./src/ui/hud.js?v=5"></script>
 <script defer src="./src/game/play-count.js"></script>
-<script defer src="./src/game/match.js?v=6"></script>
+<script defer src="./src/game/match.js?v=7"></script>
 <script defer src="./src/ui/results-share.js?v=4"></script>
 <script defer src="./src/ui/results.js?v=6"></script>
 <script defer src="./src/ui/peer-link.js"></script>

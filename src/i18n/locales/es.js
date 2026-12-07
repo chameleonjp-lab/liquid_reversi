@@ -38,7 +38,7 @@ Language.packs["es"] = {
   "fairWhiteOrder": "Primer turno",
   "fairFinalMove": "Última jugada · gota suave",
   "standardRuleHelp": "Se empieza con cuatro casillas centrales y juegan primero las negras. Puedes elegir cualquier casilla vacía. La tinta se mezcla a partes iguales con las vecinas horizontales y verticales. Si hay tinta en la casilla siguiente, también le llega un poco. La última jugada sigue la misma regla.",
-  "fairRuleHelp": "Las negras reciben una casilla extra al azar y las blancas juegan primero. En la última jugada, la mezcla con las vecinas horizontales y verticales es solo del 25 %. La tinta no llega a la segunda casilla ni forma una oleada en las líneas encerradas.",
+  "fairRuleHelp": "Las negras reciben una casilla extra al azar y las blancas juegan primero. En la última jugada, la mezcla con las vecinas horizontales y verticales es solo del 25 %. La tinta no llega a la segunda casilla ni forma una oleada en las líneas encerradas. La persona que crea la sala elige la regla.",
   "cpuRuleHelp": "Normal mira una jugada y elige entre las cuatro mejores. Fuerte juega al nivel del antiguo Maestro. El nuevo Maestro intenta mantener más del 50 % de la tinta de una esquina y recuperarla jugando en la casilla de borde contigua.",
   "viewRules": "Ver reglas",
   "hudRules": "Reglas",

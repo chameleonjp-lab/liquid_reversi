@@ -38,7 +38,7 @@ Language.packs["de"] = {
   "fairWhiteOrder": "Zieht zuerst",
   "fairFinalMove": "Letzter Zug · sanfter Tropfen",
   "standardRuleHelp": "Zu Beginn sind die vier mittleren Felder belegt. Schwarz zieht zuerst. Spiele auf ein beliebiges freies Feld. Die Tinte mischt sich je zur Hälfte mit den waagerechten und senkrechten Nachbarn. Ist auch das zweite Feld belegt, wird es leicht mitgefärbt. Das gilt auch beim letzten Zug.",
-  "fairRuleHelp": "Schwarz erhält ein zusätzliches, zufällig ausgewähltes Feld. Weiß macht den ersten Zug. Beim letzten Zug mischt sich der Tropfen nur zu 25 % mit den waagerechten und senkrechten Nachbarn. Er erreicht weder das zweite Feld noch löst er eine Welle entlang eingeschlossener Reihen aus.",
+  "fairRuleHelp": "Schwarz erhält ein zusätzliches, zufällig ausgewähltes Feld. Weiß macht den ersten Zug. Beim letzten Zug mischt sich der Tropfen nur zu 25 % mit den waagerechten und senkrechten Nachbarn. Er erreicht weder das zweite Feld noch löst er eine Welle entlang eingeschlossener Reihen aus. Beim Erstellen des Raums wird die Regel ausgewählt.",
   "cpuRuleHelp": "Normal schaut einen Zug voraus und wählt aus den vier besten Zügen. Stark spielt auf dem Niveau des früheren Meisters. Der neue Meister versucht, in den Ecken über 50 % seiner Farbe zu halten und eine Ecke durch einen Zug auf das direkt benachbarte Randfeld zurückzugewinnen.",
   "viewRules": "Regeln ansehen",
   "hudRules": "Regeln",

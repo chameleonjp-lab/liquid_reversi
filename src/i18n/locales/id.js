@@ -38,7 +38,7 @@ Language.packs["id"] = {
   "fairWhiteOrder": "Giliran pertama",
   "fairFinalMove": "Langkah terakhir · tetes lembut",
   "standardRuleHelp": "Permainan dimulai dengan empat petak tengah terisi. Hitam mendapat giliran pertama. Pilih petak kosong mana saja. Tinta bercampur sama rata dengan tinta di atas, bawah, kiri, dan kanan. Jika petak kedua searah juga berisi tinta, warnanya ikut berubah sedikit. Aturan ini juga berlaku untuk langkah terakhir.",
-  "fairRuleHelp": "Hitam mendapat satu petak tambahan yang dipilih secara acak, lalu putih melangkah lebih dulu. Pada langkah terakhir, tinta hanya bercampur 25% dengan tetangga di atas, bawah, kiri, dan kanan. Tinta tidak mencapai petak kedua atau membuat gelombang di barisan yang terjepit.",
+  "fairRuleHelp": "Hitam mendapat satu petak tambahan yang dipilih secara acak, lalu putih melangkah lebih dulu. Pada langkah terakhir, tinta hanya bercampur 25% dengan tetangga di atas, bawah, kiri, dan kanan. Tinta tidak mencapai petak kedua atau membuat gelombang di barisan yang terjepit. Pembuat ruang memilih aturan.",
   "cpuRuleHelp": "Normal melihat satu langkah ke depan dan memilih dari empat langkah terbaik. Kuat setara dengan Master sebelumnya. Master yang baru berusaha mempertahankan lebih dari 50% tintanya di sudut dan mencari cara merebut kembali sudut lewat petak tepi tepat di sebelahnya.",
   "viewRules": "Lihat Aturan",
   "hudRules": "Aturan",

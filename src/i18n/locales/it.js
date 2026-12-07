@@ -38,7 +38,7 @@ Language.packs["it"] = {
   "fairWhiteOrder": "Gioca per primo",
   "fairFinalMove": "Ultima mossa · goccia lieve",
   "standardRuleHelp": "Si parte dalle quattro caselle centrali e il nero gioca per primo. Scegli una casella vuota. L’inchiostro si mescola in parti uguali con quello delle caselle vicine in orizzontale e in verticale. Se anche la seconda casella contiene inchiostro, ne riceve un po’. L’ultima mossa segue la stessa regola.",
-  "fairRuleHelp": "Il nero riceve una casella aggiuntiva estratta a sorte e il bianco gioca per primo. Nell’ultima mossa la goccia si mescola solo al 25% con le vicine orizzontali e verticali. Non raggiunge la seconda casella e non crea onde lungo le file racchiuse.",
+  "fairRuleHelp": "Il nero riceve una casella aggiuntiva estratta a sorte e il bianco gioca per primo. Nell’ultima mossa la goccia si mescola solo al 25% con le vicine orizzontali e verticali. Non raggiunge la seconda casella e non crea onde lungo le file racchiuse. Chi crea la stanza sceglie la regola.",
   "cpuRuleHelp": "Normale guarda una mossa avanti e sceglie tra le quattro migliori. Forte gioca al livello del vecchio Maestro. Il nuovo Maestro cerca di mantenere oltre il 50% del proprio inchiostro negli angoli e valuta come riprenderli giocando nella casella di bordo adiacente.",
   "viewRules": "Regole",
   "hudRules": "Regole",

@@ -74,7 +74,7 @@ const CpuOpponent = (function () {
           const black = BoardRules.floatToQ(ink);
           const purity = Math.max(black, BoardRules.Q_SCALE - black);
           score += owner * (4.8 + (purity / BoardRules.Q_SCALE - 0.5) * 4.5 + 1.4);
-          const locked = buf[idx + (edgeRow && r === 0 ? N : -N)] >= 0 &&
+          const locked = buf[idx + (r === 0 ? N : -N)] >= 0 &&
                          buf[idx + (c === 0 ? 1 : -1)] >= 0;
           if (locked) score += owner * (2.6 + (purity >= 6800 ? 1.3 : 0));
           else if (owner > 0 && purity <= 6000) score -= 1.6;
@@ -127,10 +127,17 @@ const CpuOpponent = (function () {
   function selectBeam(moves, width, N, protectCorners) {
     if (moves.length <= width) return moves;
     if (!protectCorners) return moves.slice(0, width);
-    const critical = moves.filter(m => isCornerOrC(m.r, m.c, N));
-    let free = Math.max(0, width - critical.length);
+    let free = width;
+    for (const move of moves) {
+      if (isCornerOrC(move.r, move.c, N)) free--;
+    }
     // Keep score order. If more than nine critical replies exist, keep every one.
-    return moves.filter(m => isCornerOrC(m.r, m.c, N) || free-- > 0);
+    return moves.filter(move => {
+      if (isCornerOrC(move.r, move.c, N)) return true;
+      if (free <= 0) return false;
+      free--;
+      return true;
+    });
   }
 
   function terminalScore(buf, N, aiPlayer) {
@@ -152,7 +159,8 @@ const CpuOpponent = (function () {
 
   function computeBestCpuMove(buf, N, aiPlayer, difficulty, ruleMode = "standard") {
     const config = difficulty === 3 ? master : strong;
-    const deadline = difficulty === 1 ? Infinity : performance.now() + config.budget;
+    // Leave a small margin for the current board update and the return to the caller.
+    const deadline = difficulty === 1 ? Infinity : performance.now() + config.budget - 2;
     const remaining = BoardRules.computeBoardStats(buf, N).remaining;
     const exact = difficulty !== 1 && remaining <= config.exact;
     let candidates = getCandidateMoves(buf, N, exact || difficulty === 3);
