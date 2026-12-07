@@ -226,7 +226,7 @@ def check_compact_result(browser):
             expect(page.locator("#gameHud")).to_be_hidden()
             page.wait_for_function("""() => {
               const button = document.getElementById('cafeReopenResultBtn').getBoundingClientRect();
-              const area = document.getElementById('boardArea').getBoundingClientRect();
+              const area = document.getElementById('gameViewport').getBoundingClientRect();
               const corners = [-3, 3].flatMap(x => [-3, 3].map(z => boardPoint(x, z)));
               const xs = corners.map(([x]) => x);
               const ys = corners.map(([, y]) => y);

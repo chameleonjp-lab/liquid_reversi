@@ -6,13 +6,14 @@ const Results = (function () {
   const reopenButton = document.getElementById("cafeReopenResultBtn");
 
   function bindCafeReview() {
-    if (!CafeTheme.isDrink()) return;
     resultModal.setAttribute("role", "dialog");
     resultModal.setAttribute("aria-modal", "true");
-    resultModal.setAttribute("aria-labelledby", "cafeDrinkName");
+    resultModal.setAttribute("aria-labelledby", CafeTheme.isDrink() ? "cafeDrinkName" : "resultTitle");
     resultModal.querySelector(".modal-box").tabIndex = -1;
     resultModal.addEventListener("pointerdown", event => {
-      HomeFluid.addHomeRipple(event.clientX, event.clientY, 1.35);
+      if (CafeTheme.isDrink() && !event.target.closest("button, a, #resultSponsor")) {
+        HomeFluid.addHomeRipple(event.clientX, event.clientY, 1.35);
+      }
     });
     reviewButton.addEventListener("click", () => toggleBoardReview(true));
     reopenButton.addEventListener("click", () => toggleBoardReview(false));
@@ -33,15 +34,12 @@ const Results = (function () {
     resultModal.classList.add("visible");
     const panel = resultModal.querySelector?.(".modal-box");
     if (panel) panel.scrollTop = 0;
-    if (!CafeTheme.isDrink()) {
-      BoardView.updateCameraTarget(true);
-      return;
-    }
-    panel.focus({preventScroll: true});
+    BoardView.updateCameraTarget(true);
+    panel?.focus?.({preventScroll: true});
   }
 
   function toggleBoardReview(viewBoard) {
-    if (!CafeTheme.isDrink() || session.gameState !== STATE.GAMEOVER) return;
+    if (session.gameState !== STATE.GAMEOVER) return;
     reopenButton.hidden = !viewBoard;
     if (viewBoard) {
       resultModal.classList.remove("visible");
