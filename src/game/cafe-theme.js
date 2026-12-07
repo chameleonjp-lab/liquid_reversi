@@ -9,38 +9,52 @@ const CafeTheme = (function () {
     blackWins: "cafeBlackWins", whiteWins: "cafeWhiteWins",
   };
 
+  const themes = new Set(["ink", "cafe", "matcha"]);
+  const matchaLabels = {
+    blackInk:"matchaBlack", whiteInk:"matchaWhite",
+    blackShort:"matchaBlack", whiteShort:"matchaWhite",
+    blackWins:"matchaBlackWins", whiteWins:"matchaWhiteWins",
+  };
+  const isDrink = () => session.themeMode !== "ink";
+  const isMatcha = () => session.themeMode === "matcha";
+  function note(stats, lang) {
+    return (isMatcha() ? MatchaNotes : CafeNotes).at(stats, lang);
+  }
+
   function restore() {
     const requested = new URLSearchParams(location.search).get("theme");
     try {
-      session.themeMode = localStorage.getItem(storageKey) === "cafe" ? "cafe" : "ink";
+      const stored = localStorage.getItem(storageKey);
+      session.themeMode = themes.has(stored) ? stored : "ink";
     } catch {}
-    if (requested === "ink" || requested === "cafe") {
+    if (themes.has(requested)) {
       session.themeMode = requested;
       try {
         localStorage.setItem(storageKey, requested);
       } catch {}
     }
 
-    const cafe = session.themeMode === "cafe";
     document.documentElement.dataset.theme = session.themeMode;
-    const link = document.getElementById("cafeThemeLink");
-    const destination = new URL(location.href);
-    destination.searchParams.set("theme", cafe ? "ink" : "cafe");
-    link.href = destination.href;
-    if (requested !== "cafe" && requested !== "ink") {
-      link.addEventListener("click", event => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-        // Give Back an explicit theme after the destination saves its preference.
-        const current = new URL(location.href);
-        current.searchParams.set("theme", session.themeMode);
-        history.replaceState(history.state, "", current);
-      });
+    document.documentElement.toggleAttribute("data-drink-theme", isDrink());
+    for (const [id, mode] of [["cafeThemeLink","cafe"],["matchaThemeLink","matcha"]]) {
+      const link = document.getElementById(id);
+      const active = session.themeMode === mode;
+      const destination = new URL(location.href);
+      destination.searchParams.set("theme", active ? "ink" : mode);
+      link.href = destination.href;
+      if (active) link.setAttribute("aria-current", "true");
+      if (!themes.has(requested)) {
+        link.addEventListener("click", event => {
+          if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+          const current = new URL(location.href);
+          current.searchParams.set("theme", session.themeMode);
+          history.replaceState(history.state, "", current);
+        });
+      }
     }
-    document.getElementById("emblemCanvas").hidden = cafe;
-    document.getElementById("cafeEmblemCanvas").hidden = !cafe;
-    document.getElementById("cafeCurrentBlend").hidden = !cafe;
-    document.getElementById("cafeTasting").hidden = !cafe;
-    document.getElementById("cafeShowBoardBtn").hidden = !cafe;
+    document.getElementById("emblemCanvas").hidden = isDrink();
+    for (const id of ["cafeEmblemCanvas","cafeCurrentBlend","cafeTasting","cafeShowBoardBtn"])
+      document.getElementById(id).hidden = !isDrink();
   }
 
   function bindLabels() {
@@ -48,7 +62,8 @@ const CafeTheme = (function () {
     const cafe = session.themeMode === "cafe";
     const entries = {
       cafeThemeLink: cafe ? "cafeExit" : "cafeEnter",
-      cafeShowBoardBtn: "cafeShowBoard",
+      matchaThemeLink: isMatcha() ? "cafeExit" : "matchaEnter",
+      cafeShowBoardBtn: isMatcha() ? "matchaShowBoard" : "cafeShowBoard",
       cafeReopenResultBtn: "cafeViewResult"
     };
     if (cafe) {
@@ -62,6 +77,13 @@ const CafeTheme = (function () {
         resultHomeBtn: "cafeHome"
       });
     }
+    if (isMatcha()) {
+      Object.assign(entries, {
+        homeSub:"matchaSubtitle", colorBlackTitle:"matchaBlack", colorWhiteTitle:"matchaWhite",
+        onlinePickBlackLabel:"matchaBlack", onlinePickWhiteLabel:"matchaWhite",
+        playAgainBtn:"matchaAgain", resultHomeBtn:"cafeHome",
+      });
+    }
     function applyLabels() {
       for (const [id, key] of Object.entries(entries)) {
         document.getElementById(id).textContent = Language.t(key);
@@ -72,12 +94,13 @@ const CafeTheme = (function () {
   }
 
   function text(key, vars) {
-    return Language.t(session.themeMode === "cafe" ? labels[key] ?? key : key, vars);
+    const themeLabels = isMatcha() ? matchaLabels : isDrink() ? labels : {};
+    return Language.t(themeLabels[key] ?? key, vars);
   }
 
   function resultVisible() {
-    return session.themeMode === "cafe" && resultModal.classList.contains("visible");
+    return isDrink() && resultModal.classList.contains("visible");
   }
 
-  return {restore, bindLabels, text, resultVisible};
+  return {restore, bindLabels, text, resultVisible, isDrink, isMatcha, note};
 })();

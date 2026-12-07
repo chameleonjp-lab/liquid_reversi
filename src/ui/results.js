@@ -6,7 +6,7 @@ const Results = (function () {
   const reopenButton = document.getElementById("cafeReopenResultBtn");
 
   function bindCafeReview() {
-    if (session.themeMode !== "cafe") return;
+    if (!CafeTheme.isDrink()) return;
     resultModal.setAttribute("role", "dialog");
     resultModal.setAttribute("aria-modal", "true");
     resultModal.setAttribute("aria-labelledby", "cafeDrinkName");
@@ -33,7 +33,7 @@ const Results = (function () {
     resultModal.classList.add("visible");
     const panel = resultModal.querySelector?.(".modal-box");
     if (panel) panel.scrollTop = 0;
-    if (session.themeMode !== "cafe") {
+    if (!CafeTheme.isDrink()) {
       BoardView.updateCameraTarget(true);
       return;
     }
@@ -41,7 +41,7 @@ const Results = (function () {
   }
 
   function toggleBoardReview(viewBoard) {
-    if (session.themeMode !== "cafe" || session.gameState !== STATE.GAMEOVER) return;
+    if (!CafeTheme.isDrink() || session.gameState !== STATE.GAMEOVER) return;
     reopenButton.hidden = !viewBoard;
     if (viewBoard) {
       resultModal.classList.remove("visible");
@@ -94,8 +94,8 @@ const Results = (function () {
     document.getElementById("resultBlackVal").textContent = fmt.bStr + "%";
     document.getElementById("resultWhiteVal").textContent = fmt.wStr + "%";
     let tasting = null;
-    if (session.themeMode === "cafe") {
-      tasting = CafeNotes.at(stats, document.documentElement.lang);
+    if (CafeTheme.isDrink()) {
+      tasting = CafeTheme.note(stats, document.documentElement.lang);
       document.getElementById("cafeNoteNumber").textContent = "TASTING NOTE No." + tasting.number;
       document.getElementById("cafeDrinkName").textContent = tasting.name;
       document.getElementById("cafeBaristaComment").textContent = tasting.comment;

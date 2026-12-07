@@ -32,80 +32,80 @@
   #cafeEmblemCanvas {
     width: clamp(56px, 100dvh - 607px, 108px);
   }
-  [data-theme="cafe"] .sec-label {
+  [data-drink-theme] .sec-label {
     margin-top: 5px;
   }
-  [data-theme="cafe"] .home-sub {
+  [data-drink-theme] .home-sub {
     margin-bottom: 4px;
   }
-  [data-theme="cafe"] .home-links {
+  [data-drink-theme] .home-links {
     gap: 4px;
     margin-top: 8px;
   }
 }
-[data-theme="cafe"] #homeFluidCanvas {
+[data-drink-theme] #homeFluidCanvas {
   background: var(--bg-dark);
 }
-[data-theme="cafe"] .home-title {
+[data-drink-theme] .home-title {
   margin-inline: 0;
   white-space: nowrap;
   font-size: clamp(1.5rem, 5.5vw, 2.2rem);
   background-image: linear-gradient(110deg, #fff7e8, #f0c48e, #fff3dd, #eab782, #fff7e8);
 }
-[data-theme="cafe"] :is(.home-sub, .opt-sub, .pc-shortcut-hint, .rule-list, .online-wait-sub, .online-status-note) {
+[data-drink-theme] :is(.home-sub, .opt-sub, .pc-shortcut-hint, .rule-list, .online-wait-sub, .online-status-note) {
   color: var(--text-sub);
 }
-[data-theme="cafe"] .game-btn:not(.danger),
-[data-theme="cafe"] :is(#onlineSection, .room-id-input, .random-id-box, .modal-box, .hud-card) {
+[data-drink-theme] .game-btn:not(.danger),
+[data-drink-theme] :is(#onlineSection, .room-id-input, .random-id-box, .modal-box, .hud-card) {
   background: var(--glass-bg);
   border-color: var(--glass-border);
 }
-[data-theme="cafe"] :is(.hud-btn, .online-status-note, .turn-pill, .rem-badge, .online-room-id-pill) {
+[data-drink-theme] :is(.hud-btn, .online-status-note, .turn-pill, .rem-badge, .online-room-id-pill) {
   background: rgba(96, 52, 28, .72);
   color: var(--text-main);
 }
-[data-theme="cafe"] .fair-room-option input {
+[data-drink-theme] .fair-room-option input {
   accent-color: #f0c48e;
 }
-[data-theme="cafe"] :is(.start-btn, .liquid-pill-active) {
+[data-drink-theme] :is(.start-btn, .liquid-pill-active) {
   background: linear-gradient(120deg, #b87336, #e2a764 34%, #f0c48e 67%, #b87336) !important;
   background-size: 240% 240% !important;
   color: #23140c !important;
   box-shadow: 0 7px 19px rgba(137, 75, 30, .42), inset 0 2px 4px rgba(255, 238, 211, .5) !important;
 }
-[data-theme="cafe"] .liquid-pill-active .opt-sub {
+[data-drink-theme] .liquid-pill-active .opt-sub {
   color: #432515 !important;
 }
-[data-theme="cafe"] .liquid-ink-black-active {
+[data-drink-theme] .liquid-ink-black-active {
   background-image: linear-gradient(125deg, #1f1008, #60341d, #29160c) !important;
 }
-[data-theme="cafe"] .liquid-ink-white-active {
+[data-drink-theme] .liquid-ink-white-active {
   background-image: linear-gradient(125deg, #fff5de, #ebd5b8, #fff2d9) !important;
 }
-[data-theme="cafe"] .ink-dot.black {
+[data-drink-theme] .ink-dot.black {
   background: radial-gradient(circle at 35% 25%, #65381e, #251309);
 }
-[data-theme="cafe"] .ink-dot.white {
+[data-drink-theme] .ink-dot.white {
   background: radial-gradient(circle at 35% 25%, #fff8e8, #e9caaa);
 }
-[data-theme="cafe"] .ratio-bar {
+[data-drink-theme] .ratio-bar {
   background: #efe8de;
 }
-[data-theme="cafe"] .ratio-fill-black {
+[data-drink-theme] .ratio-fill-black {
   background: linear-gradient(90deg, #4d2614, #a3673c);
 }
-[data-theme="cafe"] .cell-label.dark-cell {
+[data-drink-theme] .cell-label.dark-cell {
   background: rgba(35, 20, 12, .82);
   color: #f7f3ee;
 }
-[data-theme="cafe"] .cell-label.light-cell {
+[data-drink-theme] .cell-label.light-cell {
   background: rgba(239, 232, 222, .88);
   color: #23140c;
 }
-[data-theme="cafe"] .liquid-pause-svg {
+[data-drink-theme] .liquid-pause-svg {
   filter: sepia(.9) saturate(.8) drop-shadow(0 1px 4px #412213);
 }
-[data-theme="cafe"] .btn-liquid-ripple {
+[data-drink-theme] .btn-liquid-ripple {
   background: radial-gradient(circle, rgba(255, 244, 226, .58), rgba(228, 165, 100, .32) 45%, transparent 72%);
 }
 #cafeCurrentBlend:not([hidden]) {
@@ -117,16 +117,16 @@
 }
 
 /* Keep the finished board running behind the opaque result background for the live cup. */
-[data-theme="cafe"]:has(#resultModal.visible) #homeFluidCanvas {
+[data-drink-theme]:has(#resultModal.visible) #homeFluidCanvas {
   display: block;
 }
-[data-theme="cafe"] #resultModal {
+[data-drink-theme] #resultModal {
   align-items: center;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 38%, rgba(85, 44, 23, .10), rgba(22, 11, 6, .48));
 }
-[data-theme="cafe"] #resultModal .modal-box {
+[data-drink-theme] #resultModal .modal-box {
   max-width: 460px;
   max-height: 100%;
   padding: 3px 2px 5px;
@@ -173,31 +173,31 @@
   font-size: clamp(.78rem, 4vw, .95rem);
   color: var(--text-sub);
 }
-[data-theme="cafe"] #resultModal .modal-title {
+[data-drink-theme] #resultModal .modal-title {
   font-size: 16px;
 }
-[data-theme="cafe"] #resultModal .modal-sub {
+[data-drink-theme] #resultModal .modal-sub {
   margin-bottom: 5px;
 }
-[data-theme="cafe"] #resultModal .score-box {
+[data-drink-theme] #resultModal .score-box {
   background: transparent;
   box-shadow: none;
   border-radius: 0;
   color: var(--text-main);
   padding: 4px 3px;
 }
-[data-theme="cafe"] #resultModal .score-box::before {
+[data-drink-theme] #resultModal .score-box::before {
   display: none;
 }
-[data-theme="cafe"] #resultModal .score-who {
+[data-drink-theme] #resultModal .score-who {
   opacity: 1;
   color: var(--text-sub);
 }
-[data-theme="cafe"] #resultModal .modal-btn {
+[data-drink-theme] #resultModal .modal-btn {
   min-height: 44px;
   padding-inline: 7px;
 }
-[data-theme="cafe"] #gameHud.hud-hidden-result {
+[data-drink-theme] #gameHud.hud-hidden-result {
   display: none;
 }
 #cafeReopenResultBtn {
@@ -209,22 +209,22 @@
   border-radius: 99px;
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  [data-theme="cafe"] #resultModal .modal-box {
+  [data-drink-theme] #resultModal .modal-box {
     max-width: 660px;
     max-height: 100%;
   }
-  [data-theme="cafe"] #resultModal .modal-box:has(#cafeTasting:not([hidden])) {
+  [data-drink-theme] #resultModal .modal-box:has(#cafeTasting:not([hidden])) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 16px;
     align-content: start;
   }
-  [data-theme="cafe"] #resultModal .modal-stack {
+  [data-drink-theme] #resultModal .modal-stack {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
   }
-  [data-theme="cafe"] #resultShareFallback {
+  [data-drink-theme] #resultShareFallback {
     grid-column: 1 / -1;
   }
   .short-landscape #cafeReopenResultBtn {
@@ -241,8 +241,46 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="cafe"] #resultModal .modal-box,
-  [data-theme="cafe"] #cafeThemeLink {
+  [data-drink-theme] #resultModal .modal-box,
+  [data-drink-theme] #cafeThemeLink {
     animation: none;
   }
 }
+
+[data-theme="matcha"] {
+  --bg-dark: #122e17;
+  --glass-bg: rgba(18,46,23,.88);
+  --glass-border: rgba(136,184,110,.38);
+  --emerald: #4d8b55;
+  --emerald-bright: #88b86e;
+  --text-main: #fbf7ec;
+  --text-sub: #d6e3d2;
+}
+#matchaThemeLink { background: #173b21; color: #fbf7ec; }
+#matchaThemeLink:focus-visible { outline: 2px solid #88b86e; outline-offset: 2px; }
+[data-theme="matcha"] .home-title {
+  background-image: linear-gradient(110deg, #fbf7ec, #88b86e, #ebE0c7, #88b86e, #fbf7ec);
+}
+[data-theme="matcha"] :is(.hud-btn,.online-status-note,.turn-pill,.rem-badge,.online-room-id-pill) {
+  background: rgba(23,59,33,.88);
+}
+[data-theme="matcha"] :is(.start-btn,.liquid-pill-active) {
+  background: linear-gradient(120deg,#4d8b55,#88b86e,#4d8b55) !important;
+  background-size: 240% 240% !important;
+  color: #081a0e !important;
+  box-shadow: 0 7px 19px rgba(18,46,23,.48), inset 0 2px 4px rgba(235,224,199,.28) !important;
+}
+[data-theme="matcha"] .liquid-pill-active .opt-sub { color: #122e17 !important; }
+[data-theme="matcha"] .liquid-ink-black-active {
+  background-image: linear-gradient(125deg,#173b21,#1c4f2a,#295436) !important;
+}
+[data-theme="matcha"] .ink-dot.black { background: radial-gradient(circle at 35% 25%,#74a25d,#173b21); }
+[data-theme="matcha"] .ink-dot.white { background: #fbf7ec; }
+[data-theme="matcha"] .ratio-fill-black { background: linear-gradient(90deg,#1c4f2a,#74a25d); }
+[data-theme="matcha"] .cell-label.dark-cell { background: rgba(23,59,33,.88); color: #fbf7ec; }
+[data-theme="matcha"] .cell-label.light-cell { background: rgba(243,239,230,.90); color: #173b21; }
+[data-theme="matcha"] #resultModal {
+  background: radial-gradient(ellipse at 50% 38%,rgba(89,138,71,.10),rgba(18,46,23,.54));
+}
+[data-theme="matcha"] #cafeNoteNumber { color: #d6e3d2; border-color: #88b86e; }
+[data-theme="matcha"] .fair-room-option input { accent-color: #88b86e; }
