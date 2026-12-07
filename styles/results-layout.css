@@ -5,7 +5,7 @@
   min-height: 0;
   pointer-events: none;
 }
-:root:not([data-theme="cafe"]) #gameViewport #resultModal.visible {
+:root:not([data-drink-theme]) #gameViewport #resultModal.visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: clamp(100px, 29%, 340px) minmax(0, 1fr);
@@ -17,7 +17,7 @@
     max(6px, env(safe-area-inset-bottom))
     max(7px, env(safe-area-inset-left));
 }
-:root:not([data-theme="cafe"]) #resultModal.visible #resultBoardWindow {
+:root:not([data-drink-theme]) #resultModal.visible #resultBoardWindow {
   display: block;
   width: 100%;
   height: 100%;
@@ -72,25 +72,25 @@
 #resultSponsorLabel { line-height: 1; }
 
 @media (max-width: 380px) {
-  :root:not([data-theme="cafe"]) #gameViewport #resultModal.visible,
+  :root:not([data-drink-theme]) #gameViewport #resultModal.visible,
   #gameViewport #resultModal.visible {
     padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
   }
   #gameViewport #resultModal .modal-box { padding-inline: 4px; }
 }
 @media (orientation: landscape) and (min-width: 580px) and (max-height: 500px) {
-  :root:not([data-theme="cafe"]) #gameViewport #resultModal.visible {
+  :root:not([data-drink-theme]) #gameViewport #resultModal.visible {
     grid-template-columns: minmax(0, 1fr) minmax(314px, 47%);
     grid-template-rows: minmax(0, 1fr);
     align-items: center;
     gap: 7px;
   }
-  :root:not([data-theme="cafe"]) #resultModal .modal-box { padding-inline: 5px; }
-  :root:not([data-theme="cafe"]) #gameViewport #resultModal .modal-stack {
+  :root:not([data-drink-theme]) #resultModal .modal-box { padding-inline: 5px; }
+  :root:not([data-drink-theme]) #gameViewport #resultModal .modal-stack {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  :root:not([data-theme="cafe"]) #resultModal #resultShareFallback:not([hidden]) {
+  :root:not([data-drink-theme]) #resultModal #resultShareFallback:not([hidden]) {
     grid-column: 1 / -1;
   }
 }

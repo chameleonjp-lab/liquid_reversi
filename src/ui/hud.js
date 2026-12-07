@@ -94,9 +94,9 @@ const GameUI = (function () {
     document.getElementById("remainingText").textContent = quietFinish ?
       Language.t("fairFinalMove") : Language.t("remaining", { n: stats.remaining });
 
-    if (session.themeMode === "cafe") {
+    if (CafeTheme.isDrink()) {
       document.getElementById("cafeCurrentBlend").textContent =
-        CafeNotes.at(stats, document.documentElement.lang).name;
+        CafeTheme.note(stats, document.documentElement.lang).name;
     }
     var turnDot = document.getElementById("turnDot");
     var turnText = document.getElementById("turnText");
@@ -128,7 +128,7 @@ const GameUI = (function () {
         }
       } else if (online) {
         turnText.textContent = Language.t(session.currentTurn === session.humanColor ? "yourTurn" : "theirTurn");
-        if (session.themeMode === "cafe") turnText.textContent += " · " + inkName;
+        if (CafeTheme.isDrink()) turnText.textContent += " · " + inkName;
       } else {
         turnText.textContent = Language.t("turnPvp", {ink: inkName});
       }

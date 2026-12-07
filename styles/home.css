@@ -26,7 +26,7 @@
 .home-top-actions {
   display: flex;
   min-width: 0;
-  gap: 6px;
+  gap: 5px;
 }
 .home-top-actions > .game-btn {
   display: grid;
@@ -401,4 +401,11 @@
   font-size: 13px;
   letter-spacing: normal;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 435px) {
+  .home-header { gap: 4px; padding-inline: max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
+  .home-top-actions { gap: 3px; }
+  .home-top-actions > .game-btn { padding-inline: 5px; font-size: clamp(10px,3vw,12px); }
+  #langBtn { padding-inline: 5px; font-size: clamp(10px,3vw,12px); }
 }
