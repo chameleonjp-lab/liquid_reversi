@@ -25,6 +25,7 @@ Language.packs["id"] = {
   "diff1": "Normal",
   "diff2": "Kuat",
   "diff3": "Master",
+  "diff4": "Iblis",
   "secColor": "Warna Tintamu",
   "blackInk": "Tinta Hitam",
   "whiteInk": "Tinta Putih",
@@ -37,7 +38,9 @@ Language.packs["id"] = {
   "fairBlackOrder": "Petak awal · giliran kedua",
   "fairWhiteOrder": "Giliran pertama",
   "fairFinalMove": "Langkah terakhir · tetes lembut",
-  "fairRuleHelp": "Hitam mulai dengan satu petak tambahan, lalu putih melangkah dulu. Tetes terakhir hanya bercampur 25% dengan petak di atas, bawah, kiri, dan kanan, tanpa menyebar hingga dua petak atau membuat gelombang. Pembuat ruang memilih aturan.",
+  "standardRuleHelp": "Permainan dimulai dengan empat petak tengah terisi. Hitam mendapat giliran pertama. Pilih petak kosong mana saja. Tinta bercampur sama rata dengan tinta di atas, bawah, kiri, dan kanan. Jika petak kedua searah juga berisi tinta, warnanya ikut berubah sedikit. Aturan ini juga berlaku untuk langkah terakhir.",
+  "fairRuleHelp": "Hitam mendapat satu petak tambahan, lalu putih melangkah lebih dulu. Petak itu dipilih secara acak pada tingkat 1–3 dan saat dua orang bermain di satu perangkat. Saat melawan Iblis atau bermain daring, letaknya tetap. Dihitung dari kiri atas, letaknya di baris 1 kolom 4 pada papan 6×6 dan baris 2 kolom 2 pada papan 8×8 dan 10×10. Pada langkah terakhir, tinta hanya bercampur 25% dengan tetangga di atas, bawah, kiri, dan kanan. Tinta tidak mencapai petak kedua atau membuat gelombang di barisan yang terjepit. Pembuat ruang memilih aturan.",
+  "cpuRuleHelp": "Normal melihat satu langkah ke depan dan memilih dari empat langkah terbaik. Kuat memperhitungkan balasan lawan, sedangkan Master melihat lebih jauh. Iblis berusaha mempertahankan lebih dari 50% tinta di sudut dan merebutnya kembali lewat petak tepi tepat di sebelahnya.",
   "viewRules": "Lihat Aturan",
   "hudRules": "Aturan",
   "viewTop": "Tampak Atas",
@@ -59,10 +62,6 @@ Language.packs["id"] = {
   "retire": "Menyerah",
   "rulesTitle": "Aturan Liquid Reversi",
   "rules": [
-    [
-      "Hitam jalan lebih dulu. ",
-      "Bergiliranlah meneteskan tinta di petak kosong. Tinta bercampur dengan tinta di atas, bawah, kiri, dan kanan. Jika deretan tinta berlanjut, warnanya juga sedikit meresap ke petak kedua."
-    ],
     [
       "Apit tinta lawan. ",
       "Apit deretan petak yang lebih banyak berisi warna lawan dengan warnamu sendiri. Petak di antaranya akan lebih menyerupai warnamu, baik secara mendatar, tegak, maupun diagonal."

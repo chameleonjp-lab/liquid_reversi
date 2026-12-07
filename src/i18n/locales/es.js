@@ -25,6 +25,7 @@ Language.packs["es"] = {
   "diff1": "Normal",
   "diff2": "Fuerte",
   "diff3": "Maestro",
+  "diff4": "Demonio",
   "secColor": "Tu tinta (orden)",
   "blackInk": "Tinta Negra",
   "whiteInk": "Tinta Blanca",
@@ -37,7 +38,9 @@ Language.packs["es"] = {
   "fairBlackOrder": "Ficha inicial · segundo turno",
   "fairWhiteOrder": "Primer turno",
   "fairFinalMove": "Última jugada · gota suave",
-  "fairRuleHelp": "Las negras empiezan con una casilla extra y las blancas juegan primero. La última gota solo se mezcla al 25 % con las casillas de arriba, abajo, izquierda y derecha, sin propagación a dos casillas ni oleada. La persona que crea la sala elige la regla.",
+  "standardRuleHelp": "Se empieza con cuatro casillas centrales y juegan primero las negras. Puedes elegir cualquier casilla vacía. La tinta se mezcla a partes iguales con las vecinas horizontales y verticales. Si hay tinta en la casilla siguiente, también le llega un poco. La última jugada sigue la misma regla.",
+  "fairRuleHelp": "Las negras reciben una casilla extra y las blancas juegan primero. La casilla se sortea en los niveles 1–3 y al jugar dos personas en un dispositivo. Contra Demonio y en línea es fija. Desde arriba a la izquierda, es la fila 1, columna 4 en 6×6 y la fila 2, columna 2 en 8×8 y 10×10. En la última jugada, la mezcla con las vecinas horizontales y verticales es solo del 25 %. La tinta no llega a la segunda casilla ni forma una oleada en las líneas encerradas. La persona que crea la sala elige la regla.",
+  "cpuRuleHelp": "Normal mira una jugada y elige entre las cuatro mejores. Fuerte calcula la respuesta rival y Maestro mira más lejos. Demonio lucha por superar el 50 % de tinta en las esquinas y busca recuperarlas jugando en la casilla de borde contigua.",
   "viewRules": "Ver reglas",
   "hudRules": "Reglas",
   "viewTop": "Vista cenital",
@@ -59,10 +62,6 @@ Language.packs["es"] = {
   "retire": "Rendirse",
   "rulesTitle": "Reglas de Liquid Reversi",
   "rules": [
-    [
-      "Empiezan las negras. ",
-      "Por turnos, coloca una gota en cualquier casilla vacía. Se mezcla con la tinta de arriba, abajo y los lados. Si hay tinta en la segunda casilla, también le llega un poco."
-    ],
     [
       "Encierra la tinta rival. ",
       "Si encierras entre tus colores una línea donde predomina el color rival, tu color gana fuerza en esas casillas. Vale en horizontal, vertical y diagonal."

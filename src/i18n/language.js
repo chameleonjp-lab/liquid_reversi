@@ -67,6 +67,7 @@ const Language = (function () {
       diffLabel1: "diff1",
       diffLabel2: "diff2",
       diffLabel3: "diff3",
+      diffLabel4: "diff4",
       secRules: "hudRules",
       secColor: "secColor",
       colorBlackTitle: "blackInk",
@@ -110,7 +111,12 @@ const Language = (function () {
     var rulesList = document.getElementById("rulesList");
     if (rulesList) {
       rulesList.innerHTML = "";
-      var items = [...t("rules"), [t("fairRule") + "　", t("fairRuleHelp")]];
+      var items = [
+        [t("standardRule") + "　", t("standardRuleHelp")],
+        [t("fairRule") + "　", t("fairRuleHelp")],
+        [t("secDiff") + "　", t("cpuRuleHelp")],
+        ...t("rules")
+      ];
       if (Array.isArray(items)) {
         for (var i = 0; i < items.length; i++) {
           var li = document.createElement("li");

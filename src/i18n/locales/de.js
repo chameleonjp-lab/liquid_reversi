@@ -25,6 +25,7 @@ Language.packs["de"] = {
   "diff1": "Normal",
   "diff2": "Stark",
   "diff3": "Meister",
+  "diff4": "Dämon",
   "secColor": "Deine Tinte (Zugfolge)",
   "blackInk": "Schwarze Tinte",
   "whiteInk": "Weiße Tinte",
@@ -37,7 +38,9 @@ Language.packs["de"] = {
   "fairBlackOrder": "Vorgelegt · zieht als Zweites",
   "fairWhiteOrder": "Zieht zuerst",
   "fairFinalMove": "Letzter Zug · sanfter Tropfen",
-  "fairRuleHelp": "Schwarz startet mit einem zusätzlichen Feld, danach zieht Weiß zuerst. Der letzte Tropfen mischt sich nur zu 25 % mit den Feldern oben, unten, links und rechts. Er reicht keine zwei Felder weit und löst keine Welle aus. Beim Erstellen des Raums wird die Regel ausgewählt.",
+  "standardRuleHelp": "Zu Beginn sind die vier mittleren Felder belegt. Schwarz zieht zuerst. Spiele auf ein beliebiges freies Feld. Die Tinte mischt sich je zur Hälfte mit den waagerechten und senkrechten Nachbarn. Ist auch das zweite Feld belegt, wird es leicht mitgefärbt. Das gilt auch beim letzten Zug.",
+  "fairRuleHelp": "Schwarz erhält ein zusätzliches Feld, dann zieht Weiß zuerst. Auf Stufe 1–3 und zu zweit am selben Gerät wird das Feld ausgelost. Gegen Dämon und online steht es fest. Von oben links gezählt liegt es bei 6×6 in Zeile 1, Spalte 4 und bei 8×8 und 10×10 in Zeile 2, Spalte 2. Beim letzten Zug mischt sich der Tropfen nur zu 25 % mit den waagerechten und senkrechten Nachbarn. Er erreicht weder das zweite Feld noch löst er eine Welle entlang eingeschlossener Reihen aus. Beim Erstellen des Raums wird die Regel ausgewählt.",
+  "cpuRuleHelp": "Normal schaut einen Zug voraus und wählt aus den vier besten Zügen. Stark prüft die gegnerische Antwort, Meister schaut weiter voraus. Dämon kämpft um mehr als 50 % Tinte in jeder Ecke und versucht, Ecken vom direkt benachbarten Randfeld aus zurückzuerobern.",
   "viewRules": "Regeln ansehen",
   "hudRules": "Regeln",
   "viewTop": "Draufsicht",
@@ -59,10 +62,6 @@ Language.packs["de"] = {
   "retire": "Aufgeben",
   "rulesTitle": "Liquid Reversi Regeln",
   "rules": [
-    [
-      "Schwarz beginnt. ",
-      "Setzt abwechselnd einen Tropfen auf ein freies Feld. Er mischt sich mit der Tinte oben, unten, links und rechts. Liegt dahinter ebenfalls Tinte, färbt sich auch das zweite Feld leicht."
-    ],
     [
       "Schließe gegnerische Tinte ein. ",
       "Schließt du waagerecht, senkrecht oder diagonal eine Reihe überwiegend gegnerischer Felder mit deiner Farbe ein, nehmen diese Felder mehr von deiner Farbe an."

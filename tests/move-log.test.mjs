@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import rules from "../src/game/rules.js";
-import {newLog, compact, moveLimit, appendMove, restoreBoard} from "../worker/move-log.mjs";
+import {newLog, newRoomLog, compact, moveLimit, appendMove, restoreBoard} from "../worker/move-log.mjs";
 
 for (const n of [6, 8, 10]) {
   test(n + "x" + n + ": every accepted cell, migration and recovery match the ink rules", () => {
@@ -46,3 +46,21 @@ for (const size of [6, 8, 10]) {
     assert.deepEqual(rules.replayCanonicalMoves(size, board.history, options).state, board);
   });
 }
+
+
+test("new fair rooms use the fixed cell and old rooms replay their original opening", () => {
+  for (const n of [6, 8, 10]) {
+    const expected = n === 6 ? {r:0, c:3} : {r:1, c:1};
+    for (const mode of ["standard", "fair"]) {
+      const fresh = restoreBoard(newRoomLog(n, mode));
+      assert.deepEqual(fresh.handicapCell, mode === "fair" ? expected : null);
+      assert.ok(rules.validateRoomBoard(fresh));
+      assert.deepEqual(rules.createCanonicalState(n, {ruleMode:mode, seed:fresh.seed}), fresh);
+    }
+    const old = newLog(n, {ruleMode:"fair", seed:0});
+    assert.notDeepEqual(old.handicapCell, expected);
+    const saved = restoreBoard(old);
+    assert.deepEqual(restoreBoard(compact(saved)), saved);
+    assert.ok(rules.validateRoomBoard(saved));
+  }
+});

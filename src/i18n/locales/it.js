@@ -25,6 +25,7 @@ Language.packs["it"] = {
   "diff1": "Normale",
   "diff2": "Forte",
   "diff3": "Maestro",
+  "diff4": "Demone",
   "secColor": "Il tuo colore",
   "blackInk": "Inchiostro Nero",
   "whiteInk": "Inchiostro Bianco",
@@ -37,7 +38,9 @@ Language.packs["it"] = {
   "fairBlackOrder": "Casella iniziale · gioca dopo",
   "fairWhiteOrder": "Gioca per primo",
   "fairFinalMove": "Ultima mossa · goccia lieve",
-  "fairRuleHelp": "Il nero parte con una casella in più e il bianco gioca per primo. L’ultima goccia si mescola solo al 25% con le caselle sopra, sotto, a sinistra e a destra, senza propagarsi a due caselle o creare un’onda. Chi crea la stanza sceglie la regola.",
+  "standardRuleHelp": "Si parte dalle quattro caselle centrali e il nero gioca per primo. Scegli una casella vuota. L’inchiostro si mescola in parti uguali con quello delle caselle vicine in orizzontale e in verticale. Se anche la seconda casella contiene inchiostro, ne riceve un po’. L’ultima mossa segue la stessa regola.",
+  "fairRuleHelp": "Il nero riceve una casella extra e il bianco gioca per primo. Nei livelli 1–3 e nelle partite a due sullo stesso dispositivo la casella viene estratta a sorte. Contro Demone e online è fissa. Contando dall’alto a sinistra, è alla riga 1, colonna 4 su 6×6 e alla riga 2, colonna 2 su 8×8 e 10×10. Nell’ultima mossa la goccia si mescola solo al 25% con le vicine orizzontali e verticali. Non raggiunge la seconda casella e non crea onde lungo le file racchiuse. Chi crea la stanza sceglie la regola.",
+  "cpuRuleHelp": "Normale guarda una mossa avanti e sceglie tra le quattro migliori. Forte prevede la risposta avversaria e Maestro guarda più avanti. Demone cerca di mantenere oltre il 50% del proprio inchiostro negli angoli e di riprenderli giocando nella casella di bordo adiacente.",
   "viewRules": "Regole",
   "hudRules": "Regole",
   "viewTop": "Vista dall'alto",
@@ -59,10 +62,6 @@ Language.packs["it"] = {
   "retire": "Arrenditi",
   "rulesTitle": "Regole di Liquid Reversi",
   "rules": [
-    [
-      "Il nero inizia. ",
-      "A turno, metti una goccia in una casella vuota. Si mescola con l’inchiostro sopra, sotto e ai lati. Se l’inchiostro prosegue nella stessa direzione, il colore arriva un po’ anche alla seconda casella."
-    ],
     [
       "Racchiudi l’inchiostro avversario. ",
       "Se racchiudi tra i tuoi colori una fila di caselle in cui prevale il colore avversario, quelle caselle prendono più del tuo colore. Vale in orizzontale, verticale e diagonale."

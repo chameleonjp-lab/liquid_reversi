@@ -82,6 +82,8 @@ def play(host_browser, guest_browser, listed, host_black, after_move=None, fair=
     opening = host.evaluate(STATE)
     assert opening == guest.evaluate(STATE)
     assert opening["ruleMode"] == ("fair" if fair else "standard")
+    if fair:
+        assert opening["handicapCell"] == {"r": 0, "c": 3}
     first, second = (white, black) if fair else (black, white)
     indices = [i for i, cell_q in enumerate(opening["cells"]) if cell_q < 0]
     assert len(indices) == (31 if fair else 32)

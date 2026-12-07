@@ -3,6 +3,7 @@ import os
 import re
 from datetime import datetime, timezone
 from playwright.sync_api import expect, sync_playwright
+from cpu_difficulty import check as check_cpu_difficulty
 from board_viewport import check as check_board_viewport
 from online import HOME, STATE, cell, wait_board
 
@@ -250,7 +251,7 @@ def check(browser):
     page.set_viewport_size({"width": 402, "height": 700})
     page.locator('[data-mode="online"]').tap()
     expect(page.locator("#homeRuleChoices")).to_be_hidden()
-    expect(page.get_by_role("checkbox", name="勝利公平ルールを適用する？")).to_be_visible()
+    expect(page.get_by_role("checkbox", name="勝率公平ルールを適用する？")).to_be_visible()
     page.locator('[data-mode="cpu"]').tap()
     expect(standard_choice).to_be_in_viewport(ratio=1)
     expect(fair_choice).to_be_in_viewport(ratio=1)
@@ -322,6 +323,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         for browser in (pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),
                         args=["--no-sandbox", "--enable-unsafe-swiftshader"]), pw.webkit.launch()):
+            check_cpu_difficulty(browser)
             check_desktop_waves(browser)
             print(browser.browser_type.name, "home waves respond only to mouse clicks", flush=True)
             check_daily_limit(browser)

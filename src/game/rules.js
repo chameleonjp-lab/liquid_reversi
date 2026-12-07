@@ -47,6 +47,12 @@ const BoardRules = (function () {
     return !corner && !center;
   }
 
+  function fixedFairSeed(N) {
+    // Use a seed that older clients can replay without an explicit handicap cell.
+    // In the original row-major list: 6×6 index 2 = (0,3); 8×8 / 10×10 index 7 / 9 = (1,1).
+    return N === 6 ? 2 : N - 1;
+  }
+
   function pickFairHandicapCell(N, seed) {
     var candidates = [];
     for (var r = 0; r < N; r++) {
@@ -363,6 +369,7 @@ const BoardRules = (function () {
     computeStateHash,
     isFairHandicapCell,
     pickFairHandicapCell,
+    fixedFairSeed,
     validateSnapshot,
     validateRoomBoard,
     initBoardBuffer,

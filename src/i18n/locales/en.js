@@ -25,6 +25,7 @@ Language.packs["en"] = {
   "diff1": "Normal",
   "diff2": "Strong",
   "diff3": "Master",
+  "diff4": "Demon",
   "secColor": "Your Ink (Turn Order)",
   "blackInk": "Black Ink",
   "whiteInk": "White Ink",
@@ -37,7 +38,9 @@ Language.packs["en"] = {
   "fairBlackOrder": "Pre-placed · goes second",
   "fairWhiteOrder": "Goes first",
   "fairFinalMove": "Final move · gentle drop",
-  "fairRuleHelp": "Black starts with one extra cell, then White plays first. The last drop mixes only 25% with its immediate neighbors above, below, left, and right. There’s no spread to cells two spaces away and no surge. Online hosts choose the rule when creating a room.",
+  "standardRuleHelp": "Start with four center squares. Black moves first. Drop on any empty square. Ink mixes 50/50 with its orthogonal neighbors and spreads a little farther along an unbroken line of ink. The last move follows the same rules.",
+  "fairRuleHelp": "Black gets one extra square, then White plays first. That square is random at levels 1–3 and in local two-player games. Against Demon or online, it is fixed. Counting from the top left, use row 1, column 4 on 6×6 and row 2, column 2 on 8×8 and 10×10. On the last move, adjacent squares exchange only 25% of their ink with the drop. There is no two-square spread or surge along a bracketed line. Online hosts choose the rule when creating a room.",
+  "cpuRuleHelp": "Normal looks one move ahead and picks from the best four. Strong considers the reply, and Master looks further ahead. Demon fights for more than 50% of the ink in each corner and looks for chances to retake it from the adjoining edge square.",
   "viewRules": "How to Play",
   "hudRules": "Rules",
   "viewTop": "Top View",
@@ -59,10 +62,6 @@ Language.packs["en"] = {
   "retire": "Surrender",
   "rulesTitle": "Liquid Reversi Rules",
   "rules": [
-    [
-      "Black goes first. ",
-      "Take turns dropping ink on any empty square. Ink mixes up, down, left and right. A little reaches the second square if both squares contain ink."
-    ],
     [
       "Trap a line of ink. ",
       "Flank a row, column or diagonal of mostly opposing ink with your color. The ink in between shifts toward yours."

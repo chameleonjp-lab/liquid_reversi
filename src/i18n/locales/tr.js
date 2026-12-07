@@ -25,6 +25,7 @@ Language.packs["tr"] = {
   "diff1": "Normal",
   "diff2": "Güçlü",
   "diff3": "Usta",
+  "diff4": "İblis",
   "secColor": "Rengin (Sıra)",
   "blackInk": "Siyah Mürekkep",
   "whiteInk": "Beyaz Mürekkep",
@@ -37,7 +38,9 @@ Language.packs["tr"] = {
   "fairBlackOrder": "Hazır kare · ikinci oynar",
   "fairWhiteOrder": "İlk oynar",
   "fairFinalMove": "Son hamle · hafif damla",
-  "fairRuleHelp": "Siyah bir kare önde başlar, ilk hamleyi beyaz yapar. Son damla sadece üst, alt, sol ve sağdaki karelerle %25 karışır. İki kare uzağa yayılmaz ve dalga oluşturmaz. Çevrimiçi kuralı odayı kuran oyuncu seçer.",
+  "standardRuleHelp": "Başlangıçta ortadaki dört kare doludur ve ilk hamleyi siyah yapar. Boş bir kare seç. Mürekkep yatay ve dikey komşularıyla yarı yarıya karışır. Aynı yöndeki ikinci karede de mürekkep varsa oraya da biraz renk ulaşır. Son hamlede de bu kural geçerlidir.",
+  "fairRuleHelp": "Siyah fazladan bir kare alır ve ilk hamleyi beyaz yapar. 1–3. seviyelerde ve aynı cihazda iki kişilik oyunda kare rastgele seçilir. İblis’e karşı ve çevrimiçi oyunda yeri sabittir. Sol üstten sayınca 6×6 için 1. satır, 4. sütun; 8×8 ve 10×10 için 2. satır, 2. sütundur. Son hamlede damla yalnızca yatay ve dikey komşularla %25 oranında karışır. İkinci kareye yayılmaz ve arada kalan sıralarda dalga oluşturmaz. Çevrimiçi kuralı odayı kuran oyuncu seçer.",
+  "cpuRuleHelp": "Normal bir hamle sonrasına bakar ve en iyi dört hamleden birini seçer. Güçlü rakibin yanıtını hesaplar, Usta daha ileriyi görür. İblis köşelerde kendi rengini %50’nin üzerinde tutmaya ve köşenin yanındaki kenar karesinden köşeyi geri almaya çalışır.",
   "viewRules": "Kurallar",
   "hudRules": "Kurallar",
   "viewTop": "Üst Bakış",
@@ -59,10 +62,6 @@ Language.packs["tr"] = {
   "retire": "Teslim Ol",
   "rulesTitle": "Liquid Reversi Kuralları",
   "rules": [
-    [
-      "Önce siyah oynar. ",
-      "Sırayla boş bir kareye bir damla mürekkep bırakın. Damla üst, alt, sağ ve soldaki mürekkeple karışır. O yönde mürekkep devam ediyorsa ikinci kareye de biraz renk yayılır."
-    ],
     [
       "Rakibin rengini araya alın. ",
       "Rakibin renginin baskın olduğu kareleri yatay, dikey veya çapraz olarak kendi renginizin arasına alırsanız bu kareler sizin renginize yaklaşır."
