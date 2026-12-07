@@ -75,6 +75,15 @@ def check(browser):
     assert page.evaluate("graphicsTrace.gl") == 0
     assert page.locator("#homeTitle").evaluate("(el) => getComputedStyle(el).animationName") == "none"
 
+    page.set_viewport_size({"width": 402, "height": 660})
+    page.locator("#cafeThemeLink").tap()
+    expect(page.locator("html")).to_have_attribute("data-theme", "cafe")
+    expect(quality).to_have_text("画質：低")
+    assert_header(page)
+    expect(page.locator("#otherGamesBtn")).to_be_in_viewport(ratio=1)
+    page.locator("#cafeThemeLink").tap()
+    expect(page.locator("html")).to_have_attribute("data-theme", "ink")
+
     page.locator("#langBtn").tap()
     page.locator('[data-lang="en"]').tap()
     expect(quality).to_have_text("Quality: Low")

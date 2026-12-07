@@ -30,7 +30,7 @@
 }
 @media (orientation: portrait) and (max-height: 740px) {
   #cafeEmblemCanvas {
-    width: clamp(80px, 100dvh - 607px, 108px);
+    width: clamp(56px, 100dvh - 607px, 108px);
   }
   [data-theme="cafe"] .sec-label {
     margin-top: 5px;
