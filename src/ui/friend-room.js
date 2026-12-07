@@ -113,7 +113,7 @@ const FriendRoom = (() => {
         clearTimeout(s.timer);
         clearTimeout(s.feedbackTimer);
         stopConsentClock();
-        incomingLink = null;
+        failedHost = incomingLink = null;
         el("gameViewport").classList.remove("friend-preview");
         closeDialog();
       }, onFailure:() => fail(s, "friendFailed")});
@@ -185,6 +185,7 @@ const FriendRoom = (() => {
     if (Boolean(retry) !== Boolean(data.retry) ||
         (retry && (retry.parent !== data.retry.parent || retry.until !== data.retry.until))) return "friendStale";
     stopConsentClock();
+    failedHost = null;
     s.accepted = true;
     s.token = token;
     arm(s, 30_000, "friendFailed");
@@ -245,7 +246,8 @@ const FriendRoom = (() => {
   function receive(data) {
     if (!data) return;
     if (data.type === "offer" && data.retry && current && !current.host && !current.started &&
-        data.retry.parent === current.invite.id) reset();
+        data.retry.parent === (current.invite.retry?.parent ?? current.invite.id) &&
+        data.id !== current.invite.id && data.exp > current.invite.exp && data.retry.until > Date.now()) reset();
     if (current) {
       const owner = current;
       const matches = data.type === "answer" && owner.host && owner.invite.id === data.id;
@@ -321,7 +323,7 @@ const FriendRoom = (() => {
       reset();
       const now = Date.now();
       void prepare({v:2, id:crypto.randomUUID(), exp:now + FriendSignal.lifetime, settings:previous.settings,
-        retry:{parent:previous.id, until:now + 30_000}}, true);
+        retry:{parent:previous.retry?.parent ?? previous.id, until:now + 30_000}}, true);
     }
   }
   function checkGuest(s) {
@@ -332,10 +334,13 @@ const FriendRoom = (() => {
       translate();
     }
   }
-  function sharedReply(s) {
-    if (!s || s.host || s.started || current !== s || s.sentAt) return;
-    s.sentAt = Date.now();
-    s.feedbackTimer = setTimeout(() => checkGuest(s), 30_000);
+  function sharedReply(s, sentAt = Date.now()) {
+    if (!s || s.host || s.started || current !== s) return;
+    if (!s.sentAt) {
+      s.sentAt = sentAt;
+      s.feedbackTimer = setTimeout(() => checkGuest(s), Math.max(0, s.sentAt + 30_000 - Date.now()));
+    }
+    checkGuest(s);
   }
   async function copy(url, original) {
     if (!url) return;
@@ -361,13 +366,13 @@ const FriendRoom = (() => {
     const url = shareUrl, active = current;
     if (!url) return;
     if (navigator.share) {
+      const openedAt = Date.now();
       try {
         await navigator.share({url});
         if (url === shareUrl && active && !active.host) {
           status = "friendSent";
           translate();
-          sharedReply(active);
-          checkGuest(active);
+          sharedReply(active, openedAt);
         }
         return;
       } catch (e) { if (e.name === "AbortError" || url !== shareUrl) return; }

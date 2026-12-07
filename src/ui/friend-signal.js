@@ -52,7 +52,9 @@ const FriendSignal = (() => {
     try {
       if (text.length > 26_000) throw Error();
       const url = new URL(text.trim());
-      if (url.origin !== location.origin || !url.hash.startsWith(prefix)) throw Error();
+      const gamePath = path => path.replace(/\/index\.html$/, "/").replace(/\/$/, "");
+      if (url.origin !== location.origin || gamePath(url.pathname) !== gamePath(location.pathname) ||
+          !url.hash.startsWith(prefix)) throw Error();
       const data = decode(url.hash.slice(prefix.length));
       if (data.error || data.type === "answer") return data;
     } catch {}

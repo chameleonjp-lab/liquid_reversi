@@ -27,6 +27,7 @@
 }
 #friendDialog {
   width: min(90vw, 390px); max-height: 85dvh; overflow: auto; padding: 18px;
+  pointer-events: auto;
   background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--glass-border); border-radius: 18px;
 }
 #friendDialog::backdrop { background: rgba(0,0,0,.72); }
@@ -48,7 +49,7 @@
 /* Leave room for the actual board while the invited player sends the reply. */
 .friend-preview #gameHud { display: none; }
 .friend-preview #friendDialog[open] {
-  position: relative; inset: auto; z-index: 12; flex: 0 1 auto; pointer-events: auto;
+  position: relative; inset: auto; z-index: 12; flex: 0 1 auto;
   margin: 0 auto max(8px, env(safe-area-inset-bottom)); max-height: 52%; padding: 12px;
 }
 .friend-preview #friendDialog .modal-title { margin-bottom: 4px; }

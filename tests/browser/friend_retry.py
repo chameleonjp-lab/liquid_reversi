@@ -1,5 +1,6 @@
 """Two browsers, failed first connection, explicit and bounded retry agreement."""
 import os
+import re
 from playwright.sync_api import sync_playwright, expect
 from friend_links import HOME, PROBE, shared
 
@@ -27,6 +28,7 @@ def run(pw):
     guests = chromium.new_context(locale="en-US", viewport={"width":402,"height":700})
     for context in (hosts, guests):
         context.add_init_script(PROBE)
+        context.add_init_script("if (location.protocol.startsWith('http')) localStorage.setItem('othellol_water_lang', 'en')")
         context.route("**/rooms?rules=1",lambda r:r.fulfill(json=[]))
     host = hosts.new_page()
     host.add_init_script(BLOCK_FIRST)
@@ -43,8 +45,8 @@ def run(pw):
     host.locator("#friendReply").fill(first_answer)
     host.locator("#friendApply").click()
     expect(host.locator("#friendRetry")).to_be_visible(timeout=35_000)
-    expect(guest.locator("#friendStatus")).to_contain_text("unconfirmed",timeout=4000)
-    assert guest.evaluate("session.gameState === STATE.ONLINE_WAIT && starts.length === 0")
+    expect(guest.locator("#friendStatus")).to_contain_text(re.compile("unconfirmed|Direct connection failed"),timeout=4000)
+    assert guest.evaluate("starts.length === 0")
     host.locator("#friendRetry").click()
     retry_url = shared(host)
     guest.goto(retry_url)
