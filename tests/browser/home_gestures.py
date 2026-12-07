@@ -132,17 +132,21 @@ def check_daily_limit(browser):
         expect(dialog).to_contain_text("09:00")
         page.locator("#onlineDailyLimitClose").tap()
         expect(dialog).to_be_hidden()
-        page.locator("#refreshRandomIdBtn").tap()
         assert len(requested) == 1
+        with page.expect_response("**/rooms?rules=1"):
+            page.locator("#refreshRandomIdBtn").tap()
+        assert len(requested) == 2
         page.reload()
-        page.locator('[data-mode="online"]').tap()
+        assert len(requested) == 2
+        with page.expect_response("**/rooms?rules=1"):
+            page.locator('[data-mode="online"]').tap()
         expect(note).to_contain_text("09:00")
-        assert len(requested) == 1
+        assert len(requested) == 3
         page.evaluate("reachLimitReset()")
         expect(note).to_be_hidden()
         expect(page.locator("#createRoomBtn")).to_be_enabled()
         expect(page.locator("#joinRoomBtn")).to_be_enabled()
-        assert len(requested) == 1
+        assert len(requested) == 3
 
     with browser.new_context(
         viewport={"width": 402, "height": 700}, has_touch=True, timezone_id="UTC",
