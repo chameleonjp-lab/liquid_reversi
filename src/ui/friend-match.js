@@ -8,6 +8,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   const boardOptions = {ruleMode:rule, seed:rule === "fair" ? BoardRules.fixedFairSeed(size) : 0};
   let board = BoardRules.createCanonicalState(size, boardOptions);
   let phase = "opening", reason = null, winner = null, staged = null, requested = false;
+  let wantedMove = null;
   let deadline = 0, frozen = turnTime, recoverBy = 0, lastSeen = 0, lastBeat = 0, interval;
   let recovery = 0, snapshotSent = 0, stagedAt = 0;
   const mine = host ? color : 1 - color;
@@ -83,6 +84,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     if (host) propose(r, c);
     else {
       requested = true;
+      wantedMove = {r, c};
       send({type:"request", base:board.hash, index:board.moveIndex, r, c});
     }
     GameUI.updateCanvasInteractivity();
@@ -132,7 +134,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
   }
   function validTime(ms) { return Number.isFinite(ms) && ms >= 0 && ms <= turnTime; }
   function receive(m) {
-    if (!m || typeof m.type !== "string" || phase === "finished") return;
+    if (!available() || !m || typeof m.type !== "string" || phase === "finished") return;
     if (phase === "reconnecting" && now() >= recoverBy) { end("abandoned", null); return; }
     lastSeen = now();
     if (phase === "opening") {
@@ -184,6 +186,7 @@ function createFriendMatch({invite, host, send, available, onStart, onFailure}) 
     if (m.type === "request" && host && board.turn !== mine && m.index === board.moveIndex && m.base === board.hash) {
       propose(m.r, m.c);
     } else if (m.type === "proposal" && !host && !staged && m.index === board.moveIndex && m.base === board.hash) {
+      if (board.turn === mine && (!requested || wantedMove.r !== m.r || wantedMove.c !== m.c)) return;
       if (stage(m.r, m.c) && m.hash === staged.hash) send({type:"receipt", hash:staged.hash});
       else pause();
     } else if (staged && staged.hash === m.hash &&

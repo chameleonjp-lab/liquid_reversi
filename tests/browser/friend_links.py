@@ -1,9 +1,12 @@
 """Play through invite, reply in a second tab, moves and results over native WebRTC."""
 import os
+import re
 from playwright.sync_api import sync_playwright, expect
 
 HOME = os.getenv("GAME_URL", "http://127.0.0.1:5173")
 PROBE = """
+(() => {
+if (!/^https?:$/.test(location.protocol)) return;
 localStorage.setItem('liquid_reversi_low_graphics','1');
 Object.defineProperty(navigator,'share',{value:async ({url})=>{window.shared=url}});
 window.friendIce=[];
@@ -15,6 +18,7 @@ window.starts=[];
 document.addEventListener('DOMContentLoaded',()=>{
   LabPlayCount.record=id=>{window.starts.push(id);throw Error('offline counter')};
 });
+})();
 """
 
 
@@ -26,14 +30,17 @@ def shared(page):
 def run(pw):
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=[
         "--no-sandbox", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns"])
-    contexts = [browser.new_context(viewport={"width": 402, "height": 700}) for _ in range(2)]
+    webkit = pw.webkit.launch()
+    contexts = [engine.new_context(viewport={"width": 402, "height": 700}) for engine in (browser, webkit)]
     errors, requests = [], []
     for context in contexts:
         context.add_init_script(PROBE)
         context.route("**/rooms?rules=1", lambda route: route.fulfill(json=[]))
         context.on("request", lambda req: requests.append(req.url.split("#", 1)[0]))
-        context.on("page", lambda page: page.on("pageerror", lambda err: errors.append(str(err))))
-        context.on("websocket", lambda _: errors.append("unexpected room socket"))
+        def watch(page):
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            page.on("websocket", lambda _: errors.append("unexpected room socket"))
+        context.on("page", watch)
     host, guest = [c.new_page() for c in contexts]
     host.goto(HOME)
     host.locator('[data-mode="online"]').click()
@@ -71,6 +78,19 @@ def run(pw):
         for page in (host, guest):
             page.wait_for_function("n=>session.canonicalMoveLog.length===n", arg=index + 1)
         assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
+    expect(host.locator("#onlineTurnClock")).to_have_class(re.compile("urgent"), timeout=14_000)
+    expect(host.locator("#turnWarningFrame")).to_be_visible(timeout=6500)
+    contexts[1].set_offline(True)
+    for page in (guest, host):
+        expect(page.locator("#reconnectPanel")).to_be_visible(timeout=6500)
+        expect(page.locator("#turnWarningFrame")).to_be_hidden()
+    clock_before = host.locator("#turnClockValue").inner_text()
+    host.wait_for_timeout(1300)
+    assert clock_before == host.locator("#turnClockValue").inner_text()
+    contexts[1].set_offline(False)
+    for page in (host, guest):
+        expect(page.locator("#reconnectPanel")).to_be_hidden(timeout=5000)
+    assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
     guest.locator("#pauseBtn").click()
     guest.locator("#retireBtn").click()
     for page in (host, guest):
@@ -81,6 +101,7 @@ def run(pw):
     assert host.evaluate("starts.length") == 1
     assert not [r for r in requests[before_join:] if not r.startswith(HOME) or "/rooms" in r]
     assert not errors, errors
+    webkit.close()
     browser.close()
     print("Native host-only WebRTC: two profiles, acknowledged cross-tab reply, matching boards, moves, resignation and one start.")
 
