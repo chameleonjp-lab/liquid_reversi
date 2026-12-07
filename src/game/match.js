@@ -51,11 +51,13 @@ const Match = (function () {
     session.fairMatchSeed = 0;
     session.fairHandicapCell = null;
     if (session.ruleMode === "fair") {
-      session.fairMatchSeed = isOnline ? onlineBoard.seed : crypto.getRandomValues(new Int32Array(1))[0];
-      if (isOnline) session.fairHandicapCell = onlineBoard.handicapCell;
-      else if (session.gameMode === "cpu" && session.cpuDifficulty === 4) {
-        session.fairHandicapCell = BoardRules.fixedFairHandicapCell(session.boardSize);
+      if (isOnline) {
+        session.fairMatchSeed = onlineBoard.seed;
+        session.fairHandicapCell = onlineBoard.handicapCell;
       } else {
+        const fixed = session.gameMode === "cpu" && session.cpuDifficulty === 4;
+        session.fairMatchSeed = fixed ? BoardRules.fixedFairSeed(session.boardSize) :
+          crypto.getRandomValues(new Int32Array(1))[0];
         session.fairHandicapCell = BoardRules.pickFairHandicapCell(session.boardSize, session.fairMatchSeed);
       }
     }

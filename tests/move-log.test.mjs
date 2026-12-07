@@ -55,6 +55,7 @@ test("new fair rooms use the fixed cell and old rooms replay their original open
       const fresh = restoreBoard(newRoomLog(n, mode));
       assert.deepEqual(fresh.handicapCell, mode === "fair" ? expected : null);
       assert.ok(rules.validateRoomBoard(fresh));
+      assert.deepEqual(rules.createCanonicalState(n, {ruleMode:mode, seed:fresh.seed}), fresh);
     }
     const old = newLog(n, {ruleMode:"fair", seed:0});
     assert.notDeepEqual(old.handicapCell, expected);
