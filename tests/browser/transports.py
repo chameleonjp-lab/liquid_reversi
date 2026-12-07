@@ -86,6 +86,8 @@ class Browser:
                 self.other_lab_requests.append((req.method, req.url.split("?", 1)[0]))
                 route.abort()
         context.route("https://*.supabase.co/**", isolate_supabase)
+        # Automated matches must never request a paid impression.
+        context.route("**/assets/result-sponsor.html", lambda route: route.abort())
         context.add_init_script(self.script)
         return context
 

@@ -7,6 +7,7 @@ const WAIT_MS = 15 * 60_000;
 const MATCH_MS = 2 * 60 * 60_000;
 const SILENT_MS = 18_000;
 const UTC_DAY_MS = 24 * 60 * 60_000;
+const WRITE_RECHECK_MS = 60_000;
 const protocol = "liquid-v1";
 const lobby = env => env.LOBBY.getByName("waiting");
 const readySockets = (ctx, tag) => ctx.getWebSockets(tag).filter(ws => ws.readyState === 1);
@@ -33,8 +34,10 @@ export class Lobby extends DurableObject {
       this.sql.exec("CREATE TABLE fair_waiting (code TEXT PRIMARY KEY, game TEXT, expires INTEGER)");
     this.nextCleanup = 0;
     this.writeLimitUntil = 0;
+    this.nextWriteCheck = 0;
   }
   noteWriteLimit(resetAt) {
+    if (this.writeLimitUntil <= Date.now()) this.nextWriteCheck = Date.now() + WRITE_RECHECK_MS;
     this.writeLimitUntil = Math.max(this.writeLimitUntil, resetAt);
   }
   open(code, game, expires, ruleMode) {
@@ -50,14 +53,22 @@ export class Lobby extends DurableObject {
         game = excluded.game, expires = excluded.expires
       WHERE game <> excluded.game OR expires <> excluded.expires
     `, code, game, expires);
+    this.writeLimitUntil = 0;
   }
   close(code, game) {
     this.sql.exec("DELETE FROM waiting WHERE code = ? AND game = ?", code, game);
     this.sql.exec("DELETE FROM fair_waiting WHERE code = ? AND game = ?", code, game);
   }
-  list(supportsFair) {
+  async list(supportsFair) {
     const now = Date.now();
-    if (this.writeLimitUntil > now) return {resetAt:this.writeLimitUntil};
+    if (this.writeLimitUntil > now) {
+      if (now < this.nextWriteCheck) return {resetAt:this.writeLimitUntil};
+      // A plan change can restore writes before the original daily reset.
+      // Probe one fixed key on demand, at most once a minute for the entire lobby.
+      this.nextWriteCheck = now + WRITE_RECHECK_MS;
+      await this.ctx.storage.put("last-write-check", now);
+      this.writeLimitUntil = 0;
+    }
     if (!supportsFair) {
       const rooms = this.sql.exec("SELECT code FROM waiting WHERE expires > ? ORDER BY random() LIMIT 6", now)
         .toArray().map(row => row.code);

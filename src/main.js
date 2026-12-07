@@ -41,6 +41,12 @@
     BoardView.startAnimation();
   }
 
+  function clearOldInvite() {
+    if (!location.hash.startsWith("#friend=")) return false;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    return true;
+  }
+
   function init() {
     BoardRules.initBoardBuffer(session.board, session.boardSize);
     session.displayBoard.set(session.board);
@@ -48,9 +54,11 @@
     session.cellAge.fill(10.0);
     session.cellMixProgress.fill(1.0);
 
-    const friendLink = FriendSignal.read();
+    // Discard connection details from retired invitations before constructing any share links.
+    const oldInvite = clearOldInvite();
+    if (oldInvite) session.gameMode = "online";
     CafeTheme.restore();
-    Language.restoreLanguage(Boolean(friendLink));
+    Language.restoreLanguage(oldInvite);
     Language.buildLanguageGrid();
     Language.applyLanguage();
     CafeTheme.bindLabels();
@@ -71,9 +79,13 @@
       } catch {}
     });
 
-    FriendRoom.bind();
-    if (friendLink) FriendRoom.receive(friendLink);
-    else OnlineRoom.restore();
+    OnlineRoom.restore();
+    if (oldInvite && !OnlineRoom.busy) OnlineRoom.refresh(true);
+    window.addEventListener("hashchange", () => {
+      if (clearOldInvite() && session.gameState === STATE.HOME && !OnlineRoom.busy) {
+        document.querySelector('[data-mode="online"]').click();
+      }
+    });
   }
 
   if (document.readyState === "loading") {

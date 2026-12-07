@@ -148,6 +148,47 @@
   max-height: 53%;
   animation: resultCardSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+#resultSponsor:not([hidden]) {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  grid-column: 1 / -1;
+}
+#resultSponsorLabel {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+#resultSponsor iframe {
+  display: block;
+  border: 0;
+}
+#resultModal .modal-box:has(#resultSponsor:not([hidden])) {
+  max-height: 100%;
+}
+@media (max-width: 380px) {
+  #gameViewport #resultModal {
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+  }
+  #gameViewport #resultModal .modal-box {
+    padding-inline: 4px;
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+  :root:not([data-theme="cafe"]) #resultModal .modal-box:has(#resultSponsor:not([hidden])) {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    column-gap: 20px;
+    align-content: start;
+    max-width: 760px;
+  }
+  :root:not([data-theme="cafe"]) #resultSponsor {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: start;
+    margin-bottom: 0;
+  }
+}
 #resultModal .modal-title {
   margin: 0 0 6px;
   font-size: 19px;
