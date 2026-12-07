@@ -1,0 +1,96 @@
+/* The board has its own viewport; a late or absent ad never moves it. */
+#resultBoardWindow {
+  display: none;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+:root:not([data-theme="cafe"]) #gameViewport #resultModal.visible {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: clamp(100px, 29%, 340px) minmax(0, 1fr);
+  align-items: start;
+  justify-items: center;
+  gap: 5px;
+  padding: max(6px, env(safe-area-inset-top))
+    max(7px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom))
+    max(7px, env(safe-area-inset-left));
+}
+:root:not([data-theme="cafe"]) #resultModal.visible #resultBoardWindow {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#gameViewport #resultModal .modal-box {
+  position: relative;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 8px 9px;
+}
+#resultModal .modal-title {
+  font-size: clamp(16px, 4.4vw, 20px);
+  line-height: 1.15;
+  margin: 0 0 4px;
+}
+#resultModal .modal-sub {
+  margin: 0 0 5px;
+  line-height: 1.2;
+}
+#resultModal .result-scores {
+  margin: 5px 0 6px;
+  gap: 6px;
+}
+#resultModal .score-box { padding: 6px 5px; min-width: 0; }
+#resultModal .score-who { margin-bottom: 2px; overflow-wrap: anywhere; line-height: 1.2; }
+#resultModal .score-val { font-size: clamp(18px, 5vw, 23px); line-height: 1.15; }
+#resultModal .modal-stack { margin-top: 6px; gap: 5px; }
+#resultModal .modal-btn {
+  min-height: 44px;
+  padding: 5px 8px;
+  line-height: 1.14;
+  font-size: clamp(12px, 3.65vw, 14px);
+  overflow-wrap: anywhere;
+}
+#resultModal .result-actions { gap: 5px; }
+
+/* Keep an unfilled ad out of layout, without changing the creative dimensions. */
+#resultSponsor[data-pending] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 300px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+#resultSponsorLabel { line-height: 1; }
+
+@media (max-width: 380px) {
+  :root:not([data-theme="cafe"]) #gameViewport #resultModal.visible,
+  #gameViewport #resultModal.visible {
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+  }
+  #gameViewport #resultModal .modal-box { padding-inline: 4px; }
+}
+@media (orientation: landscape) and (min-width: 580px) and (max-height: 500px) {
+  :root:not([data-theme="cafe"]) #gameViewport #resultModal.visible {
+    grid-template-columns: minmax(0, 1fr) minmax(314px, 47%);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+  :root:not([data-theme="cafe"]) #resultModal .modal-box { padding-inline: 5px; }
+  :root:not([data-theme="cafe"]) #gameViewport #resultModal .modal-stack {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :root:not([data-theme="cafe"]) #resultModal #resultShareFallback:not([hidden]) {
+    grid-column: 1 / -1;
+  }
+}

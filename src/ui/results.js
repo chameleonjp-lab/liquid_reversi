@@ -31,9 +31,12 @@ const Results = (function () {
 
   function openResultPanel() {
     resultModal.classList.add("visible");
-    if (session.themeMode !== "cafe") return;
-    const panel = resultModal.querySelector(".modal-box");
-    panel.scrollTop = 0;
+    const panel = resultModal.querySelector?.(".modal-box");
+    if (panel) panel.scrollTop = 0;
+    if (session.themeMode !== "cafe") {
+      BoardView.updateCameraTarget(true);
+      return;
+    }
     panel.focus({preventScroll: true});
   }
 

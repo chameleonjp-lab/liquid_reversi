@@ -23,6 +23,8 @@
     frame?.remove();
     frame = null;
     slot.hidden = true;
+    delete slot.dataset.pending;
+    slot.removeAttribute("aria-hidden");
   }
 
   function update() {
@@ -43,16 +45,21 @@
     frame.height = 250;
     frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
     frame.referrerPolicy = "origin";
-    frame.src = "./assets/result-sponsor.html";
+    frame.src = "./assets/result-sponsor.html?v=2";
+    slot.dataset.pending = "true";
+    slot.setAttribute("aria-hidden", "true");
     slot.hidden = false;
     slot.append(frame);
-    panel.scrollTop = 0;
     loadTimeout = setTimeout(removeFrame, 15000);
   }
 
   window.addEventListener("message", event => {
     if (!frame || event.source !== frame.contentWindow || event.origin !== "null") return;
-    if (event.data === "result-sponsor-rendered") clearTimeout(loadTimeout);
+    if (event.data === "result-sponsor-rendered") {
+      clearTimeout(loadTimeout);
+      delete slot.dataset.pending;
+      slot.removeAttribute("aria-hidden");
+    }
     if (event.data === "result-sponsor-unavailable") removeFrame();
   });
   new MutationObserver(update).observe(modal, {attributes: true, attributeFilter: ["class"]});

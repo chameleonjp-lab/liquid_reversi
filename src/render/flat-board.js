@@ -2,7 +2,7 @@
 
 const FlatBoard = (() => {
   const boardArea = document.getElementById("boardArea");
-  const resultPanel = document.querySelector("#resultModal .modal-box");
+  const resultWindow = document.getElementById("resultBoardWindow");
   const background = {ink: "#06130d", cafe: "#1b100b"};
   const palette = {
     ink: {dark: [19, 24, 29], light: [244, 247, 249], mixed: [144, 155, 165], whiteLabelAbove: .64},
@@ -93,8 +93,12 @@ const FlatBoard = (() => {
 
   function placement(rect) {
     if (session.gameState === STATE.GAMEOVER && session.themeMode === "ink") {
-      const upperHeight = Math.max(0, Math.min(rect.height, resultPanel.getBoundingClientRect().top - rect.top));
-      return fit(rect.width, upperHeight || rect.height * .46, true);
+      const area = resultWindow?.getBoundingClientRect();
+      if (!area?.width || !area.height) return fit(rect.width, rect.height * .46, true);
+      const layout = fit(area.width, area.height, true);
+      layout.x += area.left - rect.left;
+      layout.y += area.top - rect.top;
+      return layout;
     }
     const area = boardArea.getBoundingClientRect();
     const layout = fit(area.width, area.height, session.isTopDownView);

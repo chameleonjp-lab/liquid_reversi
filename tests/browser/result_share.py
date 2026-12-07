@@ -43,7 +43,11 @@ def check(browser):
     for move, index in enumerate(cells, start=1):
         page.touchscreen.tap(*cell(page, *divmod(index, 6)))
         wait_board(page, move)
+    # The CI tap lands over the replay button after the panel appears.
+    # On touch engines that hit-test again for click, it must not start a replay.
     page.touchscreen.tap(200, 350)
+    expect(page.locator("#resultModal")).to_be_visible()
+    assert page.evaluate("session.gameState === STATE.GAMEOVER && session.canonicalMoveLog.length === 32")
     share = page.locator("#resultShareBtn")
     fallback = page.locator("#resultShareFallback")
     expect(share).to_be_enabled(timeout=15000)
@@ -116,8 +120,44 @@ def check(browser):
     expect(download).to_be_visible()
     assert download.get_attribute("href") != href
     check_player_labels(page, share)
+    check_result_tap_is_not_replay(page)
     assert not errors, errors
     context.close()
+
+
+def check_result_tap_is_not_replay(page):
+    page.set_viewport_size({"width": 402, "height": 700})
+    replay = page.locator("#playAgainBtn")
+    target = replay.bounding_box()
+    point = [target["x"] + target["width"] / 2, target["y"] + target["height"] / 2]
+    # The share-label fixtures above temporarily use synthetic online results.
+    page.evaluate('session.gameMode = "pvp"')
+    replay.tap()
+    page.evaluate("""() => {
+      session.gameState = STATE.RESULT_WAIT;
+      GameUI.updateCanvasInteractivity();
+    }""")
+    # Exercise the compatibility re-hit-test deliberately on both engines.
+    # On the old implementation pointerup opens the overlay, so the following
+    # click hits its replay button instead of the board and starts another game.
+    trace = page.evaluate("""([x,y]) => {
+      const hit = () => document.elementFromPoint(x, y);
+      const init = {bubbles:true,cancelable:true,clientX:x,clientY:y,
+        pointerType:"touch",pointerId:19,isPrimary:true,button:0};
+      const start = hit();
+      start.dispatchEvent(new PointerEvent("pointerdown",init));
+      start.dispatchEvent(new PointerEvent("pointerup",init));
+      const target = hit();
+      const afterRelease = session.gameState;
+      target.dispatchEvent(new MouseEvent("click",init));
+      return {afterRelease, clickTarget:target.closest("button")?.id ?? "",
+        afterClick:session.gameState};
+    }""", point)
+    assert trace == {"afterRelease": "RESULT_WAIT", "clickTarget": "", "afterClick": "GAMEOVER"}, trace
+    expect(page.locator("#resultModal")).to_be_visible()
+    expect(replay).to_be_visible()
+    replay.tap()
+    expect(page.locator("#resultModal")).to_be_hidden()
 
 
 def check_player_labels(page, share):
