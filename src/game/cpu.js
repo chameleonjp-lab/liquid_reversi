@@ -143,8 +143,10 @@ const CpuOpponent = (function () {
 
   function computeBestCpuMove(buf, N, aiPlayer, difficulty, ruleMode = "standard") {
     const demon = difficulty === 4;
-    // Reserve two milliseconds for the last board update and returning the move.
-    var deadline = demon ? performance.now() + 340 - 2 : Infinity;
+    // Leave a frame within the 340 ms budget for the last update and worker scheduling.
+    const demonBudgetMs = 340;
+    const returnMarginMs = 16;
+    var deadline = demon ? performance.now() + demonBudgetMs - returnMarginMs : Infinity;
     const evaluate = demon ? evaluateBoardCornerMaster : evaluateBoardClassic;
     var candidates = getCandidateMoves(buf, N, demon);
     if (candidates.length === 0) return null;
