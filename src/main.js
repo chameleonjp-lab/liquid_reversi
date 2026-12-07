@@ -47,7 +47,7 @@
 
     const friendLink = FriendSignal.read();
     CafeTheme.restore();
-    Language.restoreLanguage();
+    Language.restoreLanguage(Boolean(friendLink));
     Language.buildLanguageGrid();
     Language.applyLanguage();
     CafeTheme.bindLabels();

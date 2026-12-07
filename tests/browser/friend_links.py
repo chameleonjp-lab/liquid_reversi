@@ -33,7 +33,7 @@ def run(pw):
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=[
         "--no-sandbox", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns"])
     webkit = pw.webkit.launch()
-    contexts = [engine.new_context(viewport={"width": 402, "height": 700}) for engine in (browser, webkit)]
+    contexts = [engine.new_context(locale="ja-JP", viewport={"width": 402, "height": 700}) for engine in (browser, webkit)]
     errors, requests = [], []
     for context in contexts:
         context.add_init_script(PROBE)
@@ -165,6 +165,18 @@ def run(pw):
     assert host.evaluate("OthellolCore.exportState()") == guest.evaluate("OthellolCore.exportState()")
     assert host.locator("#resultTitle").inner_text() == guest.locator("#resultTitle").inner_text()
     assert host.evaluate("starts.length") == 2 and guest.evaluate("starts.length") == 0
+    host.close()
+    tab.clock.install()
+    tab.goto(third_answer)
+    tab.clock.fast_forward(13_000)
+    expect(tab.locator("#friendStatus")).to_contain_text("元の画面を閉じた場合")
+    french = webkit.new_context(locale="fr-FR")
+    french.add_init_script("if(location.protocol==='http:')localStorage.setItem('liquid_reversi_low_graphics','1')")
+    landing = french.new_page()
+    landing.goto(HOME + "/#friend=broken")
+    expect(landing.locator("html")).to_have_attribute("lang", "fr")
+    expect(landing.locator("#friendStatus")).to_contain_text("Le lien est illisible")
+    french.close()
     assert not errors, errors
     webkit.close()
     browser.close()
