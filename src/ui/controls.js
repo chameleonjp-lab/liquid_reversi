@@ -121,7 +121,7 @@ const Controls = (function () {
       modeBtns[j].addEventListener("click", function () {
         if (session.gameMode === "online") OnlineRoom.reset();
         session.gameMode = this.getAttribute("data-mode");
-        if (session.gameMode === "online") OnlineRoom.refresh();
+        if (session.gameMode === "online") OnlineRoom.refresh(true);
         GameUI.refreshHomeSelections();
       });
     }
