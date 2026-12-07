@@ -98,7 +98,8 @@ const FriendRoom = (() => {
         };
         ch.onopen = () => {
           if (current !== s) return;
-          arm(s, 30_000, "friendFailed");
+          // The inviter’s existing deadline runs from acceptance, including this handshake.
+          if (!host) arm(s, 30_000, "friendFailed");
           s.match.opened();
         };
         ch.onclose = () => {
