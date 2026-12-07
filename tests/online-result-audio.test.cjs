@@ -18,7 +18,7 @@ function onlineResult({ink = 50, color = 1, winner = null, reason = null}) {
       playDefeatSound: mode => sounds.push(["loss", mode]),
       playDrawSound: () => sounds.push(["draw"])
     },
-    session: {gameMode:"online", humanColor:color, surrenderWinner:winner},
+    session: {themeMode:"ink", gameMode:"online", humanColor:color, surrenderWinner:winner},
     STATE: {GAMEOVER:"over"},
     BoardView: {hideHover() {}, updateCellLabels() {}, updateCameraTarget() {}},
     GameUI: {updateHud() {}, updateCanvasInteractivity() {}},

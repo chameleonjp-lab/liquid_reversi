@@ -79,15 +79,16 @@ def assert_idle(page):
 
 
 def assert_header(page):
-    lang, graphics, cafe = [
+    lang, graphics, matcha, cafe = [
         page.locator(selector).bounding_box()
-        for selector in ("#langBtn", "#homeGraphicsBtn", "#cafeThemeLink")
+        for selector in ("#langBtn", "#homeGraphicsBtn", "#matchaThemeLink", "#cafeThemeLink")
     ]
     emblem = page.locator(".emblem-wrap").bounding_box()
     assert lang["x"] + lang["width"] < graphics["x"]
-    assert 0 < cafe["x"] - (graphics["x"] + graphics["width"]) <= 8
+    for left, right in ((graphics, matcha), (matcha, cafe)):
+        assert 0 < right["x"] - (left["x"] + left["width"]) <= 8, (left, right)
     assert cafe["x"] + cafe["width"] <= page.viewport_size["width"]
-    assert max(box["y"] + box["height"] for box in (lang, graphics, cafe)) <= emblem["y"]
+    assert max(box["y"] + box["height"] for box in (lang, graphics, matcha, cafe)) <= emblem["y"]
 
 
 def check(browser):

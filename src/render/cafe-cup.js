@@ -4,7 +4,8 @@ const CafeCup = (() => {
   const home = document.getElementById("cafeEmblemCanvas").getContext("2d");
   const result = document.getElementById("cafeResultCup").getContext("2d");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const milk = [251, 245, 234], latte = [153, 94, 50], coffee = [18, 9, 4];
+  const coffeeColors = [[251,245,234], [153,94,50], [18,9,4]];
+  const matchaColors = [[251,247,236], [116,162,93], [28,79,42]];
   const size = 76;
   const marble = document.createElement("canvas");
   marble.width = marble.height = size;
@@ -59,6 +60,7 @@ const CafeCup = (() => {
   }
 
   function drawHomeMarble(time, ratio) {
+    const [milk, latte, coffee] = CafeTheme.isMatcha() ? matchaColors : coffeeColors;
     const cos = Math.cos(time * .75), sin = Math.sin(time * .75);
     for (let i = 0; i < size * size; i++) {
       const x = polar[i * 3], y = polar[i * 3 + 1];

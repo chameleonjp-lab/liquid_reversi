@@ -15,6 +15,7 @@ uniform float uGridSize;
 uniform float uTime;
 uniform vec4 uRipples[8];
 uniform bool uCafe;
+uniform bool uMatcha;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){
@@ -109,9 +110,9 @@ void main(){
     float coverage = smoothstep(0.02, 0.40, field);
     float blend = mix(uCupRatio, colorMix, coverage);
     blend = clamp(blend + 0.20 * stream * (1.0 - abs(2.0*blend - 1.0)), 0.0, 1.0);
-    vec3 milk = vec3(0.985, 0.962, 0.918);
-    vec3 latte = vec3(0.600, 0.370, 0.195);
-    vec3 coffee = vec3(0.068, 0.032, 0.015);
+    vec3 milk = uMatcha ? vec3(0.984,0.969,0.925) : vec3(0.985, 0.962, 0.918);
+    vec3 latte = uMatcha ? vec3(0.455,0.635,0.365) : vec3(0.600, 0.370, 0.195);
+    vec3 coffee = uMatcha ? vec3(0.110,0.310,0.165) : vec3(0.068, 0.032, 0.015);
     vec3 drink = blend < 0.5 ? mix(milk, latte, blend*2.0) : mix(latte, coffee, blend*2.0 - 1.0);
     float sheen = smoothstep(0.65, 1.0, stream) * 0.085;
     // A single-colour finish still shows moving folds in its own liquid.
@@ -169,9 +170,9 @@ void main(){
   vec3 pureBlack = vec3(0.035, 0.04, 0.045);
   vec3 baseCol = mix(pureWhite, pureBlack, marble);
   if (uCafe) {
-    vec3 milk = vec3(0.985, 0.962, 0.918);
-    vec3 caramel = vec3(0.600, 0.370, 0.195);
-    vec3 coffee = vec3(0.068, 0.032, 0.015);
+    vec3 milk = uMatcha ? vec3(0.984,0.969,0.925) : vec3(0.985, 0.962, 0.918);
+    vec3 caramel = uMatcha ? vec3(0.455,0.635,0.365) : vec3(0.600, 0.370, 0.195);
+    vec3 coffee = uMatcha ? vec3(0.110,0.310,0.165) : vec3(0.068, 0.032, 0.015);
     baseCol = marble < 0.5 ? mix(milk, caramel, marble * 2.0)
       : mix(caramel, coffee, (marble - 0.5) * 2.0);
   }
@@ -191,8 +192,13 @@ void main(){
   if (uCafe) {
     float rimOnly = 1.0 - smoothstep(0.0, 0.55, edge);
     lit = baseCol * (0.58 + diff1 * 0.25 + diff2 * 0.10);
-    lit += vec3(1.0, 0.94, 0.87) * (spec1 * 0.28 + fresnel * 0.08) * rimOnly;
-    lit += vec3(0.72, 0.38, 0.17) * abs(rH) * 0.23;
+    if (uMatcha) {
+      lit += vec3(0.98,0.98,0.91) * spec1 * 0.25 * rimOnly;
+      lit += vec3(0.45,0.60,0.33) * abs(rH) * 0.12 * rimOnly;
+    } else {
+      lit += vec3(1.0, 0.94, 0.87) * (spec1 * 0.28 + fresnel * 0.08) * rimOnly;
+      lit += vec3(0.72, 0.38, 0.17) * abs(rH) * 0.23;
+    }
   } else {
     lit += vec3(1.0) * (spec1 * 0.95 + spec2 * 0.32);
     lit += mix(vec3(0.65, 0.85, 0.78), vec3(0.95), 0.5) * fresnel * 0.38;
@@ -229,6 +235,7 @@ void main(){
   var PEDESTAL_FS = `uniform float uTime;
 uniform float uBlackRatio;
 uniform bool uCafe;
+uniform bool uMatcha;
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
@@ -255,6 +262,11 @@ void main(){
     float lip = exp(-lipDistance * lipDistance);
     float reflection = exp(-lightDistance * lightDistance);
     vec3 glaze = vec3(1.0, 0.985, 0.95) * (spec * 0.16 + fres * 0.045 + lip * 0.04 + reflection * height * 0.035);
+    if (uMatcha) {
+      vec3 wood = mix(vec3(0.086,0.047,0.024),vec3(0.231,0.137,0.078),height);
+      gl_FragColor = vec4(wood * (0.8 + 0.18*diff),1.0);
+      return;
+    }
     gl_FragColor = vec4(porcelain * (0.71 + 0.12 * height + 0.15 * diff) + glaze, 1.0);
     return;
   }
@@ -278,6 +290,7 @@ void main(){
   var SPILL_FS = `uniform float uTime;
 uniform float uBlackRatio;
 uniform bool uCafe;
+uniform bool uMatcha;
 varying vec2 vUv;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){
@@ -299,7 +312,9 @@ void main(){
   float ink = smoothstep(0.5 - uBlackRatio * 0.48, 0.95 - uBlackRatio * 0.48, sw);
   vec3 col = mix(vec3(0.03, 0.05, 0.045), vec3(0.84, 0.89, 0.87), 1.0 - ink);
   float rim = smoothstep(lobe - 0.18, lobe - 0.03, r);
-  if (uCafe) {
+  if (uMatcha) {
+    col = mix(vec3(0.086,0.047,0.024),vec3(0.455,0.635,0.365),1.0-ink);
+  } else if (uCafe) {
     col = mix(vec3(0.17, 0.082, 0.033), vec3(0.69, 0.48, 0.28), 1.0 - ink);
     col += vec3(0.28, 0.15, 0.065) * rim * 0.21;
   } else {
