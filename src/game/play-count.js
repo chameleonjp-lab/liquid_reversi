@@ -204,7 +204,7 @@ const LabPlayCount = (() => {
           const tx = db.transaction("buckets");
           const lower = JSON.stringify([slug]).slice(0, -1) + ",";
           const cursor = tx.objectStore("buckets").openCursor(window.IDBKeyRange.bound(lower, lower + "\uffff"));
-          tx.onabort = () => reject(tx.error);
+          tx.onabort = () => { db.close(); reject(tx.error); };
           cursor.onsuccess = () => {
             const row = cursor.result?.value;
             if (!row) { db.close(); resolve(false); }
@@ -249,17 +249,24 @@ const LabPlayCount = (() => {
       batchRetryCount = Math.min(8, batchRetryCount + 1);
       batchRetryAt = Date.now() + Math.min(15 * minute, 15_000 * 2 ** batchRetryCount);
       report("batch_ingress_deferred");
+      // A rediscovered outbox may have no legacy record or localStorage journal
+      // to keep the ordinary page timer alive after the module fails to load.
+      if (timer === undefined) timer = setTimeout(pump, Math.max(0, batchRetryAt - Date.now()));
     }).finally(() => { batchPump = undefined; });
     return batchPump;
   }
 
   function pump(closing = false) {
     clearTimeout(timer);
+    timer = undefined;
     recover();
     void drainLegacy(closing).catch(() => report("legacy_send_deferred"));
     void drainIngress(closing);
     if (!closing) discoverDurableBatch();
-    if (!closing && (pending.size || ingress.size)) timer = setTimeout(pump, 10_000);
+    if (!closing && (pending.size || ingress.size || batchRetryAt > Date.now())) {
+      const delay = pending.size || ingress.size ? 10_000 : Math.max(0, batchRetryAt - Date.now());
+      timer = setTimeout(pump, delay);
+    }
   }
 
   function queueStart(id, mode) {

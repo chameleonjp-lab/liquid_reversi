@@ -11,7 +11,7 @@ const origin='https://chameleonjp-lab.github.io', posted=[];
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 try{
  const c=await browser.newContext({serviceWorkers:'block'});
- let imports=0;
+ let imports=0, failOnce=false, failures=0;
  await c.route('**/*',r=>{
   const u=new URL(r.request().url());
   if(u.pathname==='/fixture-rpc/lab_record_play_start_batch_v1'&&u.origin===origin){
@@ -25,14 +25,26 @@ try{
     +'\nwindow.counter=LabPlayCount;';
    return r.fulfill({body,contentType:'application/javascript'});
   }
-  if(u.pathname==='/chameleonjp_lab/play-start-batch.mjs'){imports++;return r.fulfill({body:lab,contentType:'application/javascript'});}
+  if(u.pathname==='/chameleonjp_lab/play-start-batch.mjs'){
+   imports++;
+   if(failOnce){failOnce=false;failures++;return r.fulfill({status:503,body:'fixture'});}
+   return r.fulfill({body:lab,contentType:'application/javascript'});
+  }
   if(u.pathname==='/fixture-seed.mjs')return r.fulfill({body:lab,contentType:'application/javascript'});
   if(u.pathname==='/')return r.fulfill({body:'<script src="/play-count.js'+u.search+'"></script>',contentType:'text/html'});
   return r.abort('blockedbyclient');
  });
  await c.addInitScript(()=>{
    const now=Date.parse('2026-12-08T14:59:30Z')+(location.search.includes('later')?61000:0);
-   Date.now=()=>now;
+   let simulated=now;
+   Date.now=()=>simulated;
+   const originalTimer=window.setTimeout;
+   window.setTimeout=(fn,delay,...args)=>{
+     if(typeof fn==='function'&&fn.name==='pump'&&location.search.includes('later')){
+       return originalTimer(()=>{simulated+=delay;fn(...args)},30);
+     }
+     return originalTimer(fn,delay,...args);
+   };
    const set=Storage.prototype.setItem;
    Storage.prototype.setItem=function(k,v){if(k.startsWith('liquid-reversi:batch-start'))throw new DOMException('fixture','QuotaExceededError');return set.call(this,k,v)};
  });
@@ -55,14 +67,15 @@ try{
  assert.equal(posted.length,0);
  // Navigate without pagehide's best-effort sending changing the outcome.
  await c.setOffline(true);await a.close();await c.setOffline(false);
- const initial=imports;
+ const initial=imports;failOnce=true;
  const b=await c.newPage();await b.goto(origin+'/?later');await b.waitForFunction(()=>window.counter);
  for(let i=0;i<60&&!posted.length;i++) await new Promise(r=>setTimeout(r,30));
  assert.equal(posted.length,1);
  assert.equal(posted[0].p_game_slug,'liquid_reversi');
  assert.equal(posted[0].p_play_day,'2026-12-08');
  assert.equal(posted[0].p_total,1);
- assert.equal(imports,initial+1);
+ assert.equal(failures,1);
+ assert.equal(imports,initial+2);
  const bState=()=>b.evaluate(()=>new Promise((resolve,reject)=>{
   const h=indexedDB.open('chameleonjp-lab-play-start-batch-v2');
   h.onerror=()=>reject(h.error);
@@ -80,6 +93,6 @@ try{
  await foreign.reload();await foreign.waitForFunction(()=>window.counter);
  await new Promise(r=>setTimeout(r,210));
  assert.equal(posted.length,1,'no request for a different game from a cold home');
- assert.equal(imports,initial+1,'cold home with only another game pending does not load transport');
+ assert.equal(imports,initial+2,'cold home with only another game pending does not load transport');
  console.log('Recovered exactly one original-day start after marker and journal denial. Empty or foreign-only home is quiet.');
 }finally{await browser.close();}
