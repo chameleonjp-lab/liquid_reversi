@@ -233,7 +233,11 @@ console.log("first-only close, cooldown, Retry-After, reload and offline closure
   const pending = [...a.disk.keys()].find(key=>key.startsWith(journal));
   assert.ok(pending);
   a.setModuleFailure(false);
-  a.clock.ms += 29999;
+  a.clock.ms += 2000;
+  a.recordLocal('cpu');
+  const later=[...a.disk.keys()].find(key=>key.startsWith(journal)&&key!==pending);
+  assert.ok(later);
+  a.clock.ms += 27999;
   a.visible(); await drain();
   assert.equal(a.imports,1);
   assert.equal(a.durable.size,0);
@@ -242,6 +246,11 @@ console.log("first-only close, cooldown, Retry-After, reload and offline closure
   assert.equal(a.imports,2);
   assert.deepEqual(a.durable.get(pending.slice(journal.length)),{slug:"liquid_reversi",startedAt:time,mode:"pvp"});
   assert.equal(a.disk.has(pending),false);
+  assert.deepEqual(a.durable.get(later.slice(journal.length)),{slug:'liquid_reversi',startedAt:time+2000,mode:'cpu'});
+  assert.equal(a.disk.has(later),false);
+  a.visible(); a.hide(); await drain();
+  assert.equal(a.imports,2);
+  assert.equal(a.durable.size,2);
   assert.equal(a.calls.length,0);
 }
 console.log("cached start module failure recovered without old transport or early retry");
