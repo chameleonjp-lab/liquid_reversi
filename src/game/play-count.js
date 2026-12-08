@@ -31,6 +31,7 @@ const LabPlayCount = (() => {
   let batchImportAttempt = 0;
   let batchPump;
   let batchProbe;
+  let batchProbeAgain = false;
   let batchRetryAt = 0;
   let batchRetryCount = 0;
   let hasUsedBatch = batchLocalStartsEnabled;
@@ -219,7 +220,8 @@ const LabPlayCount = (() => {
   }
 
   function discoverDurableBatch() {
-    if (hasUsedBatch || ingress.size || batchProbe) return;
+    if (hasUsedBatch || ingress.size) return;
+    if (batchProbe) { batchProbeAgain = true; return; }
     batchProbe = hasDurableLocalBatch().then(found => {
       if (found) { hasUsedBatch = true; void drainIngress(); }
     }).catch(() => {
@@ -227,6 +229,7 @@ const LabPlayCount = (() => {
     }).finally(() => {
       // An empty result is only a snapshot; another tab can persist a start later.
       batchProbe = undefined;
+      if (batchProbeAgain) { batchProbeAgain = false; discoverDurableBatch(); }
     });
   }
 
@@ -311,4 +314,5 @@ const LabPlayCount = (() => {
   }
   return {record,recordLocal};
 })();
+
 

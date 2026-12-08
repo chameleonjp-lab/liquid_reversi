@@ -35,7 +35,7 @@ try{
   return r.abort('blockedbyclient');
  });
  await c.addInitScript(()=>{
-   const now=Date.parse('2026-12-08T14:59:30Z')+(location.search.includes('later')?61000:0);
+   const now=Date.parse('2026-12-08T14:59:30Z')+(location.search.includes('race-reader')?183000:location.search.includes('later')?61000:0);
    let simulated=now;
    Date.now=()=>simulated;
    const originalTimer=window.setTimeout;
@@ -47,6 +47,14 @@ try{
    };
    const set=Storage.prototype.setItem;
    Storage.prototype.setItem=function(k,v){if(k.startsWith('liquid-reversi:batch-start'))throw new DOMException('fixture','QuotaExceededError');return set.call(this,k,v)};
+ });
+ await c.addInitScript(()=>{
+  if(!location.search.includes('race-reader'))return;
+  const original=IDBFactory.prototype.databases;
+  IDBFactory.prototype.databases=async function(){
+   if(window.releaseStaleScan)return original.call(this);
+   return new Promise(resolve=>{window.releaseStaleScan=()=>resolve([]);});
+  };
  });
  const empty=await c.newPage();
  await empty.goto(origin+'/');await empty.waitForFunction(()=>window.counter);
@@ -109,6 +117,22 @@ try{
  assert.notEqual(liquidPosts()[1].p_producer_id,liquidPosts()[0].p_producer_id,'local modes use independent producers');
  assert.equal(liquidPosts()[1].p_total,1);
  assert.equal(imports,initial+3,'one discovery despite two foreground signals');
+ // A second wake-up can arrive while a stale first snapshot is still resolving.
+ await foreign.close();
+ const r=await c.newPage();await r.goto(origin+'/?later&race-reader');
+ await r.waitForFunction(()=>typeof window.releaseStaleScan==='function');
+ const add=await c.newPage();await add.goto(origin+'/?seed-only');
+ await add.evaluate(async()=>{
+  const m=await import('/fixture-seed.mjs');
+  await m.createIndexedPlayOutbox({indexedDB,uuid:()=>crypto.randomUUID()})
+    .append('liquid_reversi','raced-tab-receipt',Date.parse('2026-12-08T14:59:30Z'),'pvp');
+ });
+ await add.close();
+ await r.evaluate(()=>{window.dispatchEvent(new Event('online'));window.releaseStaleScan();});
+ for(let i=0;i<60&&liquidPosts().length<3;i++) await new Promise(r=>setTimeout(r,30));
+ assert.equal(liquidPosts().length,3,'remember wake-up during the first unresolved snapshot');
+ assert.equal(liquidPosts()[2].p_total,2);
  console.log('Recovered exactly one original-day start after marker and journal denial. Empty or foreign-only home is quiet.');
 }finally{await browser.close();}
+
 
