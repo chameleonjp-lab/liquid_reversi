@@ -7,6 +7,7 @@ const LabPlayCount = (() => {
   const slug = "liquid_reversi";
   const prefix = "liquid-reversi:pending-start:";
   const batchPrefix = "liquid-reversi:batch-start:v2:";
+  const batchDbName = "chameleonjp-lab-play-start-batch-v2";
   const batchUsedKey = "liquid-reversi:batch-start-used:v2";
   const legacyRetryKey = "liquid-reversi:pending-start-retry:v2";
   const legacyLock = "liquid-reversi:pending-start-lock:v2";
@@ -29,6 +30,7 @@ const LabPlayCount = (() => {
   let batchPromise;
   let batchImportAttempt = 0;
   let batchPump;
+  let batchProbe;
   let batchRetryAt = 0;
   let batchRetryCount = 0;
   let hasUsedBatch = batchLocalStartsEnabled;
@@ -186,6 +188,46 @@ const LabPlayCount = (() => {
     return batchPromise;
   }
 
+  async function hasDurableLocalBatch() {
+    const storage = window.indexedDB;
+    // Avoid creating an empty database merely because someone opened the home screen.
+    if (typeof storage?.databases !== "function" || !window.IDBKeyRange) return false;
+    if (!(await storage.databases()).some(info => info.name === batchDbName)) return false;
+    return new Promise((resolve, reject) => {
+      const open = storage.open(batchDbName);
+      open.onupgradeneeded = () => open.transaction.abort();
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          if (!db.objectStoreNames.contains("buckets")) { db.close(); resolve(false); return; }
+          const tx = db.transaction("buckets");
+          const lower = JSON.stringify([slug]).slice(0, -1) + ",";
+          const cursor = tx.objectStore("buckets").openCursor(window.IDBKeyRange.bound(lower, lower + "\uffff"));
+          tx.onabort = () => reject(tx.error);
+          cursor.onsuccess = () => {
+            const row = cursor.result?.value;
+            if (!row) { db.close(); resolve(false); }
+            else if (row.slug === slug && pilotModes.has(row.mode) && !row.terminal &&
+                Number.isSafeInteger(row.total) && Number.isSafeInteger(row.ack) && row.ack >= 0 && row.total > row.ack) {
+              db.close(); resolve(true);
+            } else cursor.result.continue();
+          };
+        } catch (error) { db.close(); reject(error); }
+      };
+    });
+  }
+
+  function discoverDurableBatch() {
+    if (hasUsedBatch || ingress.size || batchProbe) return;
+    batchProbe = hasDurableLocalBatch().then(found => {
+      if (found) { hasUsedBatch = true; void drainIngress(); }
+    }).catch(() => {
+      batchProbe = undefined; // A later foreground/online event can retry the lookup.
+      report("batch_discovery_deferred");
+    });
+  }
+
   async function drainIngress(closing = false) {
     if (batchPump || (!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return batchPump;
     batchPump = (async () => {
@@ -216,6 +258,7 @@ const LabPlayCount = (() => {
     recover();
     void drainLegacy(closing).catch(() => report("legacy_send_deferred"));
     void drainIngress(closing);
+    if (!closing) discoverDurableBatch();
     if (!closing && (pending.size || ingress.size)) timer = setTimeout(pump, 10_000);
   }
 
