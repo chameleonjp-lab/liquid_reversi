@@ -94,5 +94,21 @@ try{
  await new Promise(r=>setTimeout(r,210));
  assert.equal(posted.length,1,'no request for a different game from a cold home');
  assert.equal(imports,initial+2,'cold home with only another game pending does not load transport');
+ // Keep the home page open across a negative discovery; a second tab can persist later.
+ const writer=await c.newPage();await writer.goto(origin+'/?seed-only');
+ await writer.evaluate(async()=>{
+   const m=await import('/fixture-seed.mjs');
+   await m.createIndexedPlayOutbox({indexedDB,uuid:()=>crypto.randomUUID()})
+     .append('liquid_reversi','later-tab-receipt',Date.now()-180000,'pvp');
+ });
+ await writer.close();
+ await foreign.evaluate(()=>{window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('online'));});
+ const liquidPosts=()=>posted.filter(p=>p.p_game_slug==='liquid_reversi');
+ for(let i=0;i<50&&liquidPosts().length<2;i++) await new Promise(r=>setTimeout(r,30));
+ assert.equal(liquidPosts().length,2,'an open home rediscovers a later record without reload');
+ assert.notEqual(liquidPosts()[1].p_producer_id,liquidPosts()[0].p_producer_id,'local modes use independent producers');
+ assert.equal(liquidPosts()[1].p_total,1);
+ assert.equal(imports,initial+3,'one discovery despite two foreground signals');
  console.log('Recovered exactly one original-day start after marker and journal denial. Empty or foreign-only home is quiet.');
 }finally{await browser.close();}
+

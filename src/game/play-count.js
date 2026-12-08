@@ -223,8 +223,10 @@ const LabPlayCount = (() => {
     batchProbe = hasDurableLocalBatch().then(found => {
       if (found) { hasUsedBatch = true; void drainIngress(); }
     }).catch(() => {
-      batchProbe = undefined; // A later foreground/online event can retry the lookup.
       report("batch_discovery_deferred");
+    }).finally(() => {
+      // An empty result is only a snapshot; another tab can persist a start later.
+      batchProbe = undefined;
     });
   }
 
@@ -309,3 +311,4 @@ const LabPlayCount = (() => {
   }
   return {record,recordLocal};
 })();
+
