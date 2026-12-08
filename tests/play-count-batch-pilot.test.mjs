@@ -6,6 +6,7 @@ const source = await readFile(new URL("../src/game/play-count.js", import.meta.u
 assert.match(source, /const batchLocalStartsEnabled = false;/);
 const actualImport = 'import("/chameleonjp_lab/play-start-batch.mjs")';
 assert.equal(source.split(actualImport).length, 2);
+const retryImport = 'import("/chameleonjp_lab/play-start-batch.mjs?retry=" + batchImportAttempt)';
 const legacy = "liquid-reversi:pending-start:";
 const journal = "liquid-reversi:batch-start:v2:";
 const used = "liquid-reversi:batch-start-used:v2";
@@ -17,9 +18,10 @@ const drain = async () => { for (let i = 0; i < 10; i++) await new Promise(resol
 
 function tab({ disk = new Map(), active = false, online = true, ready = true, accept = true,
   durable = new Map(), clock = {ms:time}, leaveWarnings = [], moduleFailure = false,
-  lock = {busy:false}, origin = "https://chameleonjp-lab.github.io" } = {}) {
+  cacheImportFailure = false, lock = {busy:false}, origin = "https://chameleonjp-lab.github.io" } = {}) {
   const listeners = {}, documentListeners = {}, timers = new Map(), calls = [], flushes = [];
   let timer = 0, imports = 0, retryAfter = "";
+  const failedImports = new Set();
   class FakeDate extends Date {static now(){return clock.ms;}}
   const window = {addEventListener:(k,cb)=>listeners[k]=cb,dispatchEvent:event=>leaveWarnings.push(event.detail.code)};
   const state = {H:0,P:1,PAUSED:2,GAMEOVER:3,ANIMATING:4};
@@ -54,9 +56,12 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       calls.push(JSON.parse(options.body));
       return {ok:true,json:async()=>accept,headers:{get:()=>retryAfter}}
     },
-    fixtureImport:async()=>{
+    fixtureImport:async(attempt=0)=>{
       imports++;
-      if(moduleFailure)throw new Error("module_missing");
+      if(moduleFailure || failedImports.has(attempt)){
+        if(cacheImportFailure)failedImports.add(attempt);
+        throw new Error("module_missing");
+      }
       return {startPlayBatchInBrowser({endpoint}){
         assert.match(endpoint, /lab_record_play_start_batch_v1$/);
         return {record:async (slug,playId,startedAt,mode)=>{
@@ -68,13 +73,13 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       }};
     }
   });
-  vm.runInContext(source.replace(actualImport,"fixtureImport()")
+  vm.runInContext(source.replace(actualImport,"fixtureImport()").replace(retryImport,"fixtureImport(batchImportAttempt)")
     .replace("const batchLocalStartsEnabled = false;",`const batchLocalStartsEnabled = ${active};`)
     + "\nglobalThis.counter = LabPlayCount;",context);
   return {context,record:uuid=>context.counter.record(uuid),recordLocal:mode=>context.counter.recordLocal(mode), calls,disk,clock,durable,flushes,
     activate:()=>{navigator.onLine=true;listeners.online?.();},
     visible:()=>documentListeners.visibilitychange?.(), hide:()=>listeners.pagehide?.(),
-    setAccept:value=>accept=value, setReady:value=>ready=value,
+    setAccept:value=>accept=value, setReady:value=>ready=value, setModuleFailure:value=>moduleFailure=value,
     setRetry:value=>retryAfter=value,get imports(){return imports;}};
 }
 
@@ -220,3 +225,32 @@ console.log("PASS: off by default, v1 backlog (90 entries; 90d), false/reload, o
   assert.equal(a.disk.has(legacy+id(993)),true,"offline close keeps durable ID");
 }
 console.log("first-only close, cooldown, Retry-After, reload and offline closure verified");
+
+{
+  const a=tab({active:true,moduleFailure:true,cacheImportFailure:true});
+  a.recordLocal("pvp");
+  await drain();
+  const pending = [...a.disk.keys()].find(key=>key.startsWith(journal));
+  assert.ok(pending);
+  a.setModuleFailure(false);
+  a.clock.ms += 2000;
+  a.recordLocal('cpu');
+  const later=[...a.disk.keys()].find(key=>key.startsWith(journal)&&key!==pending);
+  assert.ok(later);
+  a.clock.ms += 27999;
+  a.visible(); await drain();
+  assert.equal(a.imports,1);
+  assert.equal(a.durable.size,0);
+  a.clock.ms += 1;
+  a.visible(); await drain();
+  assert.equal(a.imports,2);
+  assert.deepEqual(a.durable.get(pending.slice(journal.length)),{slug:"liquid_reversi",startedAt:time,mode:"pvp"});
+  assert.equal(a.disk.has(pending),false);
+  assert.deepEqual(a.durable.get(later.slice(journal.length)),{slug:'liquid_reversi',startedAt:time+2000,mode:'cpu'});
+  assert.equal(a.disk.has(later),false);
+  a.visible(); a.hide(); await drain();
+  assert.equal(a.imports,2);
+  assert.equal(a.durable.size,2);
+  assert.equal(a.calls.length,0);
+}
+console.log("cached start module failure recovered without old transport or early retry");
