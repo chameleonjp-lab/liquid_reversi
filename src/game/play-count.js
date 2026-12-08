@@ -27,6 +27,7 @@ const LabPlayCount = (() => {
   let timer;
   let inFlight = false;
   let batchPromise;
+  let batchImportAttempt = 0;
   let batchPump;
   let batchRetryAt = 0;
   let batchRetryCount = 0;
@@ -176,9 +177,11 @@ const LabPlayCount = (() => {
 
   function loadBatch() {
     if (!batchPromise) {
-      batchPromise = import("/chameleonjp_lab/play-start-batch.mjs")
+      batchPromise = (batchImportAttempt === 0
+        ? import("/chameleonjp_lab/play-start-batch.mjs")
+        : import("/chameleonjp_lab/play-start-batch.mjs?retry=" + batchImportAttempt))
         .then(m => m.startPlayBatchInBrowser({window, endpoint: batchEndpoint, publishableKey: apiKey, report: ({code}) => report(code)}))
-        .catch(err => { batchPromise = undefined; throw err; });
+        .catch(err => { batchPromise = undefined; batchImportAttempt++; throw err; });
     }
     return batchPromise;
   }
