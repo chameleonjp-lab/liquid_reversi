@@ -233,8 +233,13 @@ const LabPlayCount = (() => {
     });
   }
 
+  let ingressClosePending = false;
   async function drainIngress(closing = false) {
-    if (batchPump || (!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return batchPump;
+    if (batchPump) {
+      if (closing) ingressClosePending = true;
+      return batchPump;
+    }
+    if ((!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return;
     batchPump = (async () => {
       const batch = await loadBatch();
       for (const [id, {time, mode}] of [...ingress]) {
@@ -247,7 +252,7 @@ const LabPlayCount = (() => {
         if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
         forget(id, true);
       }
-      if (closing) await batch.flush(true);
+      if (closing || ingressClosePending) await batch.flush(true);
       batchRetryCount = 0;
       batchRetryAt = 0;
     })().catch(() => {
@@ -257,7 +262,7 @@ const LabPlayCount = (() => {
       // A rediscovered outbox may have no legacy record or localStorage journal
       // to keep the ordinary page timer alive after the module fails to load.
       if (timer === undefined) timer = setTimeout(pump, Math.max(0, batchRetryAt - Date.now()));
-    }).finally(() => { batchPump = undefined; });
+    }).finally(() => { ingressClosePending = false; batchPump = undefined; });
     return batchPump;
   }
 
