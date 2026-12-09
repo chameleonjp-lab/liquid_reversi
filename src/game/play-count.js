@@ -327,6 +327,8 @@ const LabPlayCount = (() => {
 
   if (enabled) {
     window.addEventListener("online", () => pump());
+    // A history restore can happen without a new online notification or reload.
+    window.addEventListener("pageshow", event => { if (event.persisted) pump(); });
     window.addEventListener("pagehide", () => pump(true));
     document.addEventListener("visibilitychange", () => pump(document.visibilityState === "hidden"));
     pump();

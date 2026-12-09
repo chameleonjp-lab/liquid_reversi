@@ -121,13 +121,18 @@ try{
      .append('liquid_reversi','later-tab-receipt',Date.now()-180000,'pvp');
  });
  await writer.close();
- await foreign.evaluate(()=>{window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('online'));});
+ // Non-restoration pageshow must not start work. Then exercise restoration
+ // as the only wake, not a coincident online or visibility event.
+ await foreign.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:false})));
+ await new Promise(r=>setTimeout(r,60));
+ assert.equal(posted.filter(p=>p.p_game_slug==='liquid_reversi').length,1);
+ await foreign.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
  const liquidPosts=()=>posted.filter(p=>p.p_game_slug==='liquid_reversi');
  for(let i=0;i<50&&liquidPosts().length<2;i++) await new Promise(r=>setTimeout(r,30));
- assert.equal(liquidPosts().length,2,'an open home rediscovers a later record without reload');
+ assert.equal(liquidPosts().length,2,'a restored home rediscovers a later record without a network-status change');
  assert.notEqual(liquidPosts()[1].p_producer_id,liquidPosts()[0].p_producer_id,'local modes use independent producers');
  assert.equal(liquidPosts()[1].p_total,1);
- assert.equal(imports,initial+3,'one discovery despite two foreground signals');
+ assert.equal(imports,initial+3,'one discovery for the persisted pageshow');
  // A second wake-up can arrive while a stale first snapshot is still resolving.
  await foreign.close();
  const r=await c.newPage();await r.goto(origin+'/?later&race-reader');
