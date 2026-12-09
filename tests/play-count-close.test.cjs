@@ -25,20 +25,27 @@ async function testCloseWhileMoving(sourceText) {
    });
  `;
  const makeRun=()=>new Function(setup+drain+`
-   return async closing=>{
+   return async (closing,more)=>{
      const normal=drainIngress(false);await capture;
      const req=[normal];
+     if(more){
+       // One start arrives in memory while the first IndexedDB write is pending.
+       ingress.set('12345678-1234-4123-8123-123456789abd',{time:time+1,mode:'pvp'});
+       req.push(drainIngress());
+     }
      if(closing)req.push(drainIngress(true),drainIngress(true));
      release();await Promise.all(req);
      return {written,earlyCalls,remaining:ingress.size};
    };
  `)();
- for(const closing of [false,true]) {
+ for(const [closing,more] of [[false,false],[false,true],[true,false],[true,true]]) {
    // Each run uses a fresh journal and its own held transaction.
-   const x=await makeRun()(closing);
-   assert.deepEqual(x.written,[['liquid_reversi','12345678-1234-4123-8123-123456789abc',1796741970000,'cpu']]);
+   const x=await makeRun()(closing,more);
+   const expected=[['liquid_reversi','12345678-1234-4123-8123-123456789abc',1796741970000,'cpu']];
+   if(more)expected.push(['liquid_reversi','12345678-1234-4123-8123-123456789abd',1796741970001,'pvp']);
+   assert.deepEqual(x.written,expected);
    assert.equal(x.remaining,0);
-   assert.deepEqual(x.earlyCalls,closing?[[true,1]]:[],'after durable move, two close events request one early flush');
+   assert.deepEqual(x.earlyCalls,closing?[[true,more?2:1]]:[],'after durable move, two close events request one early flush');
  }
 }
 

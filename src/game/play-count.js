@@ -240,19 +240,33 @@ const LabPlayCount = (() => {
       return batchPump;
     }
     if ((!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return;
+    ingressClosePending ||= closing;
     batchPump = (async () => {
       const batch = await loadBatch();
-      for (const [id, {time, mode}] of [...ingress]) {
-        // Idempotent append; both new and already-present IDs have safely been
-        // admitted to the durable outbox when the Promise resolves.
-        await batch.record(slug, id, time, mode);
-        // Preserve the journal until a fresh tab can discover the v2 outbox
-        // even if activation is switched off before this transport is acked.
-        const key = batchPrefix + id;
-        if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
-        forget(id, true);
-      }
-      if (closing || ingressClosePending) await batch.flush(true);
+      let attemptedClose = false;
+      do {
+        let moved = false;
+        // IDB awaits yield to another start. Drain it before the close-time send:
+        // the journal is only a backup and localStorage may be unavailable.
+        while (ingress.size) {
+          for (const [id, {time, mode}] of [...ingress]) {
+            // Both new and existing IDs are durable after record resolves.
+            await batch.record(slug, id, time, mode);
+            const key = batchPrefix + id;
+            if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
+            forget(id, true);
+            moved = true;
+          }
+        }
+        const closeRequested = ingressClosePending || attemptedClose;
+        ingressClosePending = false;
+        // Coalesce duplicate close events. If a new start arrived during
+        // an early send, save it too; the shared sender enforces pacing.
+        if (closeRequested && (!attemptedClose || moved)) {
+          attemptedClose = true;
+          await batch.flush(true);
+        }
+      } while (ingress.size || ingressClosePending);
       batchRetryCount = 0;
       batchRetryAt = 0;
     })().catch(() => {

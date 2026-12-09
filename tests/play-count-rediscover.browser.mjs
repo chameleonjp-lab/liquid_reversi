@@ -6,7 +6,18 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'
 const source=await readFile(new URL('../src/game/play-count.js',import.meta.url),'utf8');
 assert.ok(process.env.LIQUID_LAB_BATCH_JS,'Set LIQUID_LAB_BATCH_JS to the pinned Lab module.');
 const lab=await readFile(process.env.LIQUID_LAB_BATCH_JS,'utf8');
-assert.equal(createHash('sha256').update(lab).digest('hex'),'a6067e83dfbd171a49e08924d62139b9d167ea146c52d448b91f05c2d0cf6ba2');
+// Lab #168 fixes both the common partial-acceptance pacing and the close retry.
+assert.equal(createHash('sha256').update(lab).digest('hex'),'38ec6f1973b61e30cf8bd2d47c5993818f299219ed7b8977b372d192bf1a269e');
+const laggedLab=lab.replace('export function startPlayBatchInBrowser','function realStartPlayBatchInBrowser') + `
+export function startPlayBatchInBrowser(options) {
+ const client=realStartPlayBatchInBrowser(options);
+ if(!location.search.includes('closing-race')) return client;
+ let held=false;
+ return {...client, async record(...args) {
+  if(!held){held=true;await new Promise(r=>window.finishFirstReceipt=r);}
+  return client.record(...args);
+ }};
+}`;
 const origin='https://chameleonjp-lab.github.io', posted=[];
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
 try{
@@ -28,14 +39,14 @@ try{
   if(u.pathname==='/chameleonjp_lab/play-start-batch.mjs'){
    imports++;
    if(failOnce){failOnce=false;failures++;return r.fulfill({status:503,body:'fixture'});}
-   return r.fulfill({body:lab,contentType:'application/javascript'});
+   return r.fulfill({body:laggedLab,contentType:'application/javascript'});
   }
   if(u.pathname==='/fixture-seed.mjs')return r.fulfill({body:lab,contentType:'application/javascript'});
   if(u.pathname==='/')return r.fulfill({body:'<script src="/play-count.js'+u.search+'"></script>',contentType:'text/html'});
   return r.abort('blockedbyclient');
  });
  await c.addInitScript(()=>{
-   const now=Date.parse('2026-12-08T14:59:30Z')+(location.search.includes('race-reader')?183000:location.search.includes('later')?61000:0);
+   const now=Date.parse(location.search.includes('closing-race')?'2026-12-11T00:00:00Z':'2026-12-08T14:59:30Z')+(location.search.includes('race-reader')?183000:location.search.includes('later')?61000:0);
    let simulated=now;
    Date.now=()=>simulated;
    const originalTimer=window.setTimeout;
@@ -132,6 +143,42 @@ try{
  for(let i=0;i<60&&liquidPosts().length<3;i++) await new Promise(r=>setTimeout(r,30));
  assert.equal(liquidPosts().length,3,'remember wake-up during the first unresolved snapshot');
  assert.equal(liquidPosts()[2].p_total,2);
+ await r.close();
+ // localStorage is unavailable for both starts; no later timer is needed
+ // to move the second memory-only record into the durable database.
+ const race=await c.newPage();await race.goto(origin+'/?active&closing-race');
+ await race.waitForFunction(()=>window.counter);
+ await race.evaluate(()=>counter.recordLocal('cpu'));
+ await race.waitForFunction(()=>typeof finishFirstReceipt==='function');
+ await race.evaluate(()=>{
+  counter.recordLocal('pvp');
+  window.dispatchEvent(new Event('pagehide'));
+  window.dispatchEvent(new Event('pagehide'));
+  finishFirstReceipt();
+ });
+ const sameDay=()=>liquidPosts().filter(p=>p.p_play_day==='2026-12-11');
+ const raceState=()=>race.evaluate(()=>new Promise((resolve,reject)=>{
+  const open=indexedDB.open('chameleonjp-lab-play-start-batch-v2');
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{const db=open.result,r=db.transaction('buckets').objectStore('buckets').getAll();r.onsuccess=()=>{db.close();resolve(r.result);};};
+ }));
+ let saved=[];
+ for(let i=0;i<50;i++){
+  saved=(await raceState()).filter(x=>x.day==='2026-12-11'&&x.slug==='liquid_reversi');
+  if(saved.length===2&&sameDay().length===1&&saved.some(x=>x.ack===1))break;
+  await new Promise(r=>setTimeout(r,25));
+ }
+ assert.deepEqual(saved.map(x=>[x.mode,x.total]).sort(),[['cpu',1],['pvp',1]],
+  'both memory-only receipts must reach IndexedDB before exit');
+ assert.equal(sameDay().length,1,'the common sender intentionally tries only one early request');
+ assert.equal(saved.reduce((n,x)=>n+x.ack,0),1,'the second receipt stays pending for the next wake');
+ await race.close();
+ const afterClose=await c.newPage();await afterClose.goto(origin+'/?closing-race&later');
+ for(let i=0;i<50&&sameDay().length<2;i++) await new Promise(r=>setTimeout(r,30));
+ assert.equal(sameDay().length,2,'opening another tab resumes the one outstanding receipt');
+ assert.equal(new Set(sameDay().map(p=>p.p_producer_id)).size,2);
+ assert.ok(sameDay().every(p=>p.p_total===1));
+ await afterClose.close();
  console.log('Recovered exactly one original-day start after marker and journal denial. Empty or foreign-only home is quiet.');
 }finally{await browser.close();}
 
