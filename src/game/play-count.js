@@ -31,6 +31,7 @@ const LabPlayCount = (() => {
   let batchImportAttempt = 0;
   let batchPump;
   let batchProbe;
+  let batchProbeAgain = false;
   let batchRetryAt = 0;
   let batchRetryCount = 0;
   let hasUsedBatch = batchLocalStartsEnabled;
@@ -219,30 +220,53 @@ const LabPlayCount = (() => {
   }
 
   function discoverDurableBatch() {
-    if (hasUsedBatch || ingress.size || batchProbe) return;
+    if (hasUsedBatch || ingress.size) return;
+    if (batchProbe) { batchProbeAgain = true; return; }
     batchProbe = hasDurableLocalBatch().then(found => {
       if (found) { hasUsedBatch = true; void drainIngress(); }
     }).catch(() => {
-      batchProbe = undefined; // A later foreground/online event can retry the lookup.
       report("batch_discovery_deferred");
+    }).finally(() => {
+      // An empty result is only a snapshot; another tab can persist a start later.
+      batchProbe = undefined;
+      if (batchProbeAgain) { batchProbeAgain = false; discoverDurableBatch(); }
     });
   }
 
+  let ingressClosePending = false;
   async function drainIngress(closing = false) {
-    if (batchPump || (!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return batchPump;
+    if (batchPump) {
+      if (closing) ingressClosePending = true;
+      return batchPump;
+    }
+    if ((!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return;
+    ingressClosePending ||= closing;
     batchPump = (async () => {
       const batch = await loadBatch();
-      for (const [id, {time, mode}] of [...ingress]) {
-        // Idempotent append; both new and already-present IDs have safely been
-        // admitted to the durable outbox when the Promise resolves.
-        await batch.record(slug, id, time, mode);
-        // Preserve the journal until a fresh tab can discover the v2 outbox
-        // even if activation is switched off before this transport is acked.
-        const key = batchPrefix + id;
-        if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
-        forget(id, true);
-      }
-      if (closing) await batch.flush(true);
+      let attemptedClose = false;
+      do {
+        let moved = false;
+        // IDB awaits yield to another start. Drain it before the close-time send:
+        // the journal is only a backup and localStorage may be unavailable.
+        while (ingress.size) {
+          for (const [id, {time, mode}] of [...ingress]) {
+            // Both new and existing IDs are durable after record resolves.
+            await batch.record(slug, id, time, mode);
+            const key = batchPrefix + id;
+            if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
+            forget(id, true);
+            moved = true;
+          }
+        }
+        const closeRequested = ingressClosePending || attemptedClose;
+        ingressClosePending = false;
+        // Coalesce duplicate close events. If a new start arrived during
+        // an early send, save it too; the shared sender enforces pacing.
+        if (closeRequested && (!attemptedClose || moved)) {
+          attemptedClose = true;
+          await batch.flush(true);
+        }
+      } while (ingress.size || ingressClosePending);
       batchRetryCount = 0;
       batchRetryAt = 0;
     })().catch(() => {
@@ -252,7 +276,7 @@ const LabPlayCount = (() => {
       // A rediscovered outbox may have no legacy record or localStorage journal
       // to keep the ordinary page timer alive after the module fails to load.
       if (timer === undefined) timer = setTimeout(pump, Math.max(0, batchRetryAt - Date.now()));
-    }).finally(() => { batchPump = undefined; });
+    }).finally(() => { ingressClosePending = false; batchPump = undefined; });
     return batchPump;
   }
 
@@ -303,9 +327,13 @@ const LabPlayCount = (() => {
 
   if (enabled) {
     window.addEventListener("online", () => pump());
+    // A history restore can happen without a new online notification or reload.
+    window.addEventListener("pageshow", event => { if (event.persisted) pump(); });
     window.addEventListener("pagehide", () => pump(true));
     document.addEventListener("visibilitychange", () => pump(document.visibilityState === "hidden"));
     pump();
   }
   return {record,recordLocal};
 })();
+
+
