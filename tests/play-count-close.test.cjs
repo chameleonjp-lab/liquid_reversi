@@ -14,8 +14,8 @@ async function testCloseWhileMoving(sourceText) {
    const hasUsedBatch=true, slug='liquid_reversi', minute=60000;
    const id='12345678-1234-4123-8123-123456789abc', time=1796741970000;
    const ingress=new Map([[id,{time,mode:'cpu'}]]);
-   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]);
-   const localStorage={setItem(){}}, forget=id=>ingress.delete(id), report=()=>{},pump=()=>{};
+   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]),backupConflicts=new Set();
+   const localStorage={setItem(){}}, forget=async id=>ingress.delete(id), report=()=>{},pump=()=>{};
    let release,entered;
    const capture=new Promise(r=>entered=r), hold=new Promise(r=>release=r);
    const written=[],earlyCalls=[];
@@ -26,7 +26,7 @@ async function testCloseWhileMoving(sourceText) {
  `;
  const makeRun=()=>new Function(setup+drain+`
    return async (closing,more)=>{
-     const normal=drainIngress(false);await capture;
+     const normal=drainIngress(false);await Promise.race([capture,normal.then(()=>{throw new Error('drain stopped before handing off the receipt');})]);
      const req=[normal];
      if(more){
        // One start arrives in memory while the first IndexedDB write is pending.
