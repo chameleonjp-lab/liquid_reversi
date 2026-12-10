@@ -222,15 +222,19 @@ const LabPlayCount = (() => {
     return backupRead;
   }
 
-  async function forget(id, batch) {
+  async function forget(id, batch, expected) {
     const key = (batch ? batchPrefix : prefix) + id;
     const retained = backupRows.get(key);
     if (retained !== undefined) {
+      if (retained !== expected) { report("start_backup_identity_conflict"); return false; }
       try { await backup.removeIfEqual(key, retained); backupRows.delete(key); }
       catch { report("start_backup_cleanup_failed"); return false; }
     }
     (batch ? ingress : pending).delete(id);
-    try { localStorage.removeItem(key); visibleOnDisk.delete(key); } catch {}
+    try {
+      if (localStorage.getItem(key) === expected) localStorage.removeItem(key);
+      visibleOnDisk.delete(key);
+    } catch {}
     return true;
   }
 
@@ -251,7 +255,7 @@ const LabPlayCount = (() => {
     if (navigator.onLine === false || !canSendLegacy(now, closing)) return;
     const next = [...pending].filter(([id]) => !backupConflicts.has(prefix + id)).sort((a, b) => a[1] - b[1])[0];
     if (!next) return;
-    const [id] = next;
+    const [id, startedAt] = next;
     const savedKey = prefix + id;
     if (backupRows.has(savedKey) && await backup.read(savedKey) !== backupRows.get(savedKey)) {
       pending.delete(id);
@@ -283,7 +287,7 @@ const LabPlayCount = (() => {
       // Network/timeout and the v1 boolean false are both ambiguous; keep it.
     }
     if (acknowledged) {
-      await forget(id, false);
+      await forget(id, false, String(startedAt));
       deferLegacy({ attempts: 0, due: Math.max(reserved.due, Date.now() + minute) });
     } else {
       const attempts = Math.min(8, reserved.attempts + 1);
@@ -405,7 +409,7 @@ const LabPlayCount = (() => {
             await batch.record(slug, id, time, mode);
             const key = batchPrefix + id;
             if (visibleOnDisk.has(key)) try { localStorage.setItem(batchUsedKey, "1"); } catch {}
-            if (!await forget(id, true)) throw new Error("Could not clear acknowledged start backup");
+            if (!await forget(id, true, JSON.stringify({time, mode}))) throw new Error("Could not clear acknowledged start backup");
             moved = true;
           }
         }

@@ -45,11 +45,14 @@ try {
   for(const theme of ['ink','cafe','matcha']) for(const mode of ['cpu','pvp']) {
     const ctx=await browser.newContext({viewport:{width:402,height:700},serviceWorkers:'block'});
     const received=[], unexpectedBatch=[];
+    let allowAck;
+    const race=theme==='matcha' && mode==='pvp';
     await ctx.addInitScript(({original,legacyPrefix})=>{
       const first=new URLSearchParams(location.search).has('fixture_offline');
       Date.now=()=>original+(first?0:120000);
       Object.defineProperty(navigator,'onLine',{get:()=>!first});
       const native=Storage.prototype.setItem;
+      window.writeFixtureValue=(key,value)=>native.call(localStorage,key,value);
       Storage.prototype.setItem=function(key,value){
         if(String(key).startsWith(legacyPrefix))throw new DOMException('legacy receipt quota','QuotaExceededError');
         return native.call(this,key,value);
@@ -64,6 +67,7 @@ try {
         if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{
           'access-control-allow-origin':'*','access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'apikey,content-type'}});
         received.push(route.request().postDataJSON());
+        if(race)await new Promise(resolve=>{allowAck=resolve;});
         return route.fulfill({json:true,headers:{'access-control-allow-origin':'*'}});
       }
       if(u.origin!==game || !u.pathname.startsWith('/liquid_reversi/'))return route.abort();
@@ -93,6 +97,15 @@ try {
     assert.equal(received[0].p_game_slug,'liquid_reversi');
     assert.match(received[0].p_play_id,/^[a-f0-9-]{36}$/);
     assert.equal(received[0].p_play_id,key.slice(legacyPrefix.length));
+    if(race){
+      const updated=String(original+250);
+      const third=await load(ctx,'theme='+theme);
+      await third.evaluate(([key,updated])=>writeFixtureValue(key,updated),[key,updated]);
+      allowAck();
+      await until(()=>stored(second), rows=>rows.length===0);
+      assert.equal(await third.evaluate(key=>localStorage.getItem(key),key),updated,'the old ACK must not erase a newer on-disk value');
+      await third.close();
+    }
     await until(()=>stored(second), rows=>rows.length===0);
     await second.reload();
     await second.waitForLoadState('networkidle');
