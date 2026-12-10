@@ -53,3 +53,43 @@ test('a close during a local receipt move schedules exactly one early send',asyn
  const source=await readFile(path.join(__dirname,'../src/game/play-count.js'),'utf8');
  await testCloseWhileMoving(source);
 });
+
+test('start discovery without a database list API never commits creation',async()=>{
+ const source=await readFile(path.join(__dirname,'../src/game/play-count.js'),'utf8');
+ const start=source.indexOf('  async function hasDurableLocalBatch(');
+ const end=source.indexOf('\n  function discoverDurableBatch(',start);
+ assert.ok(start>=0&&end>start);
+ const inspect=new Function('window',
+   "const batchDbName='known-batch-db', slug='liquid_reversi', pilotModes=new Set(['cpu','pvp']);"
+     +source.slice(start,end)+'; return hasDurableLocalBatch;');
+ for (const status of ['missing','pending','list-rejected','read-failure','blocked']) {
+   let opened=0, aborted=0, closed=0;
+   const error=Object.assign(new Error(status),{name:status==='missing'?'AbortError':'UnknownError'});
+   const window={IDBKeyRange:{bound:(...keys)=>keys},indexedDB:{
+     open(name){
+       assert.equal(name,'known-batch-db'); opened++;
+       const cursor={result:{value:{slug:'liquid_reversi',mode:'pvp',total:1,ack:0}}};
+       const req={error,transaction:{abort(){aborted++;}},result:{
+         objectStoreNames:{contains:name=>name==='buckets'},
+         transaction:()=>({objectStore:()=>({openCursor:()=>cursor})}),
+         close(){closed++;},
+       }};
+       queueMicrotask(()=>{
+         if(status==='missing'){req.onupgradeneeded({oldVersion:0});req.onerror();return;}
+         if(status==='read-failure'){req.onerror();return;}
+         if(status==='blocked'){req.onblocked();req.onsuccess();return;}
+         req.onsuccess();cursor.onsuccess();
+       });
+       return req;
+     },
+   }};
+   if(status==='list-rejected') window.indexedDB.databases=async()=>{throw new Error('list denied');};
+   const result=inspect(window)();
+   if(status==='read-failure')await assert.rejects(result,error);
+   else if(status==='blocked') await assert.rejects(result,/batch discovery blocked/);
+   else assert.equal(await result,status==='pending'||status==='list-rejected');
+   assert.equal(opened,1);
+   assert.equal(aborted,status==='missing'?1:0);
+   assert.equal(closed,['pending','list-rejected','blocked'].includes(status)?1:0);
+ }
+});
