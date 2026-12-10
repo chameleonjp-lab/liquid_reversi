@@ -157,27 +157,35 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   const a=tab({active:true,origin:"http://127.0.0.1"});
   a.recordLocal("cpu");await drain();assert.equal(a.calls.length,0);assert.equal(a.imports,0);
 }
-// Execute the pinned actual start transition with its graphics/audio stubs.
+// Execute the actual start and reset transitions, with mocked graphics/storage and no network.
 {
   const matchSource=await readFile(new URL("../src/game/match.js",import.meta.url),"utf8");
-  const a=tab({active:true,online:false}); const c=a.context;
   const themeSource=await readFile(new URL("../src/game/cafe-theme.js",import.meta.url),"utf8");
-  vm.runInContext(themeSource,c);
-  vm.runInContext(matchSource + "\nglobalThis.match=Match;",c);
-  c.BoardView.ready=false;
-  c.match.startGame();await drain();
-  assert.equal(a.durable.size,0,"failed renderer init never counts");
-  c.BoardView.ready=true;
-  c.match.startGame();await drain();
-  assert.equal(a.durable.size,1,"CPU actual startup once");
-  c.match.returnToHome();await drain();
-  assert.equal(a.durable.size,1,"returning to home does not count");
-  c.session.gameMode="pvp";
-  c.match.startGame();await drain();
-  assert.equal(a.durable.size,2,"same-device actual startup once");
-  assert.deepEqual([...a.durable.values()].map(x=>x.mode),["cpu","pvp"]);
-  c.session.gameMode="online";c.match.resetGame({ruleMode:"standard"});await drain();
-  assert.equal(a.durable.size,2,"online Match.resetGame not counted by this pilot");
+  for(const theme of ["ink","cafe","matcha"]){
+    const a=tab({active:true,online:false}); const c=a.context;
+    vm.runInContext(themeSource,c);
+    vm.runInContext(matchSource + "\nglobalThis.match=Match;",c);
+    c.session.themeMode=theme;
+    for(const mode of ["cpu","pvp"]){
+      c.session.gameMode=mode;
+      const before=a.durable.size;
+      c.BoardView.ready=false;
+      c.match.startGame();await drain();
+      assert.equal(a.durable.size,before,"failed renderer init never counts");
+      c.BoardView.ready=true;
+      c.match.startGame();await drain();
+      assert.equal(a.durable.size,before+1,theme+" "+mode+" start");
+      c.match.resetGame();await drain();
+      assert.equal(a.durable.size,before+2,theme+" "+mode+" restart");
+      c.match.returnToHome();await drain();
+      assert.equal(a.durable.size,before+2,"returning to home does not count");
+    }
+    assert.deepEqual([...a.durable.values()].map(x=>x.mode),["cpu","cpu","pvp","pvp"]);
+    c.session.gameMode="online";c.match.resetGame({ruleMode:"standard"});await drain();
+    assert.equal(a.durable.size,4,"online Match.resetGame not counted by this pilot");
+    assert.equal(a.calls.length,0);
+  }
+  console.log("Three themes: 12 local starts/restarts; 0 failed starts, home returns or online resets counted on local path.");
 }
 {
   // A timestamp-only ingress from the dormant earlier pilot cannot safely be

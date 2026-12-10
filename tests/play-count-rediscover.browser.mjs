@@ -60,6 +60,11 @@ try{
    Storage.prototype.setItem=function(k,v){if(k.startsWith('liquid-reversi:batch-start'))throw new DOMException('fixture','QuotaExceededError');return set.call(this,k,v)};
  });
  await c.addInitScript(()=>{
+  if(location.search.includes('no-databases')){
+   window.fixtureListDbs=indexedDB.databases.bind(indexedDB);
+   Object.defineProperty(IDBFactory.prototype,'databases',{value:location.search.includes('reject-list')
+     ? async()=>{throw new DOMException('fixture','UnknownError');} : undefined,configurable:true});
+  }
   if(!location.search.includes('race-reader'))return;
   const original=IDBFactory.prototype.databases;
   IDBFactory.prototype.databases=async function(){
@@ -67,9 +72,10 @@ try{
    return new Promise(resolve=>{window.releaseStaleScan=()=>resolve([]);});
   };
  });
+ const listFailure=process.env.LIQUID_REJECT_DB_LIST==='1'?'&reject-list':'';
  const empty=await c.newPage();
- await empty.goto(origin+'/');await empty.waitForFunction(()=>window.counter);
- assert.deepEqual(await empty.evaluate(()=>indexedDB.databases()),[]);
+ await empty.goto(origin+'/?no-databases'+listFailure);await empty.waitForFunction(()=>window.counter);
+ assert.deepEqual(await empty.evaluate(()=>window.fixtureListDbs()),[]);
  assert.equal(imports,0); assert.equal(posted.length,0);
  await empty.close();
  const a=await c.newPage();await a.goto(origin+'/?active');await a.waitForFunction(()=>window.counter);
@@ -87,7 +93,7 @@ try{
  // Navigate without pagehide's best-effort sending changing the outcome.
  await c.setOffline(true);await a.close();await c.setOffline(false);
  const initial=imports;failOnce=true;
- const b=await c.newPage();await b.goto(origin+'/?later');await b.waitForFunction(()=>window.counter);
+ const b=await c.newPage();await b.goto(origin+'/?later&no-databases'+listFailure);await b.waitForFunction(()=>window.counter);
  for(let i=0;i<60&&!posted.length;i++) await new Promise(r=>setTimeout(r,30));
  assert.equal(posted.length,1);
  assert.equal(posted[0].p_game_slug,'liquid_reversi');

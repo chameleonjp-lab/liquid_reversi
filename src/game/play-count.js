@@ -192,14 +192,34 @@ const LabPlayCount = (() => {
   async function hasDurableLocalBatch() {
     const storage = window.indexedDB;
     // Avoid creating an empty database merely because someone opened the home screen.
-    if (typeof storage?.databases !== "function" || !window.IDBKeyRange) return false;
-    if (!(await storage.databases()).some(info => info.name === batchDbName)) return false;
+    if (typeof storage?.open !== "function" || !window.IDBKeyRange) return false;
+    if (typeof storage.databases === "function") {
+      try {
+        if (!(await storage.databases()).some(info => info.name === batchDbName)) return false;
+      } catch {
+        // A failed listing is inconclusive; inspect the known name below.
+      }
+    }
     return new Promise((resolve, reject) => {
       const open = storage.open(batchDbName);
-      open.onupgradeneeded = () => open.transaction.abort();
-      open.onerror = () => reject(open.error);
+      let absent = false, blocked = false;
+      open.onblocked = () => {
+        blocked = true;
+        reject(new Error("batch discovery blocked"));
+      };
+      open.onupgradeneeded = event => {
+        // Without databases(), a versionless open discovers a missing DB
+        // through this event. Abort creation and treat it as an empty home.
+        absent = event.oldVersion === 0;
+        open.transaction.abort();
+      };
+      open.onerror = () => {
+        if (absent && open.error?.name === "AbortError") resolve(false);
+        else reject(open.error);
+      };
       open.onsuccess = () => {
         const db = open.result;
+        if (blocked) { db.close(); return; }
         try {
           if (!db.objectStoreNames.contains("buckets")) { db.close(); resolve(false); return; }
           const tx = db.transaction("buckets");
