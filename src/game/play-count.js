@@ -192,12 +192,22 @@ const LabPlayCount = (() => {
   async function hasDurableLocalBatch() {
     const storage = window.indexedDB;
     // Avoid creating an empty database merely because someone opened the home screen.
-    if (typeof storage?.databases !== "function" || !window.IDBKeyRange) return false;
-    if (!(await storage.databases()).some(info => info.name === batchDbName)) return false;
+    if (typeof storage?.open !== "function" || !window.IDBKeyRange) return false;
+    if (typeof storage.databases === "function" &&
+        !(await storage.databases()).some(info => info.name === batchDbName)) return false;
     return new Promise((resolve, reject) => {
       const open = storage.open(batchDbName);
-      open.onupgradeneeded = () => open.transaction.abort();
-      open.onerror = () => reject(open.error);
+      let absent = false;
+      open.onupgradeneeded = event => {
+        // Without databases(), a versionless open discovers a missing DB
+        // through this event. Abort creation and treat it as an empty home.
+        absent = event.oldVersion === 0;
+        open.transaction.abort();
+      };
+      open.onerror = () => {
+        if (absent && open.error?.name === "AbortError") resolve(false);
+        else reject(open.error);
+      };
       open.onsuccess = () => {
         const db = open.result;
         try {
