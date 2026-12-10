@@ -69,6 +69,8 @@ jobs:
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/liquid-count/node_modules/playwright"
           node tests/play-count-ui-recovery.browser.mjs
           BROWSER_ENGINE=webkit node tests/play-count-ui-recovery.browser.mjs
+          node tests/play-count-online-recovery.browser.mjs
+          BROWSER_ENGINE=webkit node tests/play-count-online-recovery.browser.mjs
       - name: Check gestures, room reuse, both transports and all three clocks
         run: |
           python -m http.server 5173 --bind 127.0.0.1 > "$RUNNER_TEMP/game.log" 2>&1 &

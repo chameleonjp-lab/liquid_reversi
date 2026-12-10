@@ -112,7 +112,18 @@ const OnlineRoom = (() => {
     seat.requestedRule = state.board.ruleMode ?? "standard";
     seat.role = state.role || seat.role || (state.phase === "waiting" ? "host" : null);
     if (state.round && state.round !== seat.round) {
-      if (seat.round && seat.role === "host") seat.pendingPlayId ??= crypto.randomUUID?.();
+      if (seat.role === "host") {
+        // A tab restoring an older round can receive the current round after
+        // another tab already saw it. Adopt that tab's receipt (or its cleared
+        // queue marker) only for this exact referee round and seat.
+        const known = recentSeat();
+        if (known?.role === "host" && known.key === seat.key &&
+            known.code === state.code && known.round === state.round) {
+          seat.pendingPlayId = known.pendingPlayId;
+        } else if (seat.round) {
+          seat.pendingPlayId ??= crypto.randomUUID?.();
+        }
+      }
       seat.round = state.round;
       delete seat.again;
       started = false;
