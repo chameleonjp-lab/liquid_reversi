@@ -1,5 +1,73 @@
 "use strict";
 
+function createPlayStartBackup(host) {
+  let factory;
+  try { factory=host.indexedDB; } catch { return undefined; }
+  if(!factory)return undefined;
+  function open(create){
+    return new Promise((resolve,reject)=>{
+      const request=factory.open('chameleonjp-lab:pre-client-start-backup:v1:liquid_reversi');
+      let missing=false,blocked=false;
+      request.onupgradeneeded=()=>{
+        if(!create){missing=true;request.transaction.abort();return;}
+        request.result.createObjectStore('receipts');
+      };
+      request.onblocked=()=>{blocked=true;reject(Error('start backup blocked'));};
+      request.onerror=()=>missing?resolve(null):reject(request.error);
+      request.onsuccess=()=>{
+        if(blocked){request.result.close();return;}
+        resolve(request.result);
+      };
+    });
+  }
+  async function run(mode,create,apply){
+    const db=await open(create);
+    if(!db)return undefined;
+    try {
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('receipts',mode);
+        let value;
+        tx.onabort=()=>reject(tx.error??Error('start backup aborted'));
+        tx.oncomplete=()=>resolve(value);
+        apply(tx.objectStore('receipts'),v=>{value=v;});
+      });
+    } finally {db.close();}
+  }
+  return {
+    put(id,raw){
+      return run('readwrite',true,store=>{
+        const old=store.get(id);
+        old.onsuccess=()=>{
+          if(old.result===undefined)store.add(raw,id);
+          else if(old.result!==raw)store.transaction.abort();
+        };
+      });
+    },
+    list(){
+      return run('readonly',false,(store,result)=>{
+        const rows=[],req=store.openCursor();
+        req.onsuccess=()=>{
+          const c=req.result;
+          if(!c){result(rows);return;}
+          rows.push([c.key,c.value]);c.continue();
+        };
+      }).then(rows=>rows??[]);
+    },
+    read(id){
+      return run('readonly',false,(store,result)=>{
+        const req=store.get(id);
+        req.onsuccess=()=>result(req.result);
+      });
+    },
+    removeIfEqual(id,raw){
+      return run('readwrite',false,store=>{
+        const old=store.get(id);
+        old.onsuccess=()=>{if(old.result===raw)store.delete(id);};
+      });
+    },
+  };
+}
+
 // Counts an actual Liquid Reversi match start without changing game/ranking state.
 // Do not enable this after a DB rollback; first switch this flag off, keep the
 // batch receiver and previously journaled matches available until they drain.
@@ -24,6 +92,9 @@ const LabPlayCount = (() => {
   const pending = new Map();
   const ingress = new Map();
   const visibleOnDisk = new Set();
+  const backup = enabled ? createPlayStartBackup(window) : undefined;
+  const backupRows = new Map(), backupWrites = new Map(), backupConflicts = new Set();
+  let backupRead, backupPumpPending = false, backupClosing = false;
   let retryState = { attempts: 0, due: 0 };
   let timer;
   let inFlight = false;
@@ -94,20 +165,73 @@ const LabPlayCount = (() => {
     const batch = mode !== undefined;
     const play = batch ? {time, mode} : time;
     (batch ? ingress : pending).set(id, play);
+    const key = (batch ? batchPrefix : prefix) + id;
+    const raw = batch ? JSON.stringify(play) : String(time);
     try {
-      const key = (batch ? batchPrefix : prefix) + id;
-      localStorage.setItem(key, batch ? JSON.stringify(play) : String(time));
+      localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) !== raw) throw new Error("journal readback failed");
       visibleOnDisk.add(key);
-      if (batch) localStorage.setItem(batchUsedKey, "1");
     } catch {
       report("storage_write_failed");
+      if (backup && !backupWrites.has(key)) {
+        backupWrites.set(key, backup.put(key, raw)
+          .then(() => backupRows.set(key, raw))
+          .catch(() => report("start_backup_write_failed"))
+          .finally(() => backupWrites.delete(key)));
+      }
     }
+    if (batch) try { localStorage.setItem(batchUsedKey, "1"); } catch {}
   }
 
-  function forget(id, batch) {
-    (batch ? ingress : pending).delete(id);
+  async function recoverBackup() {
+    backupRead ??= (async () => {
+      await Promise.all([...backupWrites.values()]);
+      const rows = new Map(await backup.list());
+      backupConflicts.clear();
+      for (const [key] of backupRows) {
+        if (rows.has(key) || visibleOnDisk.has(key)) continue;
+        const batch = key.startsWith(batchPrefix);
+        (batch ? ingress : pending).delete(key.slice((batch ? batchPrefix : prefix).length));
+        backupRows.delete(key);
+      }
+      for (const [key, raw] of rows) {
+        if (typeof key !== "string" || typeof raw !== "string") continue;
+        const batch = key.startsWith(batchPrefix);
+        if (!batch && !key.startsWith(prefix)) continue;
+        const id = key.slice((batch ? batchPrefix : prefix).length);
+        if (!uuidV4.test(id)) continue;
+        try {
+          const play = batch ? JSON.parse(raw) : Number(raw);
+          const time = batch ? play?.time : play;
+          if (!raw.trim() || !Number.isSafeInteger(time) || time < 0 || (batch && !pilotModes.has(play.mode))) continue;
+          const journal = batch ? ingress : pending;
+          const current = journal.get(id);
+          let onDisk = null;
+          try { onDisk = localStorage.getItem(key); } catch {}
+          if ((onDisk !== null && onDisk !== raw) ||
+              (current !== undefined && (batch ? JSON.stringify(current) : String(current)) !== raw)) {
+            backupConflicts.add(key);
+            report("start_backup_identity_conflict"); continue;
+          }
+          journal.set(id, play);
+          backupRows.set(key, raw);
+          if (batch) hasUsedBatch = true;
+        } catch { report("start_backup_invalid"); }
+      }
+    })().catch(() => report("start_backup_read_failed")).finally(() => { backupRead = undefined; });
+    return backupRead;
+  }
+
+  async function forget(id, batch) {
     const key = (batch ? batchPrefix : prefix) + id;
+    const retained = backupRows.get(key);
+    if (retained !== undefined) {
+      try { await backup.removeIfEqual(key, retained); backupRows.delete(key); }
+      catch { report("start_backup_cleanup_failed"); return false; }
+    }
+    (batch ? ingress : pending).delete(id);
     try { localStorage.removeItem(key); visibleOnDisk.delete(key); } catch {}
+    return true;
   }
 
   function deferLegacy(next) {
@@ -125,9 +249,15 @@ const LabPlayCount = (() => {
     recover();
     const now = Date.now();
     if (navigator.onLine === false || !canSendLegacy(now, closing)) return;
-    const next = [...pending].sort((a, b) => a[1] - b[1])[0];
+    const next = [...pending].filter(([id]) => !backupConflicts.has(prefix + id)).sort((a, b) => a[1] - b[1])[0];
     if (!next) return;
     const [id] = next;
+    const savedKey = prefix + id;
+    if (backupRows.has(savedKey) && await backup.read(savedKey) !== backupRows.get(savedKey)) {
+      pending.delete(id);
+      backupRows.delete(savedKey);
+      return;
+    }
     let acknowledged = false;
     let retrySeconds = 0;
     // Only the never-attempted initial wait can be shortened on pagehide.
@@ -153,7 +283,7 @@ const LabPlayCount = (() => {
       // Network/timeout and the v1 boolean false are both ambiguous; keep it.
     }
     if (acknowledged) {
-      forget(id, false);
+      await forget(id, false);
       deferLegacy({ attempts: 0, due: Math.max(reserved.due, Date.now() + minute) });
     } else {
       const attempts = Math.min(8, reserved.attempts + 1);
@@ -260,6 +390,7 @@ const LabPlayCount = (() => {
       return batchPump;
     }
     if ((!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return;
+    const drainable = () => [...ingress].filter(([id]) => !backupConflicts.has(batchPrefix + id));
     ingressClosePending ||= closing;
     batchPump = (async () => {
       const batch = await loadBatch();
@@ -268,13 +399,13 @@ const LabPlayCount = (() => {
         let moved = false;
         // IDB awaits yield to another start. Drain it before the close-time send:
         // the journal is only a backup and localStorage may be unavailable.
-        while (ingress.size) {
-          for (const [id, {time, mode}] of [...ingress]) {
+        while (drainable().length) {
+          for (const [id, {time, mode}] of drainable()) {
             // Both new and existing IDs are durable after record resolves.
             await batch.record(slug, id, time, mode);
             const key = batchPrefix + id;
-            if (visibleOnDisk.has(key)) localStorage.setItem(batchUsedKey, "1");
-            forget(id, true);
+            if (visibleOnDisk.has(key)) try { localStorage.setItem(batchUsedKey, "1"); } catch {}
+            if (!await forget(id, true)) throw new Error("Could not clear acknowledged start backup");
             moved = true;
           }
         }
@@ -286,7 +417,7 @@ const LabPlayCount = (() => {
           attemptedClose = true;
           await batch.flush(true);
         }
-      } while (ingress.size || ingressClosePending);
+      } while (drainable().length || ingressClosePending);
       batchRetryCount = 0;
       batchRetryAt = 0;
     })().catch(() => {
@@ -301,6 +432,22 @@ const LabPlayCount = (() => {
   }
 
   function pump(closing = false) {
+    if (backup) {
+      backupClosing ||= closing;
+      if (backupPumpPending) return;
+      backupPumpPending = true;
+      void recoverBackup().then(() => {
+        const closeRequested = backupClosing;
+        backupClosing = false;
+        backupPumpPending = false;
+        pumpRecovered(closeRequested);
+      });
+      return;
+    }
+    pumpRecovered(closing);
+  }
+
+  function pumpRecovered(closing) {
     clearTimeout(timer);
     timer = undefined;
     recover();
