@@ -386,7 +386,10 @@ export default {
     const url = new URL(request.url);
     if (request.method !== "GET") return new Response(null, {status: 405});
     const origin = request.headers.get("Origin");
-    if (origin !== env.ALLOWED_ORIGIN) return new Response(null, {status: 403});
+    const sites = (env.ALLOWED_ORIGIN ?? '').split(',').map(site => site.trim()).filter(Boolean);
+    // Support the previous single-site production binding during the migration.
+    if (sites.length === 1 && sites[0] === 'https://chameleonjp-lab.github.io') sites.push('https://chameleonjp.com');
+    if (!origin || !sites.includes(origin)) return new Response(null, {status: 403});
     if (url.pathname === "/rooms") {
       const startedAt = Date.now();
       const headers = {
