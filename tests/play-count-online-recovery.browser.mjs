@@ -24,13 +24,20 @@ try {
   const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
   return route.fulfill({body,contentType:types[extname(path)]||'application/octet-stream'});
  });
- const load=async snapshot=>{
+ const load=async (snapshot,denyRecent=false)=>{
   const page=await ctx.newPage();
-  await page.addInitScript(({seatKey,snapshot})=>{
+  await page.addInitScript(({seatKey,snapshot,denyRecent})=>{
    Object.defineProperty(navigator,'onLine',{get:()=>false});
    localStorage.setItem('liquid_reversi_low_graphics','1');
    if(snapshot)sessionStorage.setItem(seatKey,snapshot);
-  },{seatKey,snapshot});
+   if(denyRecent){
+    const nativeSet=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+     if(this===localStorage && key===seatKey+'-recent')throw new DOMException('fixture denies only the recent-seat hint','QuotaExceededError');
+     return nativeSet.call(this,key,value);
+    };
+   }
+  },{seatKey,snapshot,denyRecent});
   await page.goto(host+prefix);
   await page.waitForFunction(()=>typeof OnlineRoom==='object'&&typeof BoardRules==='object');
   return page;
@@ -67,6 +74,30 @@ try {
  s=await waitSocket(2);
  update(s,'playing',round2); await waitSeat(stale,round2,false);
  assert.equal((await keys(stale)).length,2,'same referee round after stale session restore should not mint a third receipt');
- console.log('Actual game page; waiting/initial start/rematch/stale host-session restore passed with synthetic referee and no network');
+ await stale.close();
+ for(const [variant,round] of [
+  ['denied','e3b79276-06d0-46c8-9880-e5972ed2277a'],
+  ['overwritten','94b21140-d3ed-4409-8f00-7f5298d8e3a2'],
+ ]){
+  const before=sockets.length;
+  const first=await load(prior,variant==='denied');
+  const initial=await keys(first);
+  const a=await waitSocket(before);
+  update(a,'waiting',round);await waitSeat(first,round,true);
+  assert.deepEqual(await keys(first),initial,'a waiting rematch is not counted');
+  update(a,'playing',round);await waitSeat(first,round,false);
+  const expected=[...initial,receiptPrefix+round].sort();
+  assert.deepEqual(await keys(first),expected);
+  if(variant==='overwritten')await first.evaluate(({key,round})=>{
+   localStorage.setItem(key+'-recent',JSON.stringify({
+    key:'seat-'+'f'.repeat(32),code:'5678',role:'host',round,expires:Date.now()+60000,
+   }));
+  },{key:seatKey,round});
+  const other=await load(prior,variant==='denied');
+  update(await waitSocket(before+1),'playing',round);await waitSeat(other,round,false);
+  assert.deepEqual(await keys(other),expected,'same rematch must use one key when the navigation hint is '+variant);
+  await first.close();await other.close();
+ }
+ console.log('Actual game page: the same referee rematch keeps one start key even when a recent-seat write fails or another room replaces it.');
  await ctx.close();
 } finally {await browser.close();}
