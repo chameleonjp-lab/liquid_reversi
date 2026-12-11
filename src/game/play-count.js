@@ -1,11 +1,11 @@
 "use strict";
 
 function createPlayStartBackup(host) {
-  let factory;
-  try { factory=host.indexedDB; } catch { return undefined; }
-  if(!factory)return undefined;
+  if(!('indexedDB' in host))return undefined;
   function open(create){
     return new Promise((resolve,reject)=>{
+      const factory=host.indexedDB;
+      if(!factory){reject(Error('start backup unavailable'));return;}
       const request=factory.open('chameleonjp-lab:pre-client-start-backup:v1:liquid_reversi');
       let missing=false,blocked=false;
       request.onupgradeneeded=()=>{
@@ -95,6 +95,7 @@ const LabPlayCount = (() => {
   const backup = enabled ? createPlayStartBackup(window) : undefined;
   const backupRows = new Map(), backupWrites = new Map(), backupConflicts = new Set();
   let backupRead, backupPumpPending = false, backupClosing = false;
+  let backupReadFailures = 0, backupRetryAt = 0;
   let retryState = { attempts: 0, due: 0 };
   let timer;
   let inFlight = false;
@@ -218,7 +219,16 @@ const LabPlayCount = (() => {
           if (batch) hasUsedBatch = true;
         } catch { report("start_backup_invalid"); }
       }
-    })().catch(() => report("start_backup_read_failed")).finally(() => { backupRead = undefined; });
+      backupReadFailures = 0;
+      backupRetryAt = 0;
+      return true;
+    })().catch(() => {
+      const waits = [15_000, 30_000, 60_000];
+      backupRetryAt = Date.now() + waits[backupReadFailures];
+      backupReadFailures = Math.min(backupReadFailures + 1, waits.length - 1);
+      report("start_backup_read_failed");
+      return false;
+    }).finally(() => { backupRead = undefined; });
     return backupRead;
   }
 
@@ -451,11 +461,22 @@ const LabPlayCount = (() => {
     if (backup) {
       backupClosing ||= closing;
       if (backupPumpPending) return;
+      if (navigator.onLine !== false && Date.now() < backupRetryAt) {
+        clearTimeout(timer);
+        timer = setTimeout(pump, Math.max(1000, backupRetryAt - Date.now()));
+        return;
+      }
       backupPumpPending = true;
-      void recoverBackup().then(() => {
+      void recoverBackup().then(ok => {
+        backupPumpPending = false;
+        if (!ok) {
+          clearTimeout(timer);
+          timer = undefined;
+          if (navigator.onLine !== false) timer = setTimeout(pump, Math.max(1000, backupRetryAt - Date.now()));
+          return;
+        }
         const closeRequested = backupClosing;
         backupClosing = false;
-        backupPumpPending = false;
         pumpRecovered(closeRequested);
       });
       return;
