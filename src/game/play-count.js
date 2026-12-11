@@ -269,22 +269,34 @@ const LabPlayCount = (() => {
     // bypass either this reservation, the successful cooldown, or backoff.
     const reserved = { attempts: retryState.attempts, due: now + minute };
     deferLegacy(reserved);
+    const controller = typeof globalThis.AbortController === "function" ? new globalThis.AbortController() : null;
+    let deadlineTimer;
+    const deadline = new Promise((_, reject) => {
+      deadlineTimer = setTimeout(() => {
+        reject(new Error("Legacy start deadline"));
+        controller?.abort();
+      }, 8000);
+    });
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {apikey: apiKey, "Content-Type": "application/json"},
-        body: JSON.stringify({p_play_id: id, p_game_slug: slug}),
-        credentials: "omit",
-        redirect: "error",
-        keepalive: true,
-        signal: globalThis.AbortSignal?.timeout?.(8000)
-      });
-      if (response.ok && await response.json() === true) acknowledged = true;
-      const header = response.headers?.get("retry-after") ?? "";
-      if (/^\d+$/.test(header)) retrySeconds = Number(header);
-      else if (header) retrySeconds = Math.max(0, (Date.parse(header) - Date.now()) / 1000) || 0;
+      acknowledged = await Promise.race([deadline, (async () => {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {apikey: apiKey, "Content-Type": "application/json"},
+          body: JSON.stringify({p_play_id: id, p_game_slug: slug}),
+          credentials: "omit",
+          redirect: "error",
+          keepalive: true,
+          signal: controller?.signal
+        });
+        const header = response.headers?.get("retry-after") ?? "";
+        if (/^\d+$/.test(header)) retrySeconds = Number(header);
+        else if (header) retrySeconds = Math.max(0, (Date.parse(header) - Date.now()) / 1000) || 0;
+        return response.ok && await response.json() === true;
+      })()]);
     } catch {
       // Network/timeout and the v1 boolean false are both ambiguous; keep it.
+    } finally {
+      clearTimeout(deadlineTimer);
     }
     if (acknowledged) {
       await forget(id, false, String(startedAt));
