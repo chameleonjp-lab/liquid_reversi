@@ -14,8 +14,8 @@ async function testCloseWhileMoving(sourceText) {
    const hasUsedBatch=true, slug='liquid_reversi', minute=60000;
    const id='12345678-1234-4123-8123-123456789abc', time=1796741970000;
    const ingress=new Map([[id,{time,mode:'cpu'}]]);
-   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]);
-   const localStorage={setItem(){}}, forget=id=>ingress.delete(id), report=()=>{},pump=()=>{};
+   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]),backupConflicts=new Set();
+   const localStorage={setItem(){}}, forget=async id=>ingress.delete(id), report=()=>{},pump=()=>{};
    let release,entered;
    const capture=new Promise(r=>entered=r), hold=new Promise(r=>release=r);
    const written=[],earlyCalls=[];
@@ -26,7 +26,7 @@ async function testCloseWhileMoving(sourceText) {
  `;
  const makeRun=()=>new Function(setup+drain+`
    return async (closing,more)=>{
-     const normal=drainIngress(false);await capture;
+     const normal=drainIngress(false);await Promise.race([capture,normal.then(()=>{throw new Error('drain stopped before handing off the receipt');})]);
      const req=[normal];
      if(more){
        // One start arrives in memory while the first IndexedDB write is pending.
@@ -92,4 +92,40 @@ test('start discovery without a database list API never commits creation',async(
    assert.equal(aborted,status==='missing'?1:0);
    assert.equal(closed,['pending','list-rejected','blocked'].includes(status)?1:0);
  }
+});
+
+test('a browser without AbortSignal.timeout keeps a stalled legacy start and can send it again',async()=>{
+ const s=await readFile(path.join(__dirname,'../src/game/play-count.js'),'utf8');
+ const i=s.indexOf('  function canSendLegacy('),j=s.indexOf('  async function drainLegacy(',i);
+ assert.ok(i>=0&&j>i);
+ const run=new Function('globalThis',`
+   const id='12345678-1234-4123-8123-123456789abc', originTime=1796828399000;
+   const pending=new Map([[id,originTime]]),prefix='p:',backupConflicts=new Set(),backupRows=new Map();
+   const minute=60000,endpoint='https://example.invalid/',apiKey='fixture',slug='liquid_reversi';
+   const navigator={onLine:true},requests=[];
+   let retryState={attempts:0,due:0},now=originTime,deadline,cleared=0,notify;
+   const Date={now:()=>now,parse:globalThis.Date.parse};
+   const setTimeout=(cb,ms)=>{ if(ms!==8000)throw Error('wrong deadline');deadline=cb;return 1;};
+   const clearTimeout=()=>{cleared++;};
+   const recover=()=>{};
+   const deferLegacy=next=>{retryState=next;};
+   const forget=async(id,flag,time)=>{if(time===String(originTime))pending.delete(id);};
+   const bodyStarted=new Promise(resolve=>notify=resolve);
+   const fetch=async(url,request)=>{requests.push(JSON.parse(request.body));return {ok:true,
+     json:()=>{if(requests.length===1){notify();return new Promise(()=>{});}return true;},
+   };};
+   `+s.slice(i,j)+`
+   return async()=>{
+    const first=sendOneLegacy(true);await bodyStarted;
+    now+=8000;deadline();await first;
+    const retained=pending.size,due=retryState.due;
+    await sendOneLegacy(true);const before=requests.length;
+    now=due;await sendOneLegacy(false);
+    return {retained,before,remaining:pending.size,requests,cleared};
+   };
+ `)({Date,AbortController:undefined,AbortSignal:{}});
+ const x=await run();
+ assert.deepEqual([x.retained,x.before,x.remaining,x.cleared],[1,1,0,2]);
+ assert.deepEqual(x.requests,[{p_play_id:'12345678-1234-4123-8123-123456789abc',p_game_slug:'liquid_reversi'},
+  {p_play_id:'12345678-1234-4123-8123-123456789abc',p_game_slug:'liquid_reversi'}]);
 });
