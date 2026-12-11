@@ -12,7 +12,7 @@ const backupName='chameleonjp-lab:pre-client-start-backup:v1:liquid_reversi';
 const startRpc='/rest/v1/rpc/lab_record_play_start_v1';
 const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH,args:[
   '--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
-]}:{});
+]}:{executablePath:process.env.WEBKIT_PATH});
 const stored = page => page.evaluate(async name => {
   const request=indexedDB.open(name);
   const db=await new Promise((resolve,reject)=>{
@@ -49,7 +49,25 @@ try {
     const race=theme==='matcha' && mode==='pvp';
     await ctx.addInitScript(({original,legacyPrefix})=>{
       const first=new URLSearchParams(location.search).has('fixture_offline');
-      Date.now=()=>original+(first?0:120000);
+      const blocked=new URLSearchParams(location.search).has('fixture_backup_denied');
+      window.advanceStartClock=0;
+      Date.now=()=>original+(first?0:120000)+window.advanceStartClock;
+      if(blocked){
+        const db=window.indexedDB;
+        const nativeTimer=window.setTimeout.bind(window);
+        let readable=false;
+        Object.defineProperty(window,'indexedDB',{configurable:true,get(){
+          if(!readable)throw new DOMException('temporary IndexedDB getter denial','SecurityError');
+          return db;
+        }});
+        window.restoreStartBackup=()=>{readable=true;};
+        window.setTimeout=function(callback,delay,...args){
+          if(delay===15000&&!window.startBackupRetry){
+            window.startBackupRetry=()=>callback(...args);return 0;
+          }
+          return nativeTimer(callback,delay,...args);
+        };
+      }
       Object.defineProperty(navigator,'onLine',{get:()=>!first});
       const native=Storage.prototype.setItem;
       window.writeFixtureValue=(key,value)=>native.call(localStorage,key,value);
@@ -90,8 +108,26 @@ try {
     const [[key, timestamp]]=await until(()=>stored(first), rows=>rows.length===1);
     assert.equal(timestamp,String(original));
     assert.ok(key.startsWith(legacyPrefix));
+    const denied=theme==='ink'&&mode==='cpu';
+    if(denied)await first.evaluate(([key,timestamp])=>writeFixtureValue(key,timestamp),[key,timestamp]);
     await first.close();
-    const second=await load(ctx,'theme='+theme);
+    const second=await load(ctx,'theme='+theme+(denied?'&fixture_backup_denied':''));
+    if(denied){
+      const deadline=Date.now()+4000;
+      while(Date.now()<deadline&&!received.length&&!await second.evaluate(()=>typeof window.startBackupRetry==='function'))await new Promise(r=>setTimeout(r,25));
+      assert.equal(received.length,0,'do not hand off a start while IndexedDB may hide another copy');
+      assert.equal(await second.evaluate(key=>localStorage.getItem(key),key),timestamp);
+      assert.ok(await second.evaluate(()=>typeof window.startBackupRetry==='function'),'retry beginning at 15s');
+      await second.evaluate(()=>{
+        window.restoreStartBackup();window.advanceStartClock=14999;
+        window.dispatchEvent(new Event('online'));
+      });
+      await second.waitForTimeout(100);
+      assert.equal(received.length,0,'online event must not skip the retry deadline');
+      await second.evaluate(()=>{
+        window.advanceStartClock=15000;window.startBackupRetry();
+      });
+    }
     for(let i=0;i<48&&!received.length;i++)await new Promise(r=>setTimeout(r,50));
     assert.equal(received.length,1,theme+'/'+mode+': after reopen must recover one v1 record');
     assert.equal(received[0].p_game_slug,'liquid_reversi');
