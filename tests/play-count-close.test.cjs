@@ -14,7 +14,7 @@ async function testCloseWhileMoving(sourceText) {
    const hasUsedBatch=true, slug='liquid_reversi', minute=60000;
    const id='12345678-1234-4123-8123-123456789abc', time=1796741970000;
    const ingress=new Map([[id,{time,mode:'cpu'}]]);
-   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]),backupConflicts=new Set();
+   const batchPrefix='b:',batchUsedKey='used',visibleOnDisk=new Set(['b:'+id]),backupConflicts=new Set(),unreadableLocal=new Set();
    const localStorage={setItem(){}}, forget=async id=>ingress.delete(id), report=()=>{},pump=()=>{};
    let release,entered;
    const capture=new Promise(r=>entered=r), hold=new Promise(r=>release=r);
@@ -100,7 +100,7 @@ test('a browser without AbortSignal.timeout keeps a stalled legacy start and can
  assert.ok(i>=0&&j>i);
  const run=new Function('globalThis',`
    const id='12345678-1234-4123-8123-123456789abc', originTime=1796828399000;
-   const pending=new Map([[id,originTime]]),prefix='p:',backupConflicts=new Set(),backupRows=new Map();
+   const pending=new Map([[id,originTime]]),prefix='p:',backupConflicts=new Set(),backupRows=new Map(),unreadableLocal=new Set();
    const minute=60000,endpoint='https://example.invalid/',apiKey='fixture',slug='liquid_reversi';
    const navigator={onLine:true},requests=[];
    let retryState={attempts:0,due:0},now=originTime,deadline,cleared=0,notify;
