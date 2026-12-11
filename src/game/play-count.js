@@ -91,7 +91,7 @@ const LabPlayCount = (() => {
   let warnedAboutUnknownMode = false;
   const pending = new Map();
   const ingress = new Map();
-  const visibleOnDisk = new Set();
+  const visibleOnDisk = new Set(), unreadableLocal = new Set();
   const backup = enabled ? createPlayStartBackup(window) : undefined;
   const backupRows = new Map(), backupWrites = new Map(), backupConflicts = new Set();
   let backupRead, backupPumpPending = false, backupClosing = false;
@@ -117,13 +117,16 @@ const LabPlayCount = (() => {
     try {
       if (localStorage.getItem(batchUsedKey) === "1") hasUsedBatch = true;
       const observed = new Set();
+      unreadableLocal.clear();
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (key === null) continue;
         const map = key.startsWith(prefix) ? pending : key.startsWith(batchPrefix) ? ingress : null;
         if (!map) continue;
         const id = key.slice(map === pending ? prefix.length : batchPrefix.length);
-        const stored = localStorage.getItem(key);
+        let stored;
+        try { stored = localStorage.getItem(key); }
+        catch { unreadableLocal.add(key); report('start_receipt_read_deferred'); continue; }
         if (!uuidV4.test(id) || stored === null || !stored.trim()) continue;
         if (map === pending) {
           const time = Number(stored);
@@ -146,7 +149,7 @@ const LabPlayCount = (() => {
         }
       }
       for (const previous of visibleOnDisk) {
-        if (observed.has(previous)) continue;
+        if (observed.has(previous) || unreadableLocal.has(previous)) continue;
         const batch = previous.startsWith(batchPrefix);
         (batch ? ingress : pending).delete(previous.slice(batch ? batchPrefix.length : prefix.length));
       }
@@ -208,7 +211,15 @@ const LabPlayCount = (() => {
           const journal = batch ? ingress : pending;
           const current = journal.get(id);
           let onDisk = null;
-          try { onDisk = localStorage.getItem(key); } catch {}
+          let storage;
+          try { storage = window.localStorage; } catch {}
+          if (storage) {
+            try { onDisk = storage.getItem(key); }
+            catch {
+              backupConflicts.add(key);
+              report('start_receipt_read_deferred');
+            }
+          }
           if ((onDisk !== null && onDisk !== raw) ||
               (current !== undefined && (batch ? JSON.stringify(current) : String(current)) !== raw)) {
             backupConflicts.add(key);
@@ -263,7 +274,7 @@ const LabPlayCount = (() => {
     recover();
     const now = Date.now();
     if (navigator.onLine === false || !canSendLegacy(now, closing)) return;
-    const next = [...pending].filter(([id]) => !backupConflicts.has(prefix + id)).sort((a, b) => a[1] - b[1])[0];
+    const next = [...pending].filter(([id]) => !backupConflicts.has(prefix + id) && !unreadableLocal.has(prefix + id)).sort((a, b) => a[1] - b[1])[0];
     if (!next) return;
     const [id, startedAt] = next;
     const savedKey = prefix + id;
@@ -416,7 +427,7 @@ const LabPlayCount = (() => {
       return batchPump;
     }
     if ((!hasUsedBatch && !ingress.size) || Date.now() < batchRetryAt) return;
-    const drainable = () => [...ingress].filter(([id]) => !backupConflicts.has(batchPrefix + id));
+    const drainable = () => [...ingress].filter(([id]) => !backupConflicts.has(batchPrefix + id) && !unreadableLocal.has(batchPrefix + id));
     ingressClosePending ||= closing;
     batchPump = (async () => {
       const batch = await loadBatch();
@@ -491,8 +502,8 @@ const LabPlayCount = (() => {
     void drainLegacy(closing).catch(() => report("legacy_send_deferred"));
     void drainIngress(closing);
     if (!closing) discoverDurableBatch();
-    if (!closing && (pending.size || ingress.size || batchRetryAt > Date.now())) {
-      const delay = pending.size || ingress.size ? 10_000 : Math.max(0, batchRetryAt - Date.now());
+    if (!closing && (pending.size || ingress.size || unreadableLocal.size || batchRetryAt > Date.now())) {
+      const delay = pending.size || ingress.size || unreadableLocal.size ? 10_000 : Math.max(0, batchRetryAt - Date.now());
       timer = setTimeout(pump, delay);
     }
   }
