@@ -69,6 +69,14 @@ try {
         };
       }
       Object.defineProperty(navigator,'onLine',{get:()=>!first});
+      const localPartial=new URLSearchParams(location.search).has('fixture_local_partial');
+      const originalRead=Storage.prototype.getItem;
+      window.allowStartKeyRead=()=>{window.startKeyReadable=true;};
+      Storage.prototype.getItem=function(key){
+        if(localPartial&&!window.startKeyReadable&&String(key).startsWith(legacyPrefix))
+          throw new DOMException('temporary start key read denial','SecurityError');
+        return originalRead.call(this,key);
+      };
       const native=Storage.prototype.setItem;
       window.writeFixtureValue=(key,value)=>native.call(localStorage,key,value);
       Storage.prototype.setItem=function(key,value){
@@ -109,9 +117,10 @@ try {
     assert.equal(timestamp,String(original));
     assert.ok(key.startsWith(legacyPrefix));
     const denied=theme==='ink'&&mode==='cpu';
-    if(denied)await first.evaluate(([key,timestamp])=>writeFixtureValue(key,timestamp),[key,timestamp]);
+    const partial=theme==='ink'&&mode==='pvp';
+    if(denied||partial)await first.evaluate(([key,timestamp])=>writeFixtureValue(key,timestamp),[key,timestamp]);
     await first.close();
-    const second=await load(ctx,'theme='+theme+(denied?'&fixture_backup_denied':''));
+    const second=await load(ctx,'theme='+theme+(denied?'&fixture_backup_denied':partial?'&fixture_local_partial':''));
     if(denied){
       const deadline=Date.now()+4000;
       while(Date.now()<deadline&&!received.length&&!await second.evaluate(()=>typeof window.startBackupRetry==='function'))await new Promise(r=>setTimeout(r,25));
@@ -127,6 +136,13 @@ try {
       await second.evaluate(()=>{
         window.advanceStartClock=15000;window.startBackupRetry();
       });
+    }
+    if(partial){
+      const deadline=Date.now()+4000;
+      while(Date.now()<deadline&&!received.length&&!await second.evaluate(()=>window.startWarnings.includes('start_receipt_read_deferred')))await new Promise(r=>setTimeout(r,25));
+      assert.equal(received.length,0,'one unreadable LocalStorage key must not be treated as a missing copy');
+      assert.deepEqual(await stored(second),[[key,timestamp]],'the unreadable twin must not erase the durable copy');
+      await second.evaluate(()=>{window.allowStartKeyRead();window.dispatchEvent(new Event('online'));});
     }
     for(let i=0;i<48&&!received.length;i++)await new Promise(r=>setTimeout(r,50));
     assert.equal(received.length,1,theme+'/'+mode+': after reopen must recover one v1 record');
