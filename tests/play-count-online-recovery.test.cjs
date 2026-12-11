@@ -83,3 +83,44 @@ test('a same-round record for a different seat cannot cancel a host receipt',()=
  const a=page({snapshot:prior,sharedStorage}); a.room.restore(); a.state('playing','round-2');
  assert.equal(a.records.length,1);
 });
+
+const REFEREE_REMATCH = '12f8e843-8edc-4d43-bb80-2a8df39df209';
+for(const variant of ['newest room overwrites the navigation hint','the navigation hint cannot be written']){
+  test('old host tabs share the referee rematch ID when '+variant,()=>{
+    const map=new Map(), shared=storage(map);
+    const host=page({sharedStorage:shared});host.nodes.get('onlinePickBlackBtn').onclick();
+    host.state('waiting','round-1');host.state('playing','round-1');host.state('finished','round-1');
+    const previous=host.snapshot();
+    assert.equal(host.records.length,1);
+    const a=page({snapshot:previous,sharedStorage:shared});
+    const b=page({snapshot:previous,sharedStorage:shared});
+    a.room.restore();b.room.restore();
+    if(variant.includes('cannot')){
+      const set=shared.setItem;
+      shared.setItem=(key,value)=>{
+        if(key===KEY+'-recent')throw Error('fixture denies only shared navigation writes');
+        set(key,value);
+      };
+    }
+    a.state('waiting',REFEREE_REMATCH);
+    assert.deepEqual(a.records,[]);
+    a.state('playing',REFEREE_REMATCH);
+    if(variant.includes('overwrites'))shared.setItem(KEY+'-recent',JSON.stringify({
+      key:'seat-'+'f'.repeat(32),code:'5678',role:'host',round:REFEREE_REMATCH,expires:Date.now()+60_000,
+    }));
+    b.state('playing',REFEREE_REMATCH);
+    a.state('reconnecting',REFEREE_REMATCH);
+    b.state('finished',REFEREE_REMATCH);
+    assert.deepEqual(a.records,[REFEREE_REMATCH]);
+    assert.deepEqual(b.records,[REFEREE_REMATCH]);
+    assert.deepEqual([...new Set([...host.records,...a.records,...b.records])],[host.records[0],REFEREE_REMATCH]);
+  });
+}
+test('an exact-round receipt already selected by an older host is retained',()=>{
+  const sharedStorage=storage(),h=page({sharedStorage});
+  h.nodes.get('onlinePickBlackBtn').onclick();h.state('waiting','round-1');h.state('playing','round-1');h.state('finished','round-1');
+  const old=JSON.parse(h.snapshot()), previous='00000000-0000-4000-8000-000000000099';
+  sharedStorage.setItem(KEY+'-recent',JSON.stringify({...old,round:REFEREE_REMATCH,pendingPlayId:previous,expires:Date.now()+60_000}));
+  const next=page({snapshot:h.snapshot(),sharedStorage});next.room.restore();next.state('playing',REFEREE_REMATCH);
+  assert.deepEqual(next.records,[previous]);
+});

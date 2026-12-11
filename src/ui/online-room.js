@@ -121,7 +121,12 @@ const OnlineRoom = (() => {
             known.code === state.code && known.round === state.round) {
           seat.pendingPlayId = known.pendingPlayId;
         } else if (seat.round) {
-          seat.pendingPlayId ??= crypto.randomUUID?.();
+          // The referee gives every match a fresh UUID. For a rematch this
+          // gives two restoring host tabs the same receipt even when their
+          // shared navigation hint was overwritten or cannot be persisted.
+          const matchId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+            .test(state.round) ? state.round.toLowerCase() : null;
+          seat.pendingPlayId = matchId ?? seat.pendingPlayId ?? crypto.randomUUID?.();
         }
       }
       seat.round = state.round;
