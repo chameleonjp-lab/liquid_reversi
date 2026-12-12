@@ -268,22 +268,31 @@ const LabPlayCount = (() => {
     return now >= retryState.due || (closing && retryState.initial === true && retryState.attempts === 0);
   }
 
+  // This is the individual-ID receiver, not the opt-in cumulative v2 pilot.
+  // If the list route is absent, use singles on subsequent eligible attempts.
+  let listUnavailableUntil = 0;
   async function sendOneLegacy(closing) {
     // Other tabs may already have acknowledged the stored entry. The native
     // v1 endpoint also deduplicates requests that race or lose their response.
     recover();
     const now = Date.now();
     if (navigator.onLine === false || !canSendLegacy(now, closing)) return;
-    const next = [...pending].filter(([id]) => !backupConflicts.has(prefix + id) && !unreadableLocal.has(prefix + id)).sort((a, b) => a[1] - b[1])[0];
-    if (!next) return;
-    const [id, startedAt] = next;
-    const savedKey = prefix + id;
-    if (backupRows.has(savedKey) && await backup.read(savedKey) !== backupRows.get(savedKey)) {
-      pending.delete(id);
-      backupRows.delete(savedKey);
-      return;
+    const group = [];
+    for (const [id, startedAt] of [...pending].sort((a, b) => a[1] - b[1])) {
+      const key = prefix + id;
+      if (backupConflicts.has(key) || unreadableLocal.has(key)) continue;
+      if (backupRows.has(key) && await backup.read(key) !== backupRows.get(key)) {
+        backupRows.delete(key);
+        pending.delete(id);
+        continue;
+      }
+      group.push([id, startedAt]);
+      if (now < listUnavailableUntil || group.length === 16) break;
     }
-    let acknowledged = false;
+    if (!group.length) return;
+    const ids = group.map(([id]) => id.toLowerCase());
+    const multiple = group.length > 1;
+    let acknowledged = new Set();
     let retrySeconds = 0;
     // Only the never-attempted initial wait can be shortened on pagehide.
     // Clear the marker synchronously before fetch so no close/reload can
@@ -300,10 +309,11 @@ const LabPlayCount = (() => {
     });
     try {
       acknowledged = await Promise.race([deadline, (async () => {
-        const response = await fetch(endpoint, {
+        const response = await fetch(multiple ? endpoint.replace(/_v1$/, "_list_v1") : endpoint, {
           method: "POST",
           headers: {apikey: apiKey, "Content-Type": "application/json"},
-          body: JSON.stringify({p_play_id: id, p_game_slug: slug}),
+          body: JSON.stringify(multiple ? {p_play_ids: ids, p_game_slug: slug}
+            : {p_play_id: group[0][0], p_game_slug: slug}),
           credentials: "omit",
           redirect: "error",
           keepalive: true,
@@ -312,15 +322,26 @@ const LabPlayCount = (() => {
         const header = response.headers?.get("retry-after") ?? "";
         if (/^\d+$/.test(header)) retrySeconds = Number(header);
         else if (header) retrySeconds = Math.max(0, (Date.parse(header) - Date.now()) / 1000) || 0;
-        return response.ok && await response.json() === true;
+        if (multiple && response.status === 404) listUnavailableUntil = Date.now() + 60 * minute;
+        if (!response.ok) return new Set();
+        const result = await response.json();
+        if (!multiple) return new Set(result === true ? ids : []);
+        if (!Array.isArray(result) || result.length > ids.length ||
+            new Set(result).size !== result.length || result.some(id => !ids.includes(id))) {
+          report("start_list_invalid");
+          return new Set();
+        }
+        return new Set(result);
       })()]);
     } catch {
       // Network/timeout and the v1 boolean false are both ambiguous; keep it.
     } finally {
       clearTimeout(deadlineTimer);
     }
-    if (acknowledged) {
-      await forget(id, false, String(startedAt));
+    for (const [id, startedAt] of group) {
+      if (acknowledged.has(id.toLowerCase())) await forget(id, false, String(startedAt));
+    }
+    if (acknowledged.size === new Set(ids).size && !retrySeconds) {
       deferLegacy({ attempts: 0, due: Math.max(reserved.due, Date.now() + minute) });
     } else {
       const attempts = Math.min(8, reserved.attempts + 1);
