@@ -268,6 +268,16 @@ const LabPlayCount = (() => {
     return now >= retryState.due || (closing && retryState.initial === true && retryState.attempts === 0);
   }
 
+  // A ten-second poll can collapse ten seconds of jitter into a single tick.
+  // Spread full refusals across minutes, even when Retry-After moves the floor.
+  function refusedStartDelay(attempts, serverWait) {
+    const minimum = Math.min(12, 2 ** attempts) * minute;
+    const ceiling = Math.min(15 * minute, 3 * minimum);
+    const floor = Math.max(minimum, serverWait);
+    const spread = Math.min(60 * minute - floor, Math.max(minute, ceiling - floor));
+    return floor + Math.floor(Math.random() * spread);
+  }
+
   // This is the individual-ID receiver, not the opt-in cumulative v2 pilot.
   // If the list route is absent, use singles on subsequent eligible attempts.
   let listUnavailableUntil = 0;
@@ -294,6 +304,7 @@ const LabPlayCount = (() => {
     const multiple = group.length > 1;
     let acknowledged = new Set();
     let retrySeconds = 0;
+    let allRefused = false;
     // Only the never-attempted initial wait can be shortened on pagehide.
     // Clear the marker synchronously before fetch so no close/reload can
     // bypass either this reservation, the successful cooldown, or backoff.
@@ -323,14 +334,21 @@ const LabPlayCount = (() => {
         if (/^\d+$/.test(header)) retrySeconds = Number(header);
         else if (header) retrySeconds = Math.max(0, (Date.parse(header) - Date.now()) / 1000) || 0;
         if (multiple && response.status === 404) listUnavailableUntil = Date.now() + 60 * minute;
-        if (!response.ok) return new Set();
+        if (!response.ok) {
+          allRefused = response.status === 429;
+          return new Set();
+        }
         const result = await response.json();
-        if (!multiple) return new Set(result === true ? ids : []);
+        if (!multiple) {
+          allRefused = result === false;
+          return new Set(result === true ? ids : []);
+        }
         if (!Array.isArray(result) || result.length > ids.length ||
             new Set(result).size !== result.length || result.some(id => !ids.includes(id))) {
           report("start_list_invalid");
           return new Set();
         }
+        allRefused = result.length === 0;
         return new Set(result);
       })()]);
     } catch {
@@ -346,7 +364,9 @@ const LabPlayCount = (() => {
     } else {
       const attempts = Math.min(8, reserved.attempts + 1);
       const backoff = Math.min(15 * minute, minute * 2 ** (attempts - 1));
-      const wait = Math.max(backoff + Math.floor(Math.random() * 10_000), Math.min(3600, retrySeconds) * 1000);
+      const serverWait = Math.min(3600, retrySeconds) * 1000;
+      const wait = allRefused ? refusedStartDelay(attempts, serverWait)
+        : Math.max(backoff + Math.floor(Math.random() * 10_000), serverWait);
       deferLegacy({ attempts, due: Date.now() + wait });
     }
   }

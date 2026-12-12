@@ -120,6 +120,9 @@ try {
     const partial=theme==='ink'&&mode==='pvp';
     if(denied||partial)await first.evaluate(([key,timestamp])=>writeFixtureValue(key,timestamp),[key,timestamp]);
     await first.close();
+    // Prepare the other game tab before starting the real eight-second request
+    // deadline. Only its competing write belongs between the POST and the ACK.
+    const third=race?await load(ctx,'fixture_offline&theme='+theme):null;
     const second=await load(ctx,'theme='+theme+(denied?'&fixture_backup_denied':partial?'&fixture_local_partial':''));
     if(denied){
       const deadline=Date.now()+4000;
@@ -151,7 +154,6 @@ try {
     assert.equal(received[0].p_play_id,key.slice(legacyPrefix.length));
     if(race){
       const updated=String(original+250);
-      const third=await load(ctx,'theme='+theme);
       await third.evaluate(([key,updated])=>writeFixtureValue(key,updated),[key,updated]);
       allowAck();
       await until(()=>stored(second), rows=>rows.length===0);

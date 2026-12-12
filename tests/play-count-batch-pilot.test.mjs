@@ -306,3 +306,59 @@ console.log("cached start module failure recovered without old transport or earl
   assert.equal(a.calls[1].p_play_id,id(1));
   assert.equal(disk.has(legacy+id(2)),true);
 }
+
+// Ten-second polling must not round every busy reply to the same retry tick.
+for (const size of [1, 8]) {
+  const ticks = new Set();
+  for (const sample of [0, .25, .5, .75, .999999]) {
+    const disk = new Map(), clock = {ms:time};
+    const a = tab({disk,clock,accept:size === 1 ? false : []});
+    a.context.Math.random = () => sample;
+    for(let i=1;i<=size;i++) a.record(id(i));
+    clock.ms += 59999; a.visible(); await drain();
+    assert.equal(a.calls.length,0);
+    clock.ms++; a.visible(); await drain();
+    assert.equal(a.calls.length,1);
+    const {due,attempts} = JSON.parse(disk.get(retry));
+    assert.equal(attempts,1);
+    assert.equal(due-clock.ms,120000+Math.floor(sample*240000));
+    ticks.add(Math.ceil((due-clock.ms)/10000));
+    for(let i=1;i<=size;i++) assert.equal(disk.get(legacy+id(i)),String(time));
+    const b = tab({disk,clock});
+    clock.ms = due-1; a.hide(); b.hide(); await drain();
+    assert.equal(a.calls.length+b.calls.length,1,'reload and pagehide cannot shorten a busy wait');
+    clock.ms++; b.visible(); await drain();
+    assert.deepEqual(b.calls,a.calls,'the same IDs are retried together');
+    assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,0);
+  }
+  assert.equal(ticks.size,5);
+}
+{
+  const a = tab({accept:false});
+  a.context.Math.random = () => .5;
+  a.record(id(101)); a.hide(); await drain();
+  for(const [i,minutes] of [4,8,11.5,13.5,13.5].entries()) {
+    const {due,attempts} = JSON.parse(a.disk.get(retry));
+    assert.equal(attempts,i+1);
+    assert.equal(due-a.clock.ms,minutes*60000);
+    assert.equal(a.disk.get(legacy+id(101)),String(time));
+    a.clock.ms=due;
+    if(i===4)a.setAccept(true);
+    a.visible(); await drain();
+  }
+  assert.equal(a.disk.has(legacy+id(101)),false);
+  assert.deepEqual(JSON.parse(a.disk.get(retry)),{attempts:0,due:a.clock.ms+60000});
+}
+for (const hint of ['600', new Date(time+600000).toUTCString()]) {
+  const a = tab({accept:async()=>({ok:false,status:429,headers:{get:()=>hint}})});
+  a.context.Math.random = () => .5;
+  a.record(id(102)); a.hide(); await drain();
+  const {due} = JSON.parse(a.disk.get(retry));
+  assert.equal(due-time,630000,'spread even when the server asks for ten minutes');
+  a.setAccept(true);
+  a.clock.ms=due-1; a.visible(); await drain();
+  assert.equal(a.calls.length,1);
+  a.clock.ms++; a.visible(); await drain();
+  assert.equal(a.disk.has(legacy+id(102)),false);
+}
+console.log('busy single/list retries spread across polling ticks, survive reload, honor the server and reset on success');
