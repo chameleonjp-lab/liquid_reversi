@@ -114,7 +114,9 @@
   position: absolute;
   bottom: max(7px, env(safe-area-inset-bottom));
   left: 50%;
-  transform: translateX(-50%);
+  /* Keep centering independent of the press animation's scale transform. */
+  translate: -50% 0;
+  transform: none;
   margin: 0;
   pointer-events: auto;
   z-index: 2;

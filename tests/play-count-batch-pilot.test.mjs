@@ -52,9 +52,12 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)},
     setTimeout:(fn,delta)=>{timers.set(++timer,{fn,delta});return timer;},clearTimeout:n=>timers.delete(n),
     fetch:async (endpoint,options)=>{
-      assert.match(endpoint, /lab_record_play_start_v1$/);
-      calls.push(JSON.parse(options.body));
-      return {ok:true,json:async()=>accept,headers:{get:()=>retryAfter}}
+      const body = JSON.parse(options.body);
+      const multiple = Array.isArray(body.p_play_ids);
+      assert.ok(endpoint.endsWith(multiple ? "/lab_record_play_start_list_v1" : "/lab_record_play_start_v1"));
+      calls.push(body);
+      if (typeof accept === "function") return accept(body);
+      return {ok:true,json:async()=>multiple && accept === true ? body.p_play_ids : accept,headers:{get:()=>retryAfter}}
     },
     fixtureImport:async(attempt=0)=>{
       imports++;
@@ -93,7 +96,8 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   a.clock.ms += 60000; a.visible();
   await drain();
   assert.equal(a.calls.length,1);
-  assert.equal([...a.disk.keys()].filter(k=>k.startsWith(legacy)).length,1);
+  assert.equal([...a.disk.keys()].filter(k=>k.startsWith(legacy)).length,0);
+  assert.equal(a.calls[0].p_play_ids.length,2);
   a.visible(); await drain();
   assert.equal(a.calls.length,1,"visibility cannot bypass throttle");
 }
@@ -103,14 +107,14 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   for(let i=1;i<=90;i++)disk.set(legacy+id(i),String(time-90*86400000+i));
   const a=tab({disk,accept:false});await drain();
   assert.equal(a.calls.length,1);
-  assert.equal(a.calls[0].p_play_id,id(1));
+  assert.equal(a.calls[0].p_play_ids[0],id(1));
   assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,90);
   assert.equal(JSON.parse(disk.get(retry)).attempts,1);
   const b=tab({disk,clock:a.clock});await drain();
   assert.equal(b.calls.length,0,"reload preserves throttle");
   b.clock.ms += 60000; b.visible();await drain();
-  assert.equal(b.calls.length,1);assert.equal(b.calls[0].p_play_id,id(1));
-  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,89);
+  assert.equal(b.calls.length,1);assert.equal(b.calls[0].p_play_ids[0],id(1));
+  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,74);
 }
 {
   // Separate transport ownership for the same installation; old queued UUIDs
@@ -133,7 +137,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
   b.hide();await drain();assert.deepEqual(b.flushes,[true]);
   b.activate();await drain();assert.equal(b.calls.length,0,"earlier v1 deferral remains");
   b.clock.ms += 60000;b.visible();await drain();
-  assert.equal(b.calls[0].p_play_id,id(92));
+  assert.equal(b.calls[0].p_play_ids[0],id(92));
 }
 {
   // Journal survives a module error; it is never converted to v1.
@@ -209,11 +213,11 @@ console.log("PASS: off by default, v1 backlog (90 entries; 90d), false/reload, o
   a.hide(); b.hide(); await drain();
   assert.equal(a.calls.length+b.calls.length,1,"same-epoch pagehide tries one first send across tabs");
   assert.equal(disk.has(legacy+id(999)),false,"first send acknowledged");
-  assert.equal(disk.has(legacy+id(1000)),true,"remaining start kept");
+  assert.equal(disk.has(legacy+id(1000)),false,"both IDs acknowledged by a single list");
   a.hide(); b.hide(); await drain();
   assert.equal(a.calls.length+b.calls.length,1,"repeated hide cannot bypass reservation/cooldown");
   clock.ms += 60001; b.visible(); await drain();
-  assert.equal(a.calls.length+b.calls.length,2,"remaining start sends on next eligible window");
+  assert.equal(a.calls.length+b.calls.length,1,"nothing left to resend");
 }
 {
   const disk = new Map(), clock = {ms:time};
@@ -262,3 +266,43 @@ console.log("first-only close, cooldown, Retry-After, reload and offline closure
   assert.equal(a.calls.length,0);
 }
 console.log("cached start module failure recovered without old transport or early retry");
+
+{
+  const disk=new Map(),clock={ms:time},server=new Set();
+  const a=tab({disk,clock,online:false,accept:async body=>{
+    for(const key of body.p_play_ids)server.add(key);
+    throw Error('ack lost');
+  }});
+  for(let i=1;i<=18;i++)a.record(id(i));
+  clock.ms+=60001;a.activate();await drain();
+  assert.equal(a.calls.length,1);
+  assert.equal(server.size,16);
+  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,18);
+  clock.ms+=60001;
+  const b=tab({disk,clock,accept:async body=>{
+    body.p_play_ids.forEach(key=>server.add(key));
+    return {ok:true,json:async()=>body.p_play_ids.slice(1).reverse()};
+  }});
+  await drain();
+  assert.deepEqual(b.calls[0],a.calls[0]);
+  assert.equal(server.size,16);
+  assert.deepEqual([...disk.keys()].filter(k=>k.startsWith(legacy)),[1,17,18].map(i=>legacy+id(i)));
+  for(const invalid of [[id(1),id(99)],[id(1),id(1)],true,null]){
+    clock.ms=JSON.parse(disk.get(retry)).due;
+    b.setAccept(async()=>({ok:true,json:async()=>invalid})); b.visible();await drain();
+    assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,3);
+  }
+  clock.ms=JSON.parse(disk.get(retry)).due;
+  b.setAccept(async body=>{body.p_play_ids.forEach(key=>server.add(key));return {ok:true,json:async()=>body.p_play_ids};});
+  b.visible();await drain();
+  assert.equal(server.size,18);
+  assert.equal([...disk.keys()].filter(k=>k.startsWith(legacy)).length,0);
+}
+{
+  const disk=new Map([[legacy+id(1),String(time)],[legacy+id(2),String(time)]]);
+  const a=tab({disk,accept:async()=>({ok:false,status:404})});await drain();
+  assert.equal(a.calls.length,1);assert.equal(disk.has(legacy+id(1)),true);
+  a.setAccept(true);a.clock.ms+=60001;a.visible();await drain();
+  assert.equal(a.calls[1].p_play_id,id(1));
+  assert.equal(disk.has(legacy+id(2)),true);
+}
