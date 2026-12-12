@@ -131,6 +131,13 @@ def check(browser, theme="ink", game=GAME):
         assert board.bounding_box() == board_before
         assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
         expect(home).to_be_in_viewport(ratio=1)
+        if nested:
+            # Never rely on scrolling the card to discover a phone banner.
+            for w, h in [(402, 874), (390, 844), (430, 932), (874, 402)]:
+                page.set_viewport_size({"width": w, "height": h})
+                expect(creative).to_be_in_viewport(ratio=0.99)
+                assert panel.evaluate("e => e.scrollTop === 0 && e.scrollHeight <= e.clientHeight + 1")
+            page.set_viewport_size({"width": 402, "height": 700})
         slot.scroll_into_view_if_needed()
         expect(creative).to_be_in_viewport(ratio=0.95)
         panel.evaluate("e => e.scrollTop = 0")

@@ -122,6 +122,11 @@
   z-index: 2;
 }
 
+/* Let an actual delivery use the rest of the result row. The compact
+   286px cap clips almost the entire phone banner even on a tall display. */
+:root #gameViewport #resultModal .modal-box:has(#resultSponsor:not([hidden], [data-pending])) {
+  max-height: 100%;
+}
 /* Keep the delivered size below the controls without stretching the creative. */
 #resultSponsor:not([hidden]) {
   margin-top: 18px;
