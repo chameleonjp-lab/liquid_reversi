@@ -3,7 +3,9 @@
 (() => {
   // Only the registered game should request paid impressions.
   const published = new URL(document.querySelector('link[rel="canonical"]').href);
-  if (location.origin !== published.origin || new URL(".", location.href).pathname !== published.pathname) return;
+  const hosts = ["https://chameleonjp-lab.github.io", "https://chameleonjp.com"];
+  if (!hosts.includes(location.origin) || location.origin !== published.origin ||
+      published.pathname !== "/liquid_reversi/" || new URL(".", location.href).pathname !== published.pathname) return;
 
   const modal = document.getElementById("resultModal");
   const slot = document.getElementById("resultSponsor");
@@ -36,7 +38,7 @@
       return;
     }
     if (frame && shownForGame !== session.gameSessionId) removeFrame();
-    if (width < 300) {
+    if (width < (frame ? Number(frame.width) : 320)) {
       // Keep an already loaded creative off-screen, not squeezed into a smaller box.
       slot.hidden = true;
       return;
@@ -49,11 +51,22 @@
     shownForGame = session.gameSessionId;
     frame = document.createElement("iframe");
     frame.title = label.textContent;
-    frame.width = 300;
+    frame.width = 320;
     frame.height = 250;
-    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
-    frame.referrerPolicy = "origin";
-    frame.src = "./assets/result-sponsor.html?v=2";
+    // AdMax writes to its own blank child frame. Only a data: document with
+    // a unique opaque origin may use these flags. Never load a site URL or srcdoc.
+    frame.setAttribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+    const pending = frame;
+    fetch("./assets/result-sponsor.html?v=3", {mode: "same-origin", redirect: "error"})
+      .then(response => {
+        if (!response.ok) throw new Error("Placement unavailable");
+        return response.text();
+      })
+      .then(html => {
+        if (frame !== pending) return;
+        pending.src = "data:text/html;charset=utf-8," + encodeURIComponent(html) + "#" + location.origin;
+      })
+      .catch(() => { if (frame === pending) removeFrame(); });
     slot.dataset.pending = "true";
     slot.setAttribute("aria-hidden", "true");
     slot.hidden = false;
@@ -64,10 +77,15 @@
   window.addEventListener("message", event => {
     if (!frame || shownForGame !== session.gameSessionId ||
         event.source !== frame.contentWindow || event.origin !== "null") return;
-    if (event.data === "result-sponsor-rendered") {
+    if (event.data?.type === "result-sponsor-rendered") {
+      const {width, height} = event.data;
+      if (!((width === 320 && (height === 50 || height === 100)) || (width === 300 && height === 250))) return;
       clearTimeout(loadTimeout);
+      frame.width = width;
+      frame.height = height;
       delete slot.dataset.pending;
       slot.removeAttribute("aria-hidden");
+      update();
     }
     if (event.data === "result-sponsor-unavailable") removeFrame();
   });
