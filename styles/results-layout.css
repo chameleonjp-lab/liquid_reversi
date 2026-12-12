@@ -122,26 +122,14 @@
   z-index: 2;
 }
 
-/* Let an actual delivery use the rest of the result row. The compact
+/* Let the placement use the rest of the result row. The compact
    286px cap clips almost the entire phone banner even on a tall display. */
-:root #gameViewport #resultModal .modal-box:has(#resultSponsor:not([hidden], [data-pending])) {
+:root #gameViewport #resultModal .modal-box:has(#resultSponsor:not([hidden])) {
   max-height: 100%;
 }
 /* Keep the delivered size below the controls without stretching the creative. */
 #resultSponsor:not([hidden]) {
   margin-top: 18px;
-}
-#resultSponsor[data-pending] {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  opacity: 0;
-  pointer-events: none;
 }
 #resultSponsorLabel { line-height: 1; }
 

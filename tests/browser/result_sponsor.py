@@ -1,4 +1,5 @@
-"""Exercise the result placement using only local files and a simulated ad response."""
+"""Exercise the actual result views with local responses, never paid impressions."""
+import json
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -6,209 +7,202 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-GAME = "https://chameleonjp-lab.github.io/liquid_reversi/"
+ORIGINAL = "https://chameleonjp-lab.github.io/liquid_reversi/"
+GAME = "https://chameleonjp.com/liquid_reversi/"
 TAG = "https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"
+BANNER = """
+const child = document.createElement('iframe');
+child.style.border = '0';
+child.width = 320;
+child.height = 50;
+document.currentScript.parentElement.append(child);
+const doc = child.contentWindow.document;
+doc.open();
+doc.write('<body style="margin:0"><script src="//example.invalid/banner.js"></script>');
+doc.close();
+"""
+# Use a div with a background. The old detector never saw this visible creative.
+DRAW = """document.write('<div id="sample" style="width:320px;height:50px;background:#1450a4;color:white">Test banner</div>')"""
+FINISH = """() => {
+  let state = OthellolCore.exportState();
+  const n = state.boardSize;
+  for (let i = 0; i < n*n; i++) {
+    if (state.cells[i] < 0) state = OthellolCore.applyMove(state, Math.floor(i/n), i%n, state.turn).nextState;
+  }
+  return OthellolCore.syncFromNetworkState(state);
+}"""
 
 
-def check(browser, theme="ink", game=GAME):
-    nested = game != GAME
-    cafe = theme != "ink"
-    requests = []
-    response = "delayed"
-    with browser.new_context(viewport={"width": 402, "height": 700}, has_touch=True) as context:
+def start_online(page, sockets, rule, size, reason):
+    if rule == "fair":
+        page.locator("#onlineFairRule").check()
+    page.locator("#createRoomBtn").tap()
+    page.locator("#onlinePickBlackBtn").tap()
+    for _ in range(100):
+        if sockets:
+            break
+        page.wait_for_timeout(20)
+    assert len(sockets) == 1
+    state = dict(code="1234", role="host", color=1, winner=None, turnMs=20000,
+                 round="17811f46-44ed-4342-a37d-ea55b91d17f1",
+                 board=page.evaluate("([n,ruleMode]) => BoardRules.createCanonicalState(n, {ruleMode})", [size, rule]))
+    for phase in ("waiting", "playing"):
+        sockets[0].send(json.dumps(dict(state, phase=phase)))
+    page.wait_for_function("session.gameState === STATE.PLAYING")
+    expect(page.locator("#resultSponsor iframe")).to_have_count(0)
+    sockets[0].send(json.dumps(dict(state, phase="finished", winner=None if reason == "abandoned" else 1,
+                                    reason=reason)))
+
+
+def check(browser, theme, mode, rule, size, difficulty=3, reason="clock", game=GAME, lifecycle=False):
+    requests, sockets, errors = [], [], []
+    response = "banner"
+    with browser.new_context(viewport={"width": 402, "height": 874}, is_mobile=True, has_touch=True) as context:
         def serve(route):
             url = route.request.url
             if url == TAG:
                 requests.append(url)
-                if response == "empty":
-                    # The provider reserved the right size, but the image never loaded.
-                    route.fulfill(content_type="application/javascript", body=(
-                        """document.write('<a href="https://example.invalid/"><img """
-                        """width="300" height="250" src="https://example.invalid/missing"></a>');"""
-                        """document.write('<iframe width="300" height="250" src="about:blank"></iframe>');"""
-                    ))
-                elif response == "delayed" and nested:
-                    route.fulfill(content_type="application/javascript", body="""
-                        const frame = document.createElement('iframe');
-                        frame.style.border = "0";
-                        frame.width = 320; frame.height = 50;
-                        document.body.append(frame);
-                        const doc = frame.contentWindow.document;
-                        doc.open();
-                        doc.write('<body style="margin:0"><img width="320" height="50" aria-label="Test creative">');
-                        doc.close();
-                    """)
-                elif response == "delayed":
-                    route.fulfill(content_type="application/javascript", body=(
-                        """window.addEventListener("load", () => setTimeout(() => {
-                          const image = new Image();
-                          image.setAttribute("aria-label", "Test creative");
-                          document.body.append(image);
-                        }, 0));"""
-                    ))
-                elif response == "blocked":
-                    route.abort()
-                else:
-                    route.fulfill(content_type="application/javascript", body=(
-                        """document.write('<a href="https://example.invalid/" """
-                        """style="display:block;width:300px;height:250px">Test creative</a>');"""
-                    ))
-            elif url == "https://example.invalid/creative.svg":
-                route.fulfill(content_type="image/svg+xml", body=(
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">'
-                    '<rect width="300" height="250" fill="green"/></svg>'
-                ))
-            elif url.startswith(game):
+                if response == "blocked":
+                    return route.abort()
+                body = BANNER if response == "banner" else response
+                return route.fulfill(content_type="application/javascript", body=body)
+            if url == "https://example.invalid/banner.js":
+                return route.fulfill(content_type="application/javascript", body=DRAW)
+            if url.startswith(game):
                 path = urlsplit(url).path.removeprefix("/liquid_reversi/") or "index.html"
-                if nested and path == "index.html":
-                    body = (ROOT / path).read_text().replace(GAME, game)
-                    route.fulfill(body=body, content_type="text/html")
-                else:
-                    route.fulfill(path=ROOT / path)
-            else:
-                route.abort()
+                if path == "index.html":
+                    body = (ROOT / path).read_text().replace(ORIGINAL, game)
+                    return route.fulfill(body=body, content_type="text/html")
+                return route.fulfill(path=ROOT / path)
+            if url.endswith("/rooms"):
+                return route.fulfill(json=[], headers={"access-control-allow-origin": "*"})
+            return route.abort()
 
         context.route("**/*", serve)
+        context.route_web_socket("**/*", lambda ws: sockets.append(ws))
         page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
         page.add_init_script("""if (window === top) {
-          window.creativeReady = false;
-          window.addEventListener("message", event => {
-            if (event.data?.type === "result-sponsor-rendered") window.creativeReady = true;
-          });
-        }
-        try {
           localStorage.setItem("liquid_reversi_low_graphics", "1");
           localStorage.setItem("othellol_water_lang", "ja");
-        } catch {}""")
-        # Opening or sharing the wrapper directly must not run the provider's code.
-        page.goto(game + "assets/result-sponsor.html")
-        assert not requests
+        }""")
+        if lifecycle:
+            page.goto(game + "assets/result-sponsor.html")
+            assert not requests, "Opening the placement directly must not request an ad"
         page.goto(game + "?theme=" + theme)
-        page.locator('[data-mode="pvp"]').tap()
-        page.locator("#startGameBtn").tap()
-        page.locator("#pauseBtn").tap()
-        assert not requests
-        page.locator("#retireBtn").tap()
+        page.locator(f'[data-size="{size}"]').tap()
+        page.locator(f'[data-mode="{mode}"]').tap()
+        if mode == "online":
+            start_online(page, sockets, rule, size, reason)
+        else:
+            if mode == "cpu":
+                page.locator(f'[data-diff="{difficulty}"]').tap()
+            page.locator(f'[data-rule="{rule}"]').tap()
+            page.locator("#startGameBtn").tap()
+            assert not requests
+            if lifecycle or (mode == "cpu" and rule == "fair"):
+                page.locator("#pauseBtn").tap()
+                assert not requests
+                page.locator("#retireBtn").tap()
+            else:
+                assert page.evaluate(FINISH)
+                assert not requests
+                page.keyboard.press("Enter")
+
         slot = page.locator("#resultSponsor")
-        frame = page.frame_locator("#resultSponsor iframe").frame_locator("iframe")
-        target = frame.frame_locator("iframe") if nested else frame
-        creative = target.locator("img[aria-label='Test creative']")
-        board = page.locator("#resultBoardWindow")
+        outer = slot.locator("iframe")
         panel = page.locator("#resultModal .modal-box")
+        board = page.locator("#resultBoardWindow")
         home = page.locator("#resultHomeBtn")
         share = page.locator("#resultShareBtn")
-        expect(home).to_be_in_viewport(ratio=1)
-        expect(share).to_be_in_viewport(ratio=1)
-        board_before = board.bounding_box()
-        card_before = panel.bounding_box()
-        assert board_before["height"] >= 315, board_before
-        assert card_before["height"] <= 270, card_before
         review = page.locator("#cafeShowBoardBtn")
-        expect(review).to_be_in_viewport(ratio=1)
-        if cafe:
-            assert 46 <= page.locator("#cafeResultCup").bounding_box()["width"] <= 72
-        expect(creative).to_be_attached()
-        expect(slot).to_have_attribute("data-pending", "true")
-        expect(slot.locator("iframe")).to_have_attribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation")
-        assert slot.locator("iframe").evaluate('f => f.src.startsWith("data:text/html,") || f.src.startsWith("data:text/html;charset=utf-8,")')
-        assert not slot.locator("iframe").evaluate("f => f.hasAttribute('srcdoc')")
-        assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
-        assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
-        # The delivered banner uses scheme-relative asset URLs in a blank frame.
-        creative.evaluate('image => { image.src = "//example.invalid/creative.svg"; }')
-        page.wait_for_function("creativeReady", timeout=5000)
-        expect(creative).to_be_visible()
-        expect(slot).not_to_have_attribute("data-pending", "true")
-        size = slot.locator("iframe").bounding_box()
-        assert (size["width"], size["height"]) == ((320, 50) if nested else (300, 250)), size
+        target = outer.content_frame.frame_locator("iframe").frame_locator("iframe").locator("#sample")
+        expect(page.locator("#resultModal")).to_be_visible()
+        assert page.evaluate("[session.themeMode, session.gameMode, session.ruleMode, session.boardSize]") == [theme, mode, rule, size]
+        if mode == "cpu":
+            assert page.evaluate("session.cpuDifficulty") == difficulty
+        if mode == "online":
+            assert page.evaluate("OnlineRoom.finishReason") == reason
+        expect(outer).to_have_count(1)
+        expect(page.locator("#resultSponsorLabel")).to_have_text("広告")
+        expect(target).to_be_in_viewport(ratio=0.99)
+        expect(slot).to_have_css("opacity", "1")
         assert slot.evaluate("""ad => {
-          const buttons = ['resultShareBtn','resultHomeBtn','cafeShowBoardBtn','playAgainBtn']
-            .map(id => document.getElementById(id));
+          const buttons = Array.from(document.querySelectorAll('#resultModal button')).filter(b => !b.hidden);
           return buttons.every(button =>
             Boolean(button.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING)
             && ad.getBoundingClientRect().top - button.getBoundingClientRect().bottom >= 16);
         }""")
-        assert board.bounding_box() == board_before
+        assert panel.evaluate("e => e.scrollTop === 0 && e.scrollHeight <= e.clientHeight + 1")
         assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
-        expect(home).to_be_in_viewport(ratio=1)
-        if nested:
-            # Never rely on scrolling the card to discover a phone banner.
-            for w, h in [(402, 874), (390, 844), (430, 932), (874, 402)]:
-                page.set_viewport_size({"width": w, "height": h})
-                expect(creative).to_be_in_viewport(ratio=0.99)
-                assert panel.evaluate("e => e.scrollTop === 0 && e.scrollHeight <= e.clientHeight + 1")
-            page.set_viewport_size({"width": 402, "height": 700})
-        slot.scroll_into_view_if_needed()
-        expect(creative).to_be_in_viewport(ratio=0.95)
-        panel.evaluate("e => e.scrollTop = 0")
-        expect(page.locator("#resultSponsorLabel")).to_have_text("広告")
-        assert creative.evaluate("""() => {
+        for button in (home, share, review):
+            expect(button).to_be_in_viewport(ratio=1)
+        if theme != "ink":
+            assert 46 <= page.locator("#cafeResultCup").bounding_box()["width"] <= 72
+        assert target.bounding_box() == outer.bounding_box()
+        assert target.evaluate("""() => {
           try { void top.document; return false; } catch {}
           try { void localStorage.length; return false; } catch {}
           return origin === "null";
         }""")
-        assert len(requests) == 1
-        page.set_viewport_size({"width": 320, "height": 568})
-        expect(creative).to_be_visible()
-        assert slot.evaluate("element => element.scrollWidth <= element.clientWidth")
-        # A temporary narrow viewport may hide the creative, not request a new one.
+        assert outer.evaluate("f => f.src.startsWith('data:text/html;charset=utf-8,') && !f.hasAttribute('srcdoc')")
+        expect(outer).to_have_attribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation")
+        assert requests == [TAG]
+        assert not errors, errors
+        if not lifecycle:
+            return
+
+        for w, h in [(390,844), (430,932), (874,402), (402,700), (320,568), (568,320), (700,402)]:
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_function("""([w,h]) => {
+                const rect = document.getElementById('gameViewport').getBoundingClientRect();
+                return Math.round(rect.width) === w && Math.round(rect.height) === h;
+            }""", arg=[w, h])
+            expect(home).to_be_in_viewport(ratio=1)
+            expect(outer).to_be_visible()
+            assert slot.evaluate("e => e.scrollWidth <= e.clientWidth")
+            if w > h:
+                box = board.bounding_box()
+                assert box["width"] >= (225 if w == 568 else 350), box
+                assert box["x"] + box["width"] <= panel.bounding_box()["x"]
+            elif h == 700:
+                assert board.bounding_box()["height"] >= 315
+            if min(w, h) > 320 and h != 700:
+                expect(target).to_be_in_viewport(ratio=0.99)
+            slot.scroll_into_view_if_needed()
+            expect(target).to_be_in_viewport(ratio=0.99)
+            panel.evaluate("e => e.scrollTop = 0")
         page.set_viewport_size({"width": 290, "height": 568})
         expect(slot).to_be_hidden()
-        expect(slot.locator("iframe")).to_have_count(1)
-        assert len(requests) == 1
-        for width, height, minimum_board in ((568, 320, 225), (700, 402, 350)):
-            page.set_viewport_size({"width": width, "height": height})
-            # A loaded iframe can remain visible across the rotation while CSS still
-            # reports the previous size; wait for the new viewport and board geometry.
-            page.wait_for_function("""([width, height, minimum]) =>
-              window.innerWidth === width && window.innerHeight === height &&
-              document.getElementById('resultBoardWindow').getBoundingClientRect().width >= minimum
-            """, arg=[width, height, minimum_board])
-            expect(creative).to_be_visible()
-            board_box, card_box = board.bounding_box(), panel.bounding_box()
-            assert board_box["width"] >= minimum_board, board_box
-            assert board_box["x"] + board_box["width"] <= card_box["x"]
-            expect(home).to_be_in_viewport(ratio=1)
+        expect(outer).to_have_count(1)
+        page.set_viewport_size({"width": 402, "height": 874})
+        expect(target).to_be_in_viewport(ratio=0.99)
+
         def current_result():
-            return [page.locator(selector).text_content() for selector in ("#resultTitle", "#resultBlackVal", "#resultWhiteVal")]
+            return [page.locator(s).text_content() for s in ("#resultTitle", "#resultBlackVal", "#resultWhiteVal")]
         before_review = current_result()
         review.tap()
-        expect(page.locator("#cafeReopenResultBtn")).to_be_in_viewport(ratio=1)
         expect(slot).to_be_hidden()
-        expect(slot.locator("iframe")).to_have_count(1)
+        expect(outer).to_have_count(1)
         page.locator("#cafeReopenResultBtn").tap()
-        expect(creative).to_be_visible()
         expect(panel).to_be_focused()
+        expect(target).to_be_in_viewport(ratio=0.99)
         assert current_result() == before_review
-        assert len(requests) == 1, "Reviewing the same result must not request another ad"
+        assert requests == [TAG], "Rotation and board review must reuse the placement"
         page.locator("#playAgainBtn").tap()
-        expect(slot.locator("iframe")).to_have_count(0)
+        expect(outer).to_have_count(0)
         response = "blocked"
         page.locator("#pauseBtn").tap()
         page.locator("#retireBtn").tap()
         expect(page.locator("#resultTitle")).to_be_visible()
-        page.wait_for_function("""() => !document.getElementById('resultSponsor').querySelector('iframe')
+        page.wait_for_function("""() => !document.querySelector('#resultSponsor iframe')
                                     && document.getElementById('resultSponsor').hidden""")
         assert len(requests) == 2
-        page.locator("#resultShareBtn").tap()
+        share.tap()
         expect(page.locator("#resultSharePost")).to_be_visible()
-        page.locator("#resultHomeBtn").tap()
+        home.tap()
         expect(page.locator("#startGameBtn")).to_be_visible()
-        if not cafe:
-            # When the tag succeeds with no inventory, release the reserved space.
-            response = "empty"
-            page.locator("#startGameBtn").tap()
-            page.locator("#pauseBtn").tap()
-            page.locator("#retireBtn").tap()
-            expect(slot.locator("iframe")).to_have_count(1)
-            expect(slot).to_have_attribute("data-pending", "true")
-            expect(frame.locator("iframe[src='about:blank']")).to_be_attached()
-            expect(home).to_be_in_viewport(ratio=1)
-            assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1")
-            expect(slot).to_be_hidden(timeout=21000)
-            assert len(requests) == 3
-            page.locator("#playAgainBtn").tap()
-            expect(page.locator("#pauseBtn")).to_be_visible()
+        assert not errors, errors
 
 
 if __name__ == "__main__":
@@ -216,8 +210,14 @@ if __name__ == "__main__":
         for engine in (pw.chromium, pw.webkit):
             options = {"executable_path": os.getenv("CHROMIUM_PATH"), "args": ["--no-sandbox"]} if engine == pw.chromium else {}
             with engine.launch(**options) as browser:
-                check(browser)
-                check(browser, theme="cafe")
-                check(browser, theme="matcha")
-                check(browser, theme="cafe", game="https://chameleonjp.com/liquid_reversi/")
-                print(engine.name, "result ads, blocked ads, replay, home and sharing passed", flush=True)
+                for i, theme in enumerate(("ink", "cafe", "matcha")):
+                    for j, mode in enumerate(("cpu", "pvp", "online")):
+                        for k, rule in enumerate(("standard", "fair")):
+                            size = (6, 8, 10)[(i+j+k) % 3]
+                            difficulty = (2*i+k) % 4 + 1
+                            reason = ("clock", "disconnect", "abandoned", None)[(i+k) % 4]
+                            print(engine.name, theme, mode, rule, size, flush=True)
+                            check(browser, theme, mode, rule, size, difficulty, reason,
+                                  lifecycle=mode == "pvp" and rule == "standard")
+                check(browser, "ink", "pvp", "standard", 6, game=ORIGINAL)
+                print(engine.name, "result placements passed", flush=True)
