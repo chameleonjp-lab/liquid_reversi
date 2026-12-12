@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
+import {browserTestRoot,loadPlaywright} from './browser-test-runtime.mjs';
 import {extname,resolve,sep} from 'node:path';
-const {chromium,webkit}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {chromium,webkit}=loadPlaywright(import.meta.url);
 const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
-const root=resolve(process.env.GAME_ROOT||new URL('..',import.meta.url).pathname);
+const root=browserTestRoot(import.meta.url,process.env.GAME_ROOT);
 const host='https://chameleonjp-lab.github.io', prefix='/liquid_reversi/';
 const seatKey='liquid-reversi-seat-v1', receiptPrefix='liquid-reversi:pending-start:';
 const round1='17811f46-44ed-4342-a37d-ea55b91d17f1',round2='2e47753e-7d1e-47e1-b4cb-5ecd75b8551d';
