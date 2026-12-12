@@ -7,7 +7,7 @@
   <title>忍者AdMax</title>
   <style>
     html, body { margin: 0; overflow: hidden; }
-    body { line-height: 0; font-size: 0; }
+    body { width: max-content; line-height: 0; font-size: 0; }
   </style>
 </head>
 <body>
@@ -22,43 +22,28 @@
       if (parent === window || location.href !== "about:srcdoc" || window.origin !== "null" ||
           parent.location.protocol !== "data:" || typeof parent.reportSponsor !== "function") return;
 
-      // A correctly sized but empty about:blank frame is not a creative.
-      // The provider writes into its child document and images may arrive later.
-      function hasContent(element, depth = 0) {
-        const style = element.ownerDocument.defaultView.getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
-        if (style.visibility !== "visible" || Number(style.opacity) === 0 ||
-            rect.width < 30 || rect.height < 15) return false;
-        switch (element.tagName) {
-          case "IMG": return element.naturalWidth > 0;
-          case "VIDEO": return element.readyState >= 2;
-          case "A": return !!element.textContent.trim() || style.backgroundImage !== "none";
-          case "IFRAME": {
-            const doc = element.contentDocument;
-            if (!doc) return /^https?:/i.test(element.src);
-            return depth < 3 && Array.from(doc.querySelectorAll(selector)).some(child => hasContent(child, depth + 1));
-          }
-          default: return true;
-        }
-      }
-      const selector = "img, iframe, video, canvas, object, a[href]";
-      // Observers on this document cannot see writes or image loads in the
-      // child. Stop checking on first delivery, or when the game discards this frame.
-      const timer = setInterval(() => {
-        for (const element of document.querySelectorAll(selector)) {
-          if (!hasContent(element)) continue;
-          const {width, height} = element.getBoundingClientRect();
-          if (!((width === 320 && (height === 50 || height === 100)) || (width === 300 && height === 250))) continue;
-          parent.reportSponsor({type: "result-sponsor-rendered", width, height});
-          clearInterval(timer);
-          return;
-        }
-      }, 150);
+      // The slot is already visible. Measure the space used by the tag, never
+      // inspect the contents of a creative or wait for any particular markup.
+      const banner = document.body;
+      new ResizeObserver(([entry]) => {
+        const {width, height} = entry.contentRect;
+        if (width && height) parent.reportSponsor({type: "result-sponsor-size", width, height});
+      }).observe(banner);
       window.addEventListener("error", event => {
         if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
           parent.reportSponsor("result-sponsor-unavailable");
         }
       }, true);
+      // A synchronous tag can return HTTP 200 with an empty body on an
+      // unsupported device. Only release a completely empty response. Never
+      // time out an ad that already has an element waiting for its content.
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          if (!banner.offsetHeight && !banner.querySelector(":scope > :not(script, template, style, link)")) {
+            parent.reportSponsor("result-sponsor-unavailable");
+          }
+        }, 15000);
+      }, {once: true});
       document.write(document.getElementById("placement").innerHTML);
     })();
   </script>

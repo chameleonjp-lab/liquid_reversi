@@ -87,7 +87,8 @@ class Browser:
                 route.abort()
         context.route("https://*.supabase.co/**", isolate_supabase)
         # Automated matches must never request a paid impression.
-        context.route("**/assets/result-sponsor.html", lambda route: route.abort())
+        context.route("**/assets/result-sponsor.html*", lambda route: route.abort())
+        context.route("https://adm.shinobi.jp/**", lambda route: route.abort())
         context.add_init_script(self.script)
         return context
 

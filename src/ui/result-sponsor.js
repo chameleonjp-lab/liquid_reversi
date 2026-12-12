@@ -16,84 +16,89 @@
     fr: "Publicité", de: "Werbung", ko: "광고", ru: "Реклама", it: "Pubblicità",
     "zh-TW": "廣告", id: "Iklan", tr: "Reklam", vi: "Quảng cáo", th: "โฆษณา"
   };
+  const placement = {width: 320, height: 50};
   let shownForGame = null;
   let frame = null;
-  let loadTimeout;
+  let pendingURL = null;
 
   function removeFrame() {
-    clearTimeout(loadTimeout);
     frame?.remove();
     frame = null;
+    pendingURL = null;
     slot.hidden = true;
-    delete slot.dataset.pending;
-    slot.removeAttribute("aria-hidden");
+  }
+
+  async function loadPlacement(pending) {
+    try {
+      const response = await fetch("./assets/result-sponsor.html?v=4", {mode: "same-origin", redirect: "error"});
+      if (!response.ok) throw new Error("Placement unavailable");
+      const html = await response.text();
+      if (frame !== pending) return;
+      // A blank creative inherits the URL of the tag's document. Nest the
+      // tag inside the opaque wrapper so // asset links resolve to HTTPS.
+      const tag = document.createElement("iframe");
+      tag.title = pending.title;
+      tag.srcdoc = html;
+      const wrapper = `<!doctype html><meta charset="utf-8"><base href="${location.origin}/">
+        <style>body{margin:0}iframe{border:0;display:block;width:100vw;height:100vh}</style>
+        <script>function reportSponsor(value){parent.postMessage(value,"${location.origin}")}</script>
+        <body>${tag.outerHTML}`;
+      pendingURL = "data:text/html;charset=utf-8," + encodeURIComponent(wrapper);
+      update();
+    } catch {
+      if (frame === pending) removeFrame();
+    }
   }
 
   function update() {
-    const style = getComputedStyle(panel);
-    const width = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (frame && shownForGame !== session.gameSessionId) removeFrame();
     if (!modal.classList.contains("visible")) {
       // Moving between the finished board and its results is not a new ad request.
       if (!Results.isReviewingBoard()) removeFrame();
       return;
     }
-    if (frame && shownForGame !== session.gameSessionId) removeFrame();
-    if (width < (frame ? Number(frame.width) : 320)) {
-      // Keep an already loaded creative off-screen, not squeezed into a smaller box.
+    const style = getComputedStyle(panel);
+    const width = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (width < (frame ? Number(frame.width) : placement.width)) {
       slot.hidden = true;
       return;
     }
-    if (frame) slot.hidden = false;
     label.textContent = labels[document.documentElement.lang] || labels.en;
-    if (frame) frame.title = label.textContent;
+    if (frame) {
+      frame.title = label.textContent;
+      slot.hidden = false;
+      // A player can switch to board review while the local file is loading.
+      if (pendingURL && !document.hidden) {
+        frame.src = pendingURL;
+        pendingURL = null;
+      }
+      return;
+    }
     if (document.hidden || shownForGame === session.gameSessionId) return;
 
     shownForGame = session.gameSessionId;
     frame = document.createElement("iframe");
     frame.title = label.textContent;
-    frame.width = 320;
-    frame.height = 250;
+    frame.width = placement.width;
+    frame.height = placement.height;
     // AdMax writes to its own blank child frame. Only a data: document with
     // a unique opaque origin may use these flags. Never load a site URL or srcdoc.
     frame.setAttribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
-    const pending = frame;
-    fetch("./assets/result-sponsor.html?v=3", {mode: "same-origin", redirect: "error"})
-      .then(response => {
-        if (!response.ok) throw new Error("Placement unavailable");
-        return response.text();
-      })
-      .then(html => {
-        if (frame !== pending) return;
-        // A blank creative inherits the URL of the tag's document. Nest the
-        // tag inside the opaque wrapper so // asset links resolve to HTTPS.
-        const tag = document.createElement("iframe");
-        tag.title = pending.title;
-        tag.srcdoc = html;
-        const wrapper = `<!doctype html><meta charset="utf-8"><base href="${location.origin}/">
-          <style>body{margin:0}iframe{border:0;display:block;width:100vw;height:100vh}</style>
-          <script>function reportSponsor(value){parent.postMessage(value,"${location.origin}")}</script>
-          <body>${tag.outerHTML}`;
-        pending.src = "data:text/html;charset=utf-8," + encodeURIComponent(wrapper);
-      })
-      .catch(() => { if (frame === pending) removeFrame(); });
-    slot.dataset.pending = "true";
-    slot.setAttribute("aria-hidden", "true");
-    slot.hidden = false;
+    // Give the provider a visible, full-size viewport from the first layout.
+    // Late and viewability-triggered ads must not depend on a ready signal.
     slot.append(frame);
-    loadTimeout = setTimeout(removeFrame, 15000);
+    slot.hidden = false;
+    loadPlacement(frame);
   }
 
   window.addEventListener("message", event => {
-    if (!frame || !slot.dataset.pending || shownForGame !== session.gameSessionId ||
+    if (!frame || shownForGame !== session.gameSessionId ||
         event.source !== frame.contentWindow || event.origin !== "null") return;
-    if (event.data?.type === "result-sponsor-rendered") {
+    if (event.data?.type === "result-sponsor-size") {
       const {width, height} = event.data;
       if (!((width === 320 && (height === 50 || height === 100)) || (width === 300 && height === 250))) return;
-      clearTimeout(loadTimeout);
       frame.width = width;
       frame.height = height;
-      delete slot.dataset.pending;
-      slot.removeAttribute("aria-hidden");
       update();
     }
     if (event.data === "result-sponsor-unavailable") removeFrame();

@@ -170,6 +170,7 @@ const FlatBoard = (() => {
         ctx.fillRect(x - .265 * step, y + .087 * step, .53 * step, .1 * step);
         ratioBar(ctx, x - .25 * step, y + .10 * step, .5 * step, .074 * step, ratio, colors);
       }
+      const labelY = mixed ? y - .1 * step : y;
       if (matcha) {
         const dark = ratio >= .5;
         ctx.fillStyle = dark ? "rgba(23,59,33,.88)" : "rgba(243,239,230,.90)";
@@ -178,7 +179,6 @@ const FlatBoard = (() => {
       } else {
         ctx.fillStyle = ratio > colors.whiteLabelAbove ? "#fff" : "#000";
       }
-      const labelY = mixed ? y - .1 * step : y;
       ctx.fillText(Math.round(ratio * 100) + "%", x, labelY, .65 * step);
     }
     ctx.restore();
