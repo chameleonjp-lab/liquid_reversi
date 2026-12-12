@@ -18,10 +18,9 @@
   </template>
   <script>
     (() => {
-      const gameOrigin = location.hash.slice(1);
-      if (parent === window || location.protocol !== "data:" || window.origin !== "null" ||
-          !["https://chameleonjp-lab.github.io", "https://chameleonjp.com"].includes(gameOrigin) ||
-          (location.ancestorOrigins?.length && location.ancestorOrigins[0] !== gameOrigin)) return;
+      // Only the isolated wrapper created by the game may load this placement.
+      if (parent === window || location.href !== "about:srcdoc" || window.origin !== "null" ||
+          parent.location.protocol !== "data:" || typeof parent.reportSponsor !== "function") return;
 
       // A correctly sized but empty about:blank frame is not a creative.
       // The provider writes into its child document and images may arrive later.
@@ -49,14 +48,15 @@
         for (const element of document.querySelectorAll(selector)) {
           if (!hasContent(element)) continue;
           const {width, height} = element.getBoundingClientRect();
-          parent.postMessage({type: "result-sponsor-rendered", width, height}, gameOrigin);
+          if (!((width === 320 && (height === 50 || height === 100)) || (width === 300 && height === 250))) continue;
+          parent.reportSponsor({type: "result-sponsor-rendered", width, height});
           clearInterval(timer);
           return;
         }
       }, 150);
       window.addEventListener("error", event => {
         if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
-          parent.postMessage("result-sponsor-unavailable", gameOrigin);
+          parent.reportSponsor("result-sponsor-unavailable");
         }
       }, true);
       document.write(document.getElementById("placement").innerHTML);

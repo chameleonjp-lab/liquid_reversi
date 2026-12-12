@@ -64,7 +64,16 @@
       })
       .then(html => {
         if (frame !== pending) return;
-        pending.src = "data:text/html;charset=utf-8," + encodeURIComponent(html) + "#" + location.origin;
+        // A blank creative inherits the URL of the tag's document. Nest the
+        // tag inside the opaque wrapper so // asset links resolve to HTTPS.
+        const tag = document.createElement("iframe");
+        tag.title = pending.title;
+        tag.srcdoc = html;
+        const wrapper = `<!doctype html><meta charset="utf-8"><base href="${location.origin}/">
+          <style>body{margin:0}iframe{border:0;display:block;width:100vw;height:100vh}</style>
+          <script>function reportSponsor(value){parent.postMessage(value,"${location.origin}")}</script>
+          <body>${tag.outerHTML}`;
+        pending.src = "data:text/html;charset=utf-8," + encodeURIComponent(wrapper);
       })
       .catch(() => { if (frame === pending) removeFrame(); });
     slot.dataset.pending = "true";
@@ -75,7 +84,7 @@
   }
 
   window.addEventListener("message", event => {
-    if (!frame || shownForGame !== session.gameSessionId ||
+    if (!frame || !slot.dataset.pending || shownForGame !== session.gameSessionId ||
         event.source !== frame.contentWindow || event.origin !== "null") return;
     if (event.data?.type === "result-sponsor-rendered") {
       const {width, height} = event.data;

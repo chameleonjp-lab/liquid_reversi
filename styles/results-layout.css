@@ -154,13 +154,7 @@
   :root #gameViewport #resultModal.visible {
     padding-inline: max(3px, env(safe-area-inset-left)) max(3px, env(safe-area-inset-right));
   }
-  :root #gameViewport #resultModal .modal-box {
-    padding-inline: 2px;
-    scrollbar-width: none; /* Keep the full-size creative when the viewport is 320px. */
-    scrollbar-gutter: auto;
-  }
 }
-
 
 /* A 320px phone banner needs the full width on small portrait screens
    and in the narrow result column beside the landscape board. */

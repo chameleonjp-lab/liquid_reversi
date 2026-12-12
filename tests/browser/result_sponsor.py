@@ -90,7 +90,7 @@ def check(browser, theme="ink", game=GAME):
         assert not requests
         page.locator("#retireBtn").tap()
         slot = page.locator("#resultSponsor")
-        frame = page.frame_locator("#resultSponsor iframe")
+        frame = page.frame_locator("#resultSponsor iframe").frame_locator("iframe")
         target = frame.frame_locator("iframe") if nested else frame
         creative = target.locator("img[aria-label='Test creative']")
         board = page.locator("#resultBoardWindow")
@@ -109,9 +109,13 @@ def check(browser, theme="ink", game=GAME):
             assert 46 <= page.locator("#cafeResultCup").bounding_box()["width"] <= 72
         expect(creative).to_be_attached()
         expect(slot).to_have_attribute("data-pending", "true")
+        expect(slot.locator("iframe")).to_have_attribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation")
+        assert slot.locator("iframe").evaluate('f => f.src.startsWith("data:text/html,") || f.src.startsWith("data:text/html;charset=utf-8,")')
+        assert not slot.locator("iframe").evaluate("f => f.hasAttribute('srcdoc')")
         assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
         assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
-        creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
+        # The delivered banner uses scheme-relative asset URLs in a blank frame.
+        creative.evaluate('image => { image.src = "//example.invalid/creative.svg"; }')
         page.wait_for_function("creativeReady", timeout=5000)
         expect(creative).to_be_visible()
         expect(slot).not_to_have_attribute("data-pending", "true")
