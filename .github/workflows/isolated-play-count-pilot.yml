@@ -1,0 +1,54 @@
+name: Isolated Liquid play count pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/isolated-play-count-pilot.yml'
+      - 'tests/play-count-batch-e2e.browser.mjs'
+      - 'tests/browser-test-runtime.mjs'
+      - 'index.html'
+      - 'src/**'
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.62.0-noble
+      options: --ipc=host
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install isolated test dependencies
+        run: npm install --prefix "$RUNNER_TEMP/liquid-pilot" --ignore-scripts --no-audit --no-fund playwright@1.62.0 @electric-sql/pglite@0.3.14
+      - name: Read pinned public Lab files and verify content
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/liquid-lab-source"
+          mkdir -p "$fixture"
+          source=https://raw.githubusercontent.com/chameleonjp-lab/chameleonjp_lab/623481b7020654be4afefbc14c1921883e39d55e
+          curl -fsS --retry 2 --max-time 30 "$source/play-start-batch.mjs" -o "$fixture/play-start-batch.mjs"
+          curl -fsS --retry 2 --max-time 30 "$source/docs/chameleonjp-lab/staged/fresh-batch-receiver/receiver-only.sql" -o "$fixture/receiver-only.sql"
+          test "$(git hash-object --no-filters "$fixture/play-start-batch.mjs")" = e80c6992526083200ac8e382a175a5622a2c89f6
+          test "$(git hash-object --no-filters "$fixture/receiver-only.sql")" = 972f584520b2e6ee32c5740b8a6f0a8860524992
+      - name: Test actual game starts against isolated PostgreSQL WASM
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/liquid-pilot/node_modules/playwright"
+          export PGLITE_MODULE="$RUNNER_TEMP/liquid-pilot/node_modules/@electric-sql/pglite"
+          export LAB_BATCH_FIXTURE="$RUNNER_TEMP/liquid-lab-source"
+          node tests/play-count-batch-e2e.browser.mjs
