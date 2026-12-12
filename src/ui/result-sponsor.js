@@ -19,10 +19,12 @@
   const placement = {width: 320, height: 50};
   let shownForGame = null;
   let frame = null;
+  let pendingURL = null;
 
   function removeFrame() {
     frame?.remove();
     frame = null;
+    pendingURL = null;
     slot.hidden = true;
   }
 
@@ -41,7 +43,8 @@
         <style>body{margin:0}iframe{border:0;display:block;width:100vw;height:100vh}</style>
         <script>function reportSponsor(value){parent.postMessage(value,"${location.origin}")}</script>
         <body>${tag.outerHTML}`;
-      pending.src = "data:text/html;charset=utf-8," + encodeURIComponent(wrapper);
+      pendingURL = "data:text/html;charset=utf-8," + encodeURIComponent(wrapper);
+      update();
     } catch {
       if (frame === pending) removeFrame();
     }
@@ -64,6 +67,11 @@
     if (frame) {
       frame.title = label.textContent;
       slot.hidden = false;
+      // A player can switch to board review while the local file is loading.
+      if (pendingURL && !document.hidden) {
+        frame.src = pendingURL;
+        pendingURL = null;
+      }
       return;
     }
     if (document.hidden || shownForGame === session.gameSessionId) return;

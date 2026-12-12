@@ -68,6 +68,11 @@ def check(browser, theme, mode, rule, size, difficulty=3, reason="clock", game=G
                 return route.fulfill(content_type="application/javascript", body=body)
             if url == "https://example.invalid/banner.js":
                 return route.fulfill(content_type="application/javascript", body=DRAW)
+            if url == "https://example.invalid/photo.svg":
+                return route.fulfill(content_type="image/svg+xml", body=(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">'
+                    '<rect width="300" height="250" fill="green"/></svg>'
+                ))
             if url.startswith(game):
                 path = urlsplit(url).path.removeprefix("/liquid_reversi/") or "index.html"
                 if path == "index.html":
@@ -152,7 +157,8 @@ def check(browser, theme, mode, rule, size, difficulty=3, reason="clock", game=G
         if not lifecycle:
             return
 
-        for w, h in [(390,844), (430,932), (874,402), (402,700), (320,568), (568,320), (700,402)]:
+        for w, h in [(390, 844), (430, 932), (874, 402), (402, 700), (320, 568),
+                     (331, 568), (341, 584), (520, 320), (549, 325), (568, 320), (700, 402)]:
             page.set_viewport_size({"width": w, "height": h})
             page.wait_for_function("""([w,h]) => {
                 const rect = document.getElementById('gameViewport').getBoundingClientRect();
@@ -163,11 +169,11 @@ def check(browser, theme, mode, rule, size, difficulty=3, reason="clock", game=G
             assert slot.evaluate("e => e.scrollWidth <= e.clientWidth")
             if w > h:
                 box = board.bounding_box()
-                assert box["width"] >= (225 if w == 568 else 350), box
+                assert box["width"] >= min(w - 343, 350), box
                 assert box["x"] + box["width"] <= panel.bounding_box()["x"]
             elif h == 700:
                 assert board.bounding_box()["height"] >= 315
-            if min(w, h) > 320 and h != 700:
+            if w <= h or h >= 402:
                 expect(target).to_be_in_viewport(ratio=0.99)
             slot.scroll_into_view_if_needed()
             expect(target).to_be_in_viewport(ratio=0.99)
@@ -202,6 +208,38 @@ def check(browser, theme, mode, rule, size, difficulty=3, reason="clock", game=G
         expect(page.locator("#resultSharePost")).to_be_visible()
         home.tap()
         expect(page.locator("#startGameBtn")).to_be_visible()
+        if theme == "ink":
+            # Do not rely on a particular child structure or discard a slow ad.
+            response = """const container = document.createElement('div');
+                document.body.append(container);
+                window.deliver = () => {
+                  const img = new Image();
+                  img.style.display = 'block';
+                  img.src = '//example.invalid/photo.svg';
+                  container.append(img);
+                };"""
+            page.locator("#startGameBtn").tap()
+            page.locator("#pauseBtn").tap()
+            page.locator("#retireBtn").tap()
+            wrapper = outer.content_frame.frame_locator("iframe")
+            expect(wrapper.locator("body > div")).to_be_attached()
+            expect(outer).to_be_in_viewport(ratio=0.99)
+            page.wait_for_timeout(15500)
+            expect(outer).to_be_in_viewport(ratio=0.99)
+            wrapper.locator("body").evaluate("() => window.deliver()")
+            expect(outer).to_have_attribute("width", "300")
+            expect(outer).to_have_attribute("height", "250")
+            outer.scroll_into_view_if_needed()
+            expect(wrapper.locator("img")).to_be_in_viewport(ratio=0.99)
+            assert requests == [TAG] * 3
+            page.locator("#playAgainBtn").tap()
+            response = ""
+            page.locator("#pauseBtn").tap()
+            page.locator("#retireBtn").tap()
+            expect(outer).to_have_count(1)
+            expect(slot).to_be_hidden(timeout=21000)
+            assert requests == [TAG] * 4
+            expect(home).to_be_in_viewport(ratio=1)
         assert not errors, errors
 
 

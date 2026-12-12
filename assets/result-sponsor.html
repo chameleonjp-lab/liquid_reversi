@@ -7,8 +7,7 @@
   <title>忍者AdMax</title>
   <style>
     html, body { margin: 0; overflow: hidden; }
-    body { line-height: 0; font-size: 0; }
-    #banner { display: inline-block; vertical-align: top; }
+    body { width: max-content; line-height: 0; font-size: 0; }
   </style>
 </head>
 <body>
@@ -17,28 +16,36 @@
     <script src="https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"></script>
     <!-- admax -->
   </template>
-  <div id="banner">
-    <script>
-      (() => {
-        // Only the isolated wrapper created by the game may load this placement.
-        if (parent === window || location.href !== "about:srcdoc" || window.origin !== "null" ||
-            parent.location.protocol !== "data:" || typeof parent.reportSponsor !== "function") return;
+  <script>
+    (() => {
+      // Only the isolated wrapper created by the game may load this placement.
+      if (parent === window || location.href !== "about:srcdoc" || window.origin !== "null" ||
+          parent.location.protocol !== "data:" || typeof parent.reportSponsor !== "function") return;
 
-        // The slot is already visible. Measure the space used by the tag, never
-        // inspect the contents of a creative or wait for any particular markup.
-        const banner = document.getElementById("banner");
-        new ResizeObserver(([entry]) => {
-          const {width, height} = entry.contentRect;
-          if (width && height) parent.reportSponsor({type: "result-sponsor-size", width, height});
-        }).observe(banner);
-        window.addEventListener("error", event => {
-          if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
+      // The slot is already visible. Measure the space used by the tag, never
+      // inspect the contents of a creative or wait for any particular markup.
+      const banner = document.body;
+      new ResizeObserver(([entry]) => {
+        const {width, height} = entry.contentRect;
+        if (width && height) parent.reportSponsor({type: "result-sponsor-size", width, height});
+      }).observe(banner);
+      window.addEventListener("error", event => {
+        if (event.target.matches?.('script[src^="https://adm.shinobi.jp/s/"]')) {
+          parent.reportSponsor("result-sponsor-unavailable");
+        }
+      }, true);
+      // A synchronous tag can return HTTP 200 with an empty body on an
+      // unsupported device. Only release a completely empty response. Never
+      // time out an ad that already has an element waiting for its content.
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          if (!banner.offsetHeight && !banner.querySelector(":scope > :not(script, template, style, link)")) {
             parent.reportSponsor("result-sponsor-unavailable");
           }
-        }, true);
-        document.write(document.getElementById("placement").innerHTML);
-      })();
-    </script>
-  </div>
+        }, 15000);
+      }, {once: true});
+      document.write(document.getElementById("placement").innerHTML);
+    })();
+  </script>
 </body>
 </html>
