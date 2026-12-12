@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-ALLOWED_ORIGIN = "https://chameleonjp-lab.github.io"
+ALLOWED_ORIGIN = "https://chameleonjp-lab.github.io,https://chameleonjp.com"
 
 [[durable_objects.bindings]]
 name = "ROOMS"

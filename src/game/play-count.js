@@ -82,7 +82,7 @@ const LabPlayCount = (() => {
   const endpoint = "https://mlpnjgezrnhdxsxolyzj.supabase.co/rest/v1/rpc/lab_record_play_start_v1";
   const batchEndpoint = endpoint.replace(/_v1$/, "_batch_v1");
   const apiKey = "sb_publishable_drzcy0v97knU6FgjqSgBHw_0A9XPdFM";
-  const enabled = location.origin === "https://chameleonjp-lab.github.io";
+  const enabled = (location.origin === "https://chameleonjp-lab.github.io" || location.origin === "https://chameleonjp.com");
   // Separate activation PR only after receiver, readers and isolated pilot pass.
   const batchLocalStartsEnabled = false;
   const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
