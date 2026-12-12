@@ -122,7 +122,12 @@
   z-index: 2;
 }
 
-/* Keep the official 300 x 250 slot below the controls; never stretch the creative. */
+/* Let an actual delivery use the rest of the result row. The compact
+   286px cap clips almost the entire phone banner even on a tall display. */
+:root #gameViewport #resultModal .modal-box:has(#resultSponsor:not([hidden], [data-pending])) {
+  max-height: 100%;
+}
+/* Keep the delivered size below the controls without stretching the creative. */
 #resultSponsor:not([hidden]) {
   margin-top: 18px;
 }
@@ -130,7 +135,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 300px;
+  width: 100%;
   height: 1px;
   margin: 0;
   overflow: hidden;
@@ -154,9 +159,18 @@
   :root #gameViewport #resultModal.visible {
     padding-inline: max(3px, env(safe-area-inset-left)) max(3px, env(safe-area-inset-right));
   }
+}
+
+/* A 320px phone banner needs the full width on small portrait screens
+   and in the narrow result column beside the landscape board. */
+@media (max-width: 340px), (orientation: landscape) and (max-width: 720px) {
   :root #gameViewport #resultModal .modal-box {
     padding-inline: 2px;
-    scrollbar-width: none; /* Keep the full-size creative when the viewport is 320px. */
+    scrollbar-width: none;
     scrollbar-gutter: auto;
   }
+}
+@media (max-width: 330px) {
+  :root #gameViewport #resultModal.visible { padding-inline: 0; }
+  :root #gameViewport #resultModal .modal-box { padding-inline: 0; border-inline: 0; }
 }

@@ -10,7 +10,8 @@ GAME = "https://chameleonjp-lab.github.io/liquid_reversi/"
 TAG = "https://adm.shinobi.jp/s/8f5abe825e142cfc1c7d573a4c3bd335"
 
 
-def check(browser, theme="ink"):
+def check(browser, theme="ink", game=GAME):
+    nested = game != GAME
     cafe = theme != "ink"
     requests = []
     response = "delayed"
@@ -26,6 +27,17 @@ def check(browser, theme="ink"):
                         """width="300" height="250" src="https://example.invalid/missing"></a>');"""
                         """document.write('<iframe width="300" height="250" src="about:blank"></iframe>');"""
                     ))
+                elif response == "delayed" and nested:
+                    route.fulfill(content_type="application/javascript", body="""
+                        const frame = document.createElement('iframe');
+                        frame.style.border = "0";
+                        frame.width = 320; frame.height = 50;
+                        document.body.append(frame);
+                        const doc = frame.contentWindow.document;
+                        doc.open();
+                        doc.write('<body style="margin:0"><img width="320" height="50" aria-label="Test creative">');
+                        doc.close();
+                    """)
                 elif response == "delayed":
                     route.fulfill(content_type="application/javascript", body=(
                         """window.addEventListener("load", () => setTimeout(() => {
@@ -46,9 +58,13 @@ def check(browser, theme="ink"):
                     '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">'
                     '<rect width="300" height="250" fill="green"/></svg>'
                 ))
-            elif url.startswith(GAME):
+            elif url.startswith(game):
                 path = urlsplit(url).path.removeprefix("/liquid_reversi/") or "index.html"
-                route.fulfill(path=ROOT / path)
+                if nested and path == "index.html":
+                    body = (ROOT / path).read_text().replace(GAME, game)
+                    route.fulfill(body=body, content_type="text/html")
+                else:
+                    route.fulfill(path=ROOT / path)
             else:
                 route.abort()
 
@@ -57,7 +73,7 @@ def check(browser, theme="ink"):
         page.add_init_script("""if (window === top) {
           window.creativeReady = false;
           window.addEventListener("message", event => {
-            if (event.data === "result-sponsor-rendered") window.creativeReady = true;
+            if (event.data?.type === "result-sponsor-rendered") window.creativeReady = true;
           });
         }
         try {
@@ -65,17 +81,18 @@ def check(browser, theme="ink"):
           localStorage.setItem("othellol_water_lang", "ja");
         } catch {}""")
         # Opening or sharing the wrapper directly must not run the provider's code.
-        page.goto(GAME + "assets/result-sponsor.html")
+        page.goto(game + "assets/result-sponsor.html")
         assert not requests
-        page.goto(GAME + "?theme=" + theme)
+        page.goto(game + "?theme=" + theme)
         page.locator('[data-mode="pvp"]').tap()
         page.locator("#startGameBtn").tap()
         page.locator("#pauseBtn").tap()
         assert not requests
         page.locator("#retireBtn").tap()
         slot = page.locator("#resultSponsor")
-        frame = page.frame_locator("#resultSponsor iframe")
-        creative = frame.locator("img[aria-label='Test creative']")
+        frame = page.frame_locator("#resultSponsor iframe").frame_locator("iframe")
+        target = frame.frame_locator("iframe") if nested else frame
+        creative = target.locator("img[aria-label='Test creative']")
         board = page.locator("#resultBoardWindow")
         panel = page.locator("#resultModal .modal-box")
         home = page.locator("#resultHomeBtn")
@@ -92,12 +109,18 @@ def check(browser, theme="ink"):
             assert 46 <= page.locator("#cafeResultCup").bounding_box()["width"] <= 72
         expect(creative).to_be_attached()
         expect(slot).to_have_attribute("data-pending", "true")
+        expect(slot.locator("iframe")).to_have_attribute("sandbox", "allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation")
+        assert slot.locator("iframe").evaluate('f => f.src.startsWith("data:text/html,") || f.src.startsWith("data:text/html;charset=utf-8,")')
+        assert not slot.locator("iframe").evaluate("f => f.hasAttribute('srcdoc')")
         assert panel.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "pending ad creates scroll space"
         assert not page.evaluate("creativeReady"), "A pending image was counted as rendered"
-        creative.evaluate('image => { image.src = "https://example.invalid/creative.svg"; }')
+        # The delivered banner uses scheme-relative asset URLs in a blank frame.
+        creative.evaluate('image => { image.src = "//example.invalid/creative.svg"; }')
         page.wait_for_function("creativeReady", timeout=5000)
         expect(creative).to_be_visible()
         expect(slot).not_to_have_attribute("data-pending", "true")
+        size = slot.locator("iframe").bounding_box()
+        assert (size["width"], size["height"]) == ((320, 50) if nested else (300, 250)), size
         assert slot.evaluate("""ad => {
           const buttons = ['resultShareBtn','resultHomeBtn','cafeShowBoardBtn','playAgainBtn']
             .map(id => document.getElementById(id));
@@ -108,12 +131,21 @@ def check(browser, theme="ink"):
         assert board.bounding_box() == board_before
         assert board.bounding_box()["y"] + board.bounding_box()["height"] <= panel.bounding_box()["y"]
         expect(home).to_be_in_viewport(ratio=1)
+        if nested:
+            # Never rely on scrolling the card to discover a phone banner.
+            for w, h in [(402, 874), (390, 844), (430, 932), (874, 402)]:
+                page.set_viewport_size({"width": w, "height": h})
+                expect(creative).to_be_in_viewport(ratio=0.99)
+                assert panel.evaluate("e => e.scrollTop === 0 && e.scrollHeight <= e.clientHeight + 1")
+            page.set_viewport_size({"width": 402, "height": 700})
         slot.scroll_into_view_if_needed()
         expect(creative).to_be_in_viewport(ratio=0.95)
         panel.evaluate("e => e.scrollTop = 0")
         expect(page.locator("#resultSponsorLabel")).to_have_text("広告")
         assert creative.evaluate("""() => {
-          try { return parent.document === null; } catch (error) { return error.name === "SecurityError"; }
+          try { void top.document; return false; } catch {}
+          try { void localStorage.length; return false; } catch {}
+          return origin === "null";
         }""")
         assert len(requests) == 1
         page.set_viewport_size({"width": 320, "height": 568})
@@ -187,4 +219,5 @@ if __name__ == "__main__":
                 check(browser)
                 check(browser, theme="cafe")
                 check(browser, theme="matcha")
+                check(browser, theme="cafe", game="https://chameleonjp.com/liquid_reversi/")
                 print(engine.name, "result ads, blocked ads, replay, home and sharing passed", flush=True)
