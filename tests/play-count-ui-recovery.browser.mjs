@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
+import {browserTestRoot,loadPlaywright} from './browser-test-runtime.mjs';
 import {extname, resolve, sep} from 'node:path';
-const {chromium,webkit}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {chromium,webkit}=loadPlaywright(import.meta.url);
 const engine=process.env.BROWSER_ENGINE==='webkit'?webkit:chromium;
 const game='https://chameleonjp-lab.github.io';
-const root=resolve(new URL('..',import.meta.url).pathname);
+const root=browserTestRoot(import.meta.url);
 const original=Date.parse('2026-12-10T14:59:59Z');
 const legacyPrefix='liquid-reversi:pending-start:';
 const backupName='chameleonjp-lab:pre-client-start-backup:v1:liquid_reversi';

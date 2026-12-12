@@ -67,6 +67,12 @@ jobs:
       - name: Recover actual starts in all three themes without production traffic
         run: |
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/liquid-count/node_modules/playwright"
+          # Use a real path with spaces and non-ASCII characters so file URL
+          # decoding is exercised by both browsers, not just a unit fixture.
+          fixture="$RUNNER_TEMP/検証 Liquid 100%"
+          mkdir -p "$fixture"
+          cp -R index.html src styles vendor assets tests "$fixture/"
+          cd "$fixture"
           node tests/play-count-ui-recovery.browser.mjs
           BROWSER_ENGINE=webkit node tests/play-count-ui-recovery.browser.mjs
           node tests/play-count-online-recovery.browser.mjs

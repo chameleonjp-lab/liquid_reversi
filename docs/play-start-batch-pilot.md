@@ -18,4 +18,4 @@
 
 同一端末で、前のラウンドのセッションを残した別タブが再戦の状態を受け取ると、以前は同じ再戦に2個の開始 UUID が発行され得た。同じルーム番号・席キー・ホスト役・サーバーのラウンド ID に限り、先に更新された端末控えから送信待ちの UUID または記録済みの状態を引き継ぐ。それ以外では従来どおり。待機中とゲストは加算せず、旧 UUID や開始日時は変更しない。記録は従来の v1 経路のみ。バッチ対象の拡大、本番受付、および異なる端末・旧版コードとの混在時の重複防止は本変更の検証範囲外。
 
-`node --test tests/play-count-online-recovery.test.cjs` で同じ席と別の席、待機・復帰・再戦の境界を確認。ブラウザ試験は `node tests/play-count-online-recovery.browser.mjs`。HTTP と WebSocket をすべて隔離し、実画面の保存キーで通常開始・再戦の計2件に留まることを確認する。Supabase と対戦サーバーに接続しない。
+`node --test tests/play-count-online-recovery.test.cjs` で同じ席と別の席、待機・復帰・再戦の境界を確認。ブラウザ試験は[隔離CIの準備手順](../.github/workflows/pages.yml)で、Playwrightと対象ブラウザを用意してから `node tests/play-count-online-recovery.browser.mjs`。別ディレクトリにPlaywrightを用意した場合は、CIと同じく `PLAYWRIGHT_MODULE` でその場所を指定する。HTTP と WebSocket をすべて隔離し、実画面の保存キーで通常開始・再戦の計2件に留まることを確認する。Supabase と対戦サーバーに接続しない。
