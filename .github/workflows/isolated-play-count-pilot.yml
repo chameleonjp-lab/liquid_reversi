@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/isolated-play-count-pilot.yml'
       - 'tests/play-count-batch-e2e.browser.mjs'
+      - 'tests/play-count-online-recovery.browser.mjs'
       - 'tests/browser-test-runtime.mjs'
       - 'index.html'
       - 'src/**'
@@ -52,3 +53,4 @@ jobs:
           export PGLITE_MODULE="$RUNNER_TEMP/liquid-pilot/node_modules/@electric-sql/pglite"
           export LAB_BATCH_FIXTURE="$RUNNER_TEMP/liquid-lab-source"
           node tests/play-count-batch-e2e.browser.mjs
+          node tests/play-count-online-recovery.browser.mjs
