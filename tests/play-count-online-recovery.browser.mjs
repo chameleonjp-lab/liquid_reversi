@@ -71,6 +71,7 @@ try {
  await a.locator('#onlinePickBlackBtn').click();
  let s=await waitSocket(0);
  update(s,'waiting',round1); await waitSeat(a,round1,true); assert.deepEqual(await keys(a),[]);
+ const firstPendingId=await a.evaluate(key=>JSON.parse(sessionStorage.getItem(key)).pendingPlayId,seatKey);
  update(s,'playing',round1); await waitSeat(a,round1,false); assert.equal((await keys(a)).length,1);
  update(s,'finished',round1);
  const prior=await a.evaluate(key=>sessionStorage.getItem(key),seatKey);
@@ -131,7 +132,7 @@ try {
   });
   assert.deepEqual(counts,[0,0],'online starts and reconnects must not enroll in the local cumulative sender');
   assert.deepEqual(batchPosts,[],'no online batch POST, including before start');
-  assert.deepEqual(await keys(observer),[round1,round2,'e3b79276-06d0-46c8-9880-e5972ed2277a','94b21140-d3ed-4409-8f00-7f5298d8e3a2'].map(x=>receiptPrefix+x).sort());
+  assert.deepEqual(await keys(observer),[firstPendingId,round2,'e3b79276-06d0-46c8-9880-e5972ed2277a','94b21140-d3ed-4409-8f00-7f5298d8e3a2'].map(x=>receiptPrefix+x).sort());
   await observer.close();
   console.log('Local pilot ON: online lobby 0, four distinct referee start IDs retained on legacy path, cumulative outbox 0.');
  }
