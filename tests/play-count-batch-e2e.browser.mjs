@@ -151,9 +151,11 @@ try {
 
       const n=await open(ctx,theme,midnight+720000);
       await resume(n,midnight+720000);
-      await until(()=>getBuckets(n),r=>r.some(x=>x.day===aDay&&x.ack===2),'reopen did not retry the committed first day');
-      // A shared per-mode pacing gate also covers different JST buckets.
-      assert.equal(posts.filter(x=>x.p.p_play_day===bDay).length,0,'next day must obey the same mode pacing');
+      // IndexedDB picks the earliest due bucket, not the earliest play date.
+      // The later calendar day is still due at its initial time; the older
+      // day was moved back when its acknowledged response was lost.
+      await until(()=>getBuckets(n),r=>r.some(x=>x.day===bDay&&x.ack===1),'reopen skipped the earliest due bucket');
+      assert.equal(posts.filter(x=>x.p.p_play_day===aDay).length,1,'retry skipped shared per-mode pacing');
       await resume(n,midnight+781000);
       await until(()=>getBuckets(n), r=>r.length===2&&r.every(x=>x.ack===x.total),'reopen did not finish real browser outbox');
       const firstDay=posts.filter(x=>x.p.p_play_day===aDay);
