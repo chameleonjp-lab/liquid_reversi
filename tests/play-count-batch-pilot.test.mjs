@@ -18,7 +18,8 @@ const drain = async () => { for (let i = 0; i < 10; i++) await new Promise(resol
 
 function tab({ disk = new Map(), active = false, online = true, ready = true, accept = true,
   durable = new Map(), clock = {ms:time}, leaveWarnings = [], moduleFailure = false,
-  cacheImportFailure = false, lock = {busy:false}, origin = "https://chameleonjp-lab.github.io" } = {}) {
+  cacheImportFailure = false, lock = {busy:false}, origin = "https://chameleonjp-lab.github.io",
+  nextUUID = () => id(++idSerial), onBatchRecord = () => {}, mutateSource = source => source } = {}) {
   const listeners = {}, documentListeners = {}, timers = new Map(), calls = [], flushes = [];
   let timer = 0, imports = 0, retryAfter = "";
   const failedImports = new Set();
@@ -45,7 +46,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       board:new Int8Array(36),displayBoard:new Int8Array(36),prevBoard:new Int8Array(36),cellAge:new Float32Array(36),
       cellEnergy:new Float32Array(36),cellBounce:new Float32Array(36),cellMixProgress:new Float32Array(36)},
     navigator, location:{origin},
-    crypto:{randomUUID:()=>id(++idSerial)}, Date:FakeDate, AbortSignal,
+    crypto:{randomUUID:nextUUID}, Date:FakeDate, AbortSignal,
     Math: Object.assign(Object.create(Math),{random:()=>0}),
     CustomEvent:class{constructor(_name,options){this.detail=options.detail;}},
     localStorage:{get length(){return disk.size;},key:i=>[...disk.keys()][i]??null,
@@ -69,6 +70,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
         assert.match(endpoint, /lab_record_play_start_batch_v1$/);
         return {record:async (slug,playId,startedAt,mode)=>{
           if(!ready) throw new Error("IDB temporarly unavailable");
+          onBatchRecord({slug,playId,startedAt,mode});
           if(durable.has(playId))return false;
           durable.set(playId,{slug,startedAt,mode});
           return true;
@@ -76,7 +78,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
       }};
     }
   });
-  vm.runInContext(source.replace(actualImport,"fixtureImport()").replace(retryImport,"fixtureImport(batchImportAttempt)")
+  vm.runInContext(mutateSource(source).replace(actualImport,"fixtureImport()").replace(retryImport,"fixtureImport(batchImportAttempt)")
     .replace("const batchLocalStartsEnabled = false;",`const batchLocalStartsEnabled = ${active};`)
     + "\nglobalThis.counter = LabPlayCount;",context);
   return {context,record:uuid=>context.counter.record(uuid),recordLocal:mode=>context.counter.recordLocal(mode), calls,disk,clock,durable,flushes,
@@ -190,6 +192,89 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
     assert.equal(a.calls.length,0);
   }
   console.log("Three themes: 12 local starts/restarts; 0 failed starts, home returns or online resets counted on local path.");
+}
+// Force the pilot on only in the VM, then reload with the default-off build
+// to prove recovery, not new enrollment, is what attaches the receiver.
+{
+  const matchSource=await readFile(new URL("../src/game/match.js",import.meta.url),"utf8");
+  const themeSource=await readFile(new URL("../src/game/cafe-theme.js",import.meta.url),"utf8");
+  const beforeMidnight=Date.parse("2026-12-06T14:59:59.999Z");
+  const cpuId=id(901),pvpId=id(902),legacyId=id(903);
+  const slug="liquid_reversi";
+  const expected=[
+    {slug,playId:cpuId,startedAt:beforeMidnight,mode:"cpu",day:"2026-12-06"},
+    {slug,playId:pvpId,startedAt:beforeMidnight+1,mode:"pvp",day:"2026-12-07"}
+  ];
+  async function recoverAfterMidnight(mutateSource){
+    const disk=new Map(),clock={ms:beforeMidnight-120000};
+    const old=tab({disk,clock,online:false});
+    old.record(legacyId);await drain();
+    assert.equal(disk.get(legacy+legacyId),String(clock.ms));
+    assert.equal(old.calls.length,0);
+    assert.equal(old.imports,0);
+
+    clock.ms=beforeMidnight;
+    const issued=[cpuId,pvpId],warnings=[];
+    const outgoing=tab({disk,clock,active:true,online:false,moduleFailure:true,leaveWarnings:warnings,
+      nextUUID:()=>{assert.ok(issued.length,"only actual starts may generate an identity");return issued.shift();}});
+    const c=outgoing.context;
+    vm.runInContext(themeSource,c);
+    vm.runInContext(matchSource+"\nglobalThis.match=Match;",c);
+    assert.equal(outgoing.imports,1,"pilot boot starts the first module load");
+    assert.deepEqual(warnings,[],"the CPU start runs before the first load failure is handled");
+    for(const {mode,playId,startedAt} of expected){
+      clock.ms=startedAt;
+      c.session.gameMode=mode;
+      c.match.startGame();await drain();
+      assert.equal(c.session.gameState,c.STATE.PLAYING);
+      assert.equal(c.session.gameMode,mode);
+      assert.deepEqual(JSON.parse(disk.get(journal+playId)),{time:startedAt,mode});
+      assert.equal(outgoing.imports,1,"failure backoff spans midnight");
+      assert.ok(warnings.includes("batch_ingress_deferred"));
+      assert.equal(outgoing.durable.size,0,"neither start reached the unattached module");
+      c.match.returnToHome();
+      assert.equal(c.session.gameState,c.STATE.HOME);
+    }
+    assert.deepEqual(issued,[]);
+    assert.equal(outgoing.calls.length,0);
+    assert.equal(disk.get(legacy+legacyId),String(beforeMidnight-120000));
+
+    const observed=[];
+    const reloaded=tab({disk,clock:{ms:beforeMidnight+45000},mutateSource,
+      onBatchRecord:record=>observed.push({...record,
+        day:new Date(record.startedAt+9*3600000).toISOString().slice(0,10)})});
+    await drain();
+    assert.equal(reloaded.imports,1,"the module attached in a fresh runtime");
+    assert.deepEqual(reloaded.calls.map(body=>body.p_play_ids??[body.p_play_id]),[[legacyId]],
+      "only the pre-switch legacy receipt takes v1");
+    assert.equal(disk.has(legacy+legacyId),false,"v1 acknowledged the legacy receipt");
+    assert.equal(disk.has(journal+cpuId),false,"the new receiver acknowledged the CPU receipt");
+    assert.equal(disk.has(journal+pvpId),false,"the new receiver acknowledged the same-device receipt");
+    reloaded.visible();await drain();
+    return {observed,durable:reloaded.durable};
+  }
+
+  const verify=({observed,durable})=>{
+    assert.deepEqual([...observed].sort((a,b)=>a.playId.localeCompare(b.playId)),expected,
+      "receiver must see the original start tuple and JST day");
+    assert.deepEqual([...durable.keys()].sort(),[cpuId,pvpId],"the ACKs must be for two separately retained IDs");
+  };
+  verify(await recoverAfterMidnight());
+
+  for(const [field,args] of Object.entries({
+    id:"slug, crypto.randomUUID(), time, mode",
+    mode:"slug, id, time, session.gameMode",
+    timestamp:"slug, id, Date.now(), mode"
+  })){
+    const mutated=await recoverAfterMidnight(code=>{
+      const handoff="await batch.record(slug, id, time, mode);";
+      assert.equal(code.split(handoff).length,2);
+      return code.replace(handoff,"await batch.record("+args+");");
+    });
+    assert.throws(()=>verify(mutated),{code:"ERR_ASSERTION",message:/original start tuple and JST day/},
+      "reconstructing the saved "+field+" must fail the receiver check");
+  }
+  console.log("Exact JST midnight: real CPU/PvP transitions, reload, separate ACKs, v1 isolation and three negative controls");
 }
 {
   // A timestamp-only ingress from the dormant earlier pilot cannot safely be
