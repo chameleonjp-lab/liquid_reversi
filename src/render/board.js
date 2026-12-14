@@ -777,6 +777,7 @@ const BoardView = (function () {
   }
 
   function onCanvasPointerDown(e, startCell) {
+    if (e.pointerType !== "touch" && e.button !== 0) return;
     if (session.rulesOpen || session.langModalOpen) return;
     if (session.gameState !== STATE.PLAYING) return;
     if (session.gameMode === "cpu" && session.currentTurn !== session.humanColor) return;
