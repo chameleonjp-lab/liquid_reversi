@@ -179,7 +179,7 @@ const FlatBoard = (() => {
       } else {
         ctx.fillStyle = ratio > colors.whiteLabelAbove ? "#fff" : "#000";
       }
-      ctx.fillText(Math.round(ratio * 100) + "%", x, labelY, .65 * step);
+      ctx.fillText(GameUI.formatCellPercentage?.(ratio) ?? (Math.round(ratio * 100) + "%"), x, labelY, .65 * step);
     }
     ctx.restore();
   }

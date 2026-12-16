@@ -726,9 +726,10 @@ const BoardView = (function () {
       }
       var sx = (projVec.x * 0.5 + 0.5) * w;
       var sy = (-projVec.y * 0.5 + 0.5) * h;
-      var pct = Math.round(session.displayBoard[i] * 100);
-      el.textContent = pct + "%";
-      el.className = "cell-label " + ((CafeTheme.isMatcha() ? session.displayBoard[i] >= .5 : pct >= 50) ? "dark-cell" : "light-cell");
+      var committed = session.board[i];
+      el.textContent = GameUI.formatCellPercentage?.(session.displayBoard[i], committed) ??
+        (Math.round(session.displayBoard[i] * 100) + "%");
+      el.className = "cell-label " + (BoardRules.floatToQ(committed) >= 5000 ? "dark-cell" : "light-cell");
       el.style.left = sx + "px";
       el.style.top = sy + "px";
       el.style.display = "block";

@@ -82,6 +82,16 @@ const GameUI = (function () {
     }
   }
 
+  function formatCellPercentage(displayRatio, committedRatio = displayRatio) {
+    const displayed = Math.round(displayRatio * 100);
+    const displaySide = Math.sign(BoardRules.floatToQ(displayRatio) - 5000);
+    const committedSide = Math.sign(BoardRules.floatToQ(committedRatio) - 5000);
+    // A moving texture may lag, but a label must not signal the wrong side of 50%.
+    const pct = displaySide === committedSide ? displayed : Math.round(committedRatio * 100);
+    if (pct !== 50 || committedSide === 0) return pct + "%";
+    return (committedSide < 0 ? "<" : ">") + "50%";
+  }
+
   function updateHud() {
     var stats = BoardRules.computeBoardStats(session.board, session.boardSize);
     var fmt = BoardRules.formatPctPair(stats.blackPct);
@@ -157,6 +167,7 @@ const GameUI = (function () {
     triggerButtonLiquidEffect,
     updateGraphicsLabel,
     refreshHomeSelections,
+    formatCellPercentage,
     updateHud,
     updateCanvasInteractivity
   };
