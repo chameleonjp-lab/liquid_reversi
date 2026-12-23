@@ -9,7 +9,7 @@ const host='https://chameleonjp-lab.github.io', prefix='/liquid_reversi/';
 const seatKey='liquid-reversi-seat-v1', receiptPrefix='liquid-reversi:pending-start:';
 const batchFixture=process.env.LAB_BATCH_FIXTURE;
 const moduleSource=batchFixture ? await readFile(resolve(batchFixture,'play-start-batch.mjs')) : null;
-const batchFlag='const batchLocalStartsEnabled = false;';
+
 const round1='17811f46-44ed-4342-a37d-ea55b91d17f1',round2='2e47753e-7d1e-47e1-b4cb-5ecd75b8551d';
 const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{});
 try {
@@ -29,10 +29,6 @@ try {
   if(!path.startsWith(root+sep))return route.abort();
   let body=await readFile(path).catch(()=>null);
   if(!body)return route.fulfill({status:404});
-  if(moduleSource && u.pathname===prefix+'src/game/play-count.js'){
-   assert.equal(body.toString().split(batchFlag).length,2,'enable the local flag in the browser fixture, never in app source');
-   body=body.toString().replace(batchFlag,'const batchLocalStartsEnabled = true;');
-  }
   const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
   return route.fulfill({body,contentType:types[extname(path)]||'application/octet-stream'});
  });

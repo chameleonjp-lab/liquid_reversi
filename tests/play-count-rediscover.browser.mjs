@@ -32,7 +32,7 @@ try{
   if(u.pathname==='/play-count.js'){
    const body=source.replace(/const endpoint = .*;/,"const endpoint = '/fixture-rpc/lab_record_play_start_v1';")
     .replace(/const apiKey = .*;/,"const apiKey = 'fixture';")
-    .replace('const batchLocalStartsEnabled = false;', 'const batchLocalStartsEnabled = '+u.searchParams.has('active')+';')
+    .replace('const batchLocalStartsEnabled = dailyCountsAvailable();', 'const batchLocalStartsEnabled = '+u.searchParams.has('active')+';')
     +'\nwindow.counter=LabPlayCount;';
    return r.fulfill({body,contentType:'application/javascript'});
   }

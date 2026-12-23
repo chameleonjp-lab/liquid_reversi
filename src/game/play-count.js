@@ -83,8 +83,15 @@ const LabPlayCount = (() => {
   const batchEndpoint = endpoint.replace(/_v1$/, "_batch_v1");
   const apiKey = "sb_publishable_drzcy0v97knU6FgjqSgBHw_0A9XPdFM";
   const enabled = (location.origin === "https://chameleonjp-lab.github.io" || location.origin === "https://chameleonjp.com");
-  // Separate activation PR only after receiver, readers and isolated pilot pass.
-  const batchLocalStartsEnabled = false;
+  // Only local matches switch. Online room IDs and any pending V1 keys keep
+  // their original transport. Removing the page attribute stops new V2 starts.
+  function dailyCountsAvailable() {
+    try {
+      return document.currentScript?.dataset?.counts === 'daily-v2' &&
+        typeof window.indexedDB?.open === 'function' && !!window.IDBKeyRange;
+    } catch { return false; }
+  }
+  const batchLocalStartsEnabled = dailyCountsAvailable();
   const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const minute = 60_000;
   const pilotModes = new Set(["cpu", "pvp"]);
