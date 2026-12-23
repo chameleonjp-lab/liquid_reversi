@@ -29,7 +29,7 @@ const midnight = Date.parse(day(Date.now()) + 'T00:00:00+09:00') - 86400000;
 const aDay = day(midnight - 1000), bDay = day(midnight + 1000);
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.mjs': 'text/javascript', '.png': 'image/png' };
-const enabled = 'const batchLocalStartsEnabled = false;';
+
 const browser = await engine.launch(engine === Chromium
   ? { args: ['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] } : {});
 const getBuckets = page => page.evaluate(async () => {
@@ -125,11 +125,6 @@ try {
           if (!path.startsWith(root+sep)) return route.abort();
           let body=await readFile(path).catch(()=>null);
           if (!body) return route.fulfill({status:404});
-          if (u.pathname===prefix+'src/game/play-count.js') {
-            const source=body.toString();
-            assert.equal(source.split(enabled).length,2,'test flag must have exactly one match; never change production');
-            body=source.replace(enabled,'const batchLocalStartsEnabled = true;');
-          }
           return route.fulfill({body,contentType:mime[extname(path)]||'application/octet-stream'});
         } catch (e) { handlerErrors.push(e); await route.abort().catch(()=>{}); }
       });

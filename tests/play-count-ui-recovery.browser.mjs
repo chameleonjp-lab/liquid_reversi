@@ -100,7 +100,9 @@ try {
       const relative=u.pathname.slice('/liquid_reversi/'.length)||'index.html',path=resolve(root,relative);
       if(!path.startsWith(root+sep)) return route.abort();
       const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'};
-      const body=await readFile(path).catch(()=>null);
+      let body=await readFile(path).catch(()=>null);
+      // Exercise the V1 rollback path here. The V2 test uses the unmodified page.
+      if(relative==='index.html' && body)body=body.toString().replace('data-counts="daily-v2"','');
       if(!body)return route.fulfill({status:404});
       return route.fulfill({body,contentType:types[extname(path)]||'application/octet-stream'});
     });

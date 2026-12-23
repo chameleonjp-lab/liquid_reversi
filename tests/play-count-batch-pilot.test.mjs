@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../src/game/play-count.js", import.meta.url), "utf8");
-assert.match(source, /const batchLocalStartsEnabled = false;/);
+assert.match(source, /const batchLocalStartsEnabled = dailyCountsAvailable\(\);/);
 const actualImport = 'import("/chameleonjp_lab/play-start-batch.mjs")';
 assert.equal(source.split(actualImport).length, 2);
 const retryImport = 'import("/chameleonjp_lab/play-start-batch.mjs?retry=" + batchImportAttempt)';
@@ -79,7 +79,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
     }
   });
   vm.runInContext(mutateSource(source).replace(actualImport,"fixtureImport()").replace(retryImport,"fixtureImport(batchImportAttempt)")
-    .replace("const batchLocalStartsEnabled = false;",`const batchLocalStartsEnabled = ${active};`)
+    .replace("const batchLocalStartsEnabled = dailyCountsAvailable();",`const batchLocalStartsEnabled = ${active};`)
     + "\nglobalThis.counter = LabPlayCount;",context);
   return {context,record:uuid=>context.counter.record(uuid),recordLocal:mode=>context.counter.recordLocal(mode), calls,disk,clock,durable,flushes,
     activate:()=>{navigator.onLine=true;listeners.online?.();},
@@ -88,7 +88,7 @@ function tab({ disk = new Map(), active = false, online = true, ready = true, ac
     setRetry:value=>retryAfter=value,get imports(){return imports;}};
 }
 
-// Default-off pilot never hits its v2 even for local actual matches.
+// Rollback fixture never hits its v2 even for local actual matches.
 {
   const a = tab();
   a.recordLocal("cpu"); a.recordLocal("pvp");
